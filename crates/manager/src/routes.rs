@@ -304,6 +304,18 @@ fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Respons
                 app.hosts.mock_llm,
             )?)
         }
+        // Supa：故事线或一场戏的叙述换个讲法，调一次模型，只是提议
+        (false, "supa") => {
+            let request = body(req)?;
+            let play = app.screenplays.load(id)?;
+            let config = crate::creation::load_app(&app.config)?;
+            ok(host::screenplay::supa(
+                &config,
+                &play,
+                &request,
+                app.hosts.mock_llm,
+            )?)
+        }
         (true, "takes") => ok(app.screenplays.takes(id)?),
         (false, "takes") => start_take(app, id, &body(req)?),
         _ => match action.strip_prefix("takes/") {

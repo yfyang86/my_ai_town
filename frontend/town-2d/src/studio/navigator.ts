@@ -46,6 +46,7 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
       el('i', STATUS_WORD[scene.status], `sp-status sp-status-${scene.status}`)
     )
     item.append(top)
+    if (scene.line) item.append(el('em', scene.line, 'sp-nav-line'))
     if (scene.synopsis) item.append(el('p', scene.synopsis))
     if (names.length) item.append(el('small', names.join('、')))
     const go = () => {

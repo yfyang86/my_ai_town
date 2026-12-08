@@ -57,7 +57,7 @@ pub fn prompt(text: &str, scenes: u64) -> String {
     )
 }
 
-fn text(value: &Value, max: usize) -> String {
+pub(crate) fn text(value: &Value, max: usize) -> String {
     value
         .as_str()
         .map(str::trim)
@@ -74,7 +74,7 @@ fn short(value: &Value, max: usize) -> String {
     }
 }
 
-fn items(value: &Value) -> impl Iterator<Item = &Value> {
+pub(crate) fn items(value: &Value) -> impl Iterator<Item = &Value> {
     value.as_array().into_iter().flatten()
 }
 
@@ -180,6 +180,7 @@ pub fn tidy(raw: &Value, id: &str) -> Result<Screenplay, String> {
             location: place(text(&s["location"], 40), &mut locations),
             time: text(&s["time"], 12),
             synopsis,
+            line: String::new(),
             present,
             given,
             elements: Vec::new(),

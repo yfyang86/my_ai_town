@@ -93,6 +93,15 @@ export function createInspector(
         Object.entries(STATUS_WORD) as [string, string][],
         (v) => (scene.status = v as ScreenSceneStatus)
       ),
+      field(
+        '故事线',
+        scene.line ?? '',
+        (v) => {
+          if (v.trim()) scene.line = v.trim().slice(0, 24)
+          else delete scene.line
+        },
+        { hint: '几条线穿插时给这场戏标一条（可以不填）', structure: true }
+      ),
     ]
     const present = el('div', '', 'sp-present')
     for (const c of play.characters) {

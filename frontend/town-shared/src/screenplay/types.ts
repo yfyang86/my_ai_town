@@ -53,6 +53,8 @@ export interface ScreenScene {
   location?: string
   time?: string
   synopsis?: string
+  /** 属于哪条故事线（写作者起的名字），不分线就没有 */
+  line?: string
   present?: string[]
   given?: ScreenGiven[]
   elements?: ScreenElement[]

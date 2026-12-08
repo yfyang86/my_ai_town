@@ -143,3 +143,71 @@ pub fn events(
     let events = screenplay::parse_events(&reply, play)?;
     Ok(json!({ "events": events, "model": target.model }))
 }
+
+/// Supa：请模型把故事线或一场戏的叙述换个讲法、或者照现在的讲法收拾（提议，不动剧本）。调一次模型。
+/// 请求：`{target: "storylines"|"narration", mode: "polish"|"refactor", style, scene?, narrator?, note?}`。
+pub fn supa(
+    app: &Application,
+    play: &protocol::Screenplay,
+    body: &Value,
+    mock: bool,
+) -> Result<Value, HostError> {
+    use agent::supa;
+    let bad = |message: &str| HostError::Runtime(message.into());
+    let word = |key: &str| body[key].as_str().unwrap_or_default().trim();
+    let refactor = match word("mode") {
+        "polish" => false,
+        "refactor" => true,
+        _ => return Err(bad("要说清是收拾还是改成另一种讲法")),
+    };
+    let (style, note) = (word("style"), word("note"));
+    // 讲法认不得时先拒掉（假模型也一样），再调模型
+    let ask = |prompt: Option<String>, mocked: &dyn Fn() -> String| {
+        let prompt = prompt.ok_or_else(|| bad("没有这种讲法"))?;
+        if mock {
+            return Ok::<_, HostError>((mocked(), "mock".to_string()));
+        }
+        let (target, _) = active(app)?;
+        Ok((crate::llm::chat_completion(&target, &prompt)?, target.model))
+    };
+    match word("target") {
+        "storylines" => {
+            if play.scenes.len() < 2 || play.scenes.iter().all(|s| s.synopsis.trim().is_empty()) {
+                return Err(bad("先有两场以上写了梗概的戏，才排得了故事线"));
+            }
+            let (reply, model) = ask(supa::lines_prompt(play, refactor, style, note), &|| {
+                supa::mock_lines(play, refactor)
+            })?;
+            let mut proposal = supa::parse_lines(&reply, play, refactor)?;
+            proposal["model"] = model.into();
+            Ok(proposal)
+        }
+        "narration" => {
+            let scene = play
+                .scenes
+                .iter()
+                .find(|s| s.id == word("scene"))
+                .ok_or_else(|| bad("这场戏找不到"))?;
+            if !scene
+                .elements
+                .iter()
+                .any(|e| e.kind == protocol::ScreenElementKind::Dialogue)
+            {
+                return Err(bad("这场戏还没有正文，先写或者排一条再来"));
+            }
+            let narrator = play
+                .characters
+                .iter()
+                .find(|c| c.id == word("narrator"))
+                .map(|c| c.name.trim())
+                .unwrap_or_default();
+            let (reply, model) = ask(
+                supa::narration_prompt(play, scene, refactor, style, narrator, note),
+                &|| supa::mock_narration(play, scene, narrator),
+            )?;
+            let elements = supa::parse_narration(&reply, play, scene)?;
+            Ok(json!({ "scene": scene.id, "elements": elements, "model": model }))
+        }
+        _ => Err(bad("Supa 只管故事线和叙述")),
+    }
+}

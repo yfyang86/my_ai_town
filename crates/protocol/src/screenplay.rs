@@ -11,6 +11,7 @@ pub const SCREEN_LOCATIONS_MAX: usize = 60;
 pub const SCREEN_SCENES_MAX: usize = 200;
 pub const SCREEN_ELEMENTS_MAX: usize = 400;
 pub const SCREEN_EVENTS_MAX: usize = 200;
+pub const SCREEN_LINE_CHARS: usize = 24;
 const LINE: usize = 120;
 const PARA: usize = 2000;
 const ELEMENT: usize = 4000;
@@ -191,6 +192,9 @@ pub struct ScreenScene {
     pub time: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub synopsis: String,
+    /// 这场戏属于哪条故事线（写作者起的名字；几条线交织、平行时用，不分线就空着）
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub line: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub present: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -324,6 +328,7 @@ impl Screenplay {
             }
             within(&what, &s.time, 24)?;
             within(&what, &s.synopsis, PARA)?;
+            within("故事线的名字", &s.line, SCREEN_LINE_CHARS)?;
             within(&what, &s.direction, PARA)?;
             if s.elements.len() > SCREEN_ELEMENTS_MAX {
                 return Err(format!("{what}最多 {SCREEN_ELEMENTS_MAX} 段"));
