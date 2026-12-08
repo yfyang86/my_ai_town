@@ -67,4 +67,4 @@ A writing desk where the screenplay is the document and the town is the rehearsa
 | 22 | The stage: `screenplay` mode, takes on temporary worlds | merged into `dev` |
 | 23 | Direction: director commands, notes, what each character knows, rehearsal and table read | merged into `dev` |
 | 24 | Harvest: takes with subtext, compare, keep lines, what-ifs | merged into `dev` |
-| 25 | Reports, export, release | planned |
+| 25 | Reports, export, release | merged into `dev` |

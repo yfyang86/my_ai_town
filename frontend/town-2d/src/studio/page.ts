@@ -8,6 +8,7 @@ import type { MapDocument, MapEntry } from 'town-shared/mapDocument'
 import { installPlatform } from 'town-shared/platform'
 import { installSelects } from 'town-shared/design/select'
 import { installFavicon } from 'town-shared/brand/brand'
+import { toFdx, toPrintHtml } from 'town-shared/screenplay/export'
 import { toFountain } from 'town-shared/screenplay/fountain'
 import type { Screenplay } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
@@ -15,6 +16,7 @@ import { createEditor } from './editor'
 import { createInspector } from './inspector'
 import { createLibrary } from './library'
 import { createNavigator } from './navigator'
+import { createReport } from './report'
 import { createStage } from './stage'
 import { createStore, type Store } from './store'
 
@@ -54,6 +56,19 @@ function download(name: string, text: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
+/** 打印或存成 PDF：排好版的一页放进看不见的框里，交给浏览器的打印（不开新窗口，应用壳里也行） */
+function print(html: string) {
+  const frame = el('iframe')
+  frame.className = 'sp-print-frame'
+  frame.srcdoc = html
+  frame.onload = () => {
+    frame.contentWindow?.focus()
+    frame.contentWindow?.print()
+    setTimeout(() => frame.remove(), 60_000)
+  }
+  document.body.append(frame)
+}
+
 const SAVE_WORD = { saved: '已保存', dirty: '有改动…', saving: '保存中…', failed: '没存上' }
 
 function desk(store: Store) {
@@ -71,24 +86,57 @@ function desk(store: Store) {
   back.href = '/studio.html'
   const title = button('', () => store.select({ kind: 'play' }), 'sp-title')
   const save = el('span', '', 'sp-save')
-  const exportFountain = button('导出 Fountain', () =>
-    download(`${fileName(store.play)}.fountain`, toFountain(store.play), 'text/plain;charset=utf-8')
-  )
-  exportFountain.title = '剧本正文，别的剧本软件读得了'
-  const exportAll = button('下载编剧室文件', () =>
-    download(
-      `${fileName(store.play)}.json`,
-      JSON.stringify(store.play, null, 2),
-      'application/json'
-    )
-  )
-  exportAll.title = '整份：正文加上各人的设定和给演员的话'
-  bar.append(back, title, save, exportFountain, exportAll)
+  const exports: Record<string, () => void> = {
+    'Fountain（.fountain）': () =>
+      download(
+        `${fileName(store.play)}.fountain`,
+        toFountain(store.play),
+        'text/plain;charset=utf-8'
+      ),
+    'Final Draft（.fdx）': () =>
+      download(`${fileName(store.play)}.fdx`, toFdx(store.play), 'application/xml'),
+    '打印 / 存成 PDF': () => print(toPrintHtml(store.play)),
+    '编剧室文件（全部设定）': () =>
+      download(
+        `${fileName(store.play)}.json`,
+        JSON.stringify(store.play, null, 2),
+        'application/json'
+      ),
+  }
+  const exportAs = el('select')
+  exportAs.className = 'sp-export'
+  exportAs.title = '前三种只带正文；编剧室文件带上各人的设定和给演员的话'
+  for (const label of ['导出…', ...Object.keys(exports)]) exportAs.append(el('option', label))
+  exportAs.onchange = () => {
+    exports[exportAs.value]?.()
+    exportAs.selectedIndex = 0
+  }
+  const report = createReport(store, () => showReport(false))
+  const reportButton = button('报表', () => showReport(middle.firstChild !== report.el))
+  // 手机上三栏一次只看一栏
+  const panes = el('div', '', 'sp-panes')
+  const PANES = { nav: '场次', script: '正文', side: '细目 · 排演' }
+  const showPane = (pane: keyof typeof PANES) => {
+    main.dataset.pane = pane
+    ;[...panes.children].forEach((b, i) => b.classList.toggle('on', Object.keys(PANES)[i] === pane))
+  }
+  for (const [pane, label] of Object.entries(PANES))
+    panes.append(button(label, () => showPane(pane as keyof typeof PANES)))
+  bar.append(back, title, save, reportButton, exportAs)
   const main = el('div', '', 'sp-desk')
   const middle = el('div', '', 'sp-middle')
   middle.append(editor.el)
   main.append(navigator.el, middle, inspector.el)
-  root.replaceChildren(bar, main)
+  root.replaceChildren(bar, panes, main)
+  showPane('script')
+  function showReport(on: boolean) {
+    middle.replaceChildren(on ? report.el : editor.el)
+    reportButton.classList.toggle('on', on)
+    if (on) {
+      showPane('script')
+      void report.show()
+    }
+  }
 
   function status() {
     title.textContent = `${store.play.title} · 剧本设置`
@@ -103,6 +151,7 @@ function desk(store: Store) {
     navigator.render()
     editor.render()
     inspector.render()
+    if (middle.firstChild === report.el) report.render()
   })
   editor.onSelection(() => {
     navigator.render()

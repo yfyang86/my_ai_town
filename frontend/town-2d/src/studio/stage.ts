@@ -643,7 +643,8 @@ export function createStage(store: Store) {
         cap.value = String(maxLines)
         cap.onchange = () => {
           maxLines = Math.min(STAGE_LINES.max, Math.max(2, Math.round(Number(cap.value)) || 2))
-          cap.value = String(maxLines)
+          // 估的花销跟着句数上限变
+          render()
         }
         const capLine = el('label', '', 'sp-field')
         capLine.append(el('span', '最多几句'), cap)
@@ -662,6 +663,11 @@ export function createStage(store: Store) {
       const row = el('div', '', 'sp-side-tools')
       row.append(go)
       root.append(row)
+      // 开拍之前先说大概要花多少：即兴按句数上限估，多半用不完
+      if (!problem && how !== 'read') {
+        const cost = Math.round(estimateTokens(base(scene), maxLines) / 1000)
+        row.append(el('span', `约 ${cost}k tokens 以内`, 'sp-cost'))
+      }
       const hint = problem ?? (run ? '另一场戏正在排，等它收了再排这一场。' : '')
       root.append(el('p', hint || `${PLAY_HINT[how]}排出来的只是参考，不动正文。`, 'sp-hint'))
       if (how !== 'read' && !problem && whatIfs(base(scene)).length) root.append(triesBox(scene))
