@@ -246,3 +246,175 @@ pub fn mock_reply(outline: &str) -> String {
     })
     .to_string()
 }
+
+/// 一条排演里的一句：谁说的、说了什么、（有的话）说之前心里想的
+pub struct TakeLine<'a> {
+    pub name: &'a str,
+    pub text: &'a str,
+    pub thought: &'a str,
+}
+
+/// 问角色、整理成页时带进题面的台词最多这么多句：放不下时留靠后的
+const TAKE_LINES_SHOWN: usize = 80;
+pub const QUESTION_MAX_CHARS: usize = 400;
+
+fn take_lines(lines: &[TakeLine<'_>], own: Option<&str>) -> String {
+    let from = lines.len().saturating_sub(TAKE_LINES_SHOWN);
+    lines[from..]
+        .iter()
+        .map(|l| {
+            // 别人心里想的他不知道：只带自己的
+            let inner = if Some(l.name) == own && !l.thought.is_empty() {
+                format!("（你当时心里：{}）", l.thought)
+            } else {
+                String::new()
+            };
+            format!("{}：{}{}", l.name, l.text, inner)
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 排完一条之后在戏外问一个角色：只凭这一条里他带着的东西、说过听过的话和当时的念头回答
+pub fn ask_prompt(
+    scene: &protocol::StageScene,
+    name: &str,
+    persona: &str,
+    lines: &[TakeLine<'_>],
+    question: &str,
+) -> String {
+    let part = scene.cast.iter().find(|p| p.name.trim() == name);
+    let mut given = String::new();
+    if !persona.trim().is_empty() {
+        given.push_str(&format!("你是这样的人：{}\n", persona.trim()));
+    }
+    for (label, value) in part.into_iter().flat_map(|p| {
+        [
+            ("想要的", &p.wants),
+            ("挡着的", &p.obstacle),
+            ("瞒着的", &p.hides),
+            ("进场时知道的", &p.knows),
+        ]
+    }) {
+        if !value.trim().is_empty() {
+            given.push_str(&format!("{label}：{}\n", value.trim()));
+        }
+    }
+    format!(
+        "你是剧本《{}》里的{name}。刚排完一场戏：{}。{}\n{given}这场戏里说过的话：\n{}\n\n\
+编剧在戏外问你：{}\n以{name}的身份、用第一人称老实回答，三五句话，说出当时为什么那样说、那样做；\
+只凭上面这些，不知道的就说不知道，不要编后面的剧情。直接写回答，不要别的。",
+        scene.title.trim(),
+        scene.heading.trim(),
+        scene.synopsis.trim(),
+        take_lines(lines, Some(name)),
+        question.trim(),
+    )
+}
+
+pub fn mock_answer(name: &str, question: &str) -> String {
+    format!(
+        "（离线）{name}：关于「{}」，我当时只是照这场戏里想要的去说。",
+        question.trim()
+    )
+}
+
+/// 一条排演整理成剧本的一段正文：模型排版式、删掉兜圈子的话，不许添新的内容
+pub fn pages_prompt(scene: &protocol::StageScene, lines: &[TakeLine<'_>]) -> String {
+    let names: Vec<&str> = scene.cast.iter().map(|p| p.name.trim()).collect();
+    format!(
+        r#"下面是一场戏排演出来的台词。把它整理成剧本正文，只输出一个 JSON 对象：
+{{"elements":[{{"kind":"action|character|parenthetical|dialogue","text":"……"}}]}}
+规则：
+- 每句对白前面是一个 character（只写名字，只能是：{}），带动作或语气时中间加一个 parenthetical（不带括号，十来个字以内）。
+- 台词里括号写的大段动作改成 action，放在那句对白前后。开头可以有一个 action 交代场面。
+- 删掉重复、兜圈子、互相客套的话；意思相同的几句留最好的一句。可以把一句话收短，不许添台词里没有的事，不许换说话的人，次序不变。
+- 用台词原来的语言。
+场景：{}
+梗概：{}
+台词：
+{}"#,
+        names.join("、"),
+        scene.heading.trim(),
+        scene.synopsis.trim(),
+        take_lines(lines, None),
+    )
+}
+
+/// 模型排的那一段理成合规的段落：种类认得、人物是在场的人、对白前面有人物，其余丢掉
+pub fn parse_pages(
+    reply: &str,
+    names: &[&str],
+) -> Result<Vec<protocol::ScreenElement>, ModelError> {
+    use protocol::ScreenElementKind as K;
+    let invalid = || ModelError::Reply("模型未返回有效 JSON，请再试一次".into());
+    let object = first_object(reply).ok_or_else(invalid)?;
+    let raw = parse_unclosed(object.trim_end()).map_err(|_| invalid())?;
+    let mut out: Vec<protocol::ScreenElement> = Vec::new();
+    let mut speaker = false;
+    for item in items(&raw["elements"]) {
+        let body = text(&item["text"], 2000);
+        let kind = match item["kind"].as_str() {
+            Some("action") => K::Action,
+            Some("character") => K::Character,
+            Some("parenthetical") => K::Parenthetical,
+            Some("dialogue") => K::Dialogue,
+            _ => continue,
+        };
+        if body.is_empty() {
+            continue;
+        }
+        match kind {
+            K::Character => {
+                speaker = names.contains(&body.as_str());
+                if !speaker {
+                    continue;
+                }
+            }
+            K::Parenthetical | K::Dialogue if !speaker => continue,
+            K::Action => speaker = false,
+            _ => {}
+        }
+        let body = if kind == K::Parenthetical {
+            body.trim_matches(['（', '）', '(', ')']).to_string()
+        } else {
+            body
+        };
+        out.push(protocol::ScreenElement {
+            kind,
+            text: body,
+            alts: Vec::new(),
+        });
+        if out.len() >= protocol::SCREEN_ELEMENTS_MAX {
+            break;
+        }
+    }
+    // 没跟着对白的人物名去掉
+    let mut kept = Vec::new();
+    for (i, e) in out.iter().enumerate() {
+        let spoken = out[i + 1..]
+            .iter()
+            .take_while(|n| n.kind != K::Character && n.kind != K::Action)
+            .any(|n| n.kind == K::Dialogue);
+        if e.kind != K::Character || spoken {
+            kept.push(e.clone());
+        }
+    }
+    if !kept.iter().any(|e| e.kind == K::Dialogue) {
+        return Err(ModelError::Reply("模型没排出对白，请再试一次".into()));
+    }
+    Ok(kept)
+}
+
+/// 假模型的整理（测试用）：每句原样排成人物加对白，外加一个指不到人的名字，parse_pages 要去掉
+pub fn mock_pages(lines: &[TakeLine<'_>]) -> String {
+    let mut elements = vec![
+        json!({"kind":"character","text":"不在场的人"}),
+        json!({"kind":"dialogue","text":"这句不该留下。"}),
+    ];
+    for l in lines {
+        elements.push(json!({"kind":"character","text":l.name}));
+        elements.push(json!({"kind":"dialogue","text":l.text}));
+    }
+    json!({ "elements": elements }).to_string()
+}

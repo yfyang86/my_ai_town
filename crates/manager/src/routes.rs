@@ -300,7 +300,39 @@ fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Respons
                 let (take, action) = rest.split_once('/').unwrap_or((rest, ""));
                 match (get, action) {
                     (true, "") => ok(app.screenplays.take(id, take)?),
+                    (true, "recording") => ok(app.screenplays.take_recording(id, take)?),
                     (false, "finish") => finish_take(app, id, take, &body(req)?),
+                    (false, "mark") => ok(app.screenplays.mark_take(id, take, &body(req)?)?),
+                    // 戏外问一个角色、把这一条整理成一段正文：各调一次模型，都不动剧本
+                    (false, "ask") => {
+                        let request = body(req)?;
+                        let record = app.screenplays.take(id, take)?;
+                        let play = app.screenplays.load(id)?;
+                        let persona = play
+                            .characters
+                            .iter()
+                            .find(|c| request["character"] == c.name.trim())
+                            .map(character_brief)
+                            .unwrap_or_default();
+                        let config = crate::creation::load_app(&app.config)?;
+                        ok(host::screenplay::ask(
+                            &config,
+                            &take_with_lines(record),
+                            &persona,
+                            &request,
+                            app.hosts.mock_llm,
+                        )?)
+                    }
+                    (false, "pages") => {
+                        body(req)?;
+                        let record = app.screenplays.take(id, take)?;
+                        let config = crate::creation::load_app(&app.config)?;
+                        ok(host::screenplay::pages(
+                            &config,
+                            &take_with_lines(record),
+                            app.hosts.mock_llm,
+                        )?)
+                    }
                     (false, "delete") => {
                         body(req)?;
                         ok(app.screenplays.remove_take(id, take)?)
@@ -311,6 +343,29 @@ fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Respons
             None => Err(ApiError::new(404, "操作不存在")),
         },
     }
+}
+
+/// 一条排演的记录带上配好念头的台词（host::screenplay 读的形状）
+fn take_with_lines(mut read: Value) -> Value {
+    let mut take = read["take"].take();
+    take["lines"] = read["lines"].take();
+    take
+}
+
+/// 剧本里一个人物的人设，拼成一段给模型看的话
+fn character_brief(c: &protocol::ScreenCharacter) -> String {
+    [
+        ("", &c.intro),
+        ("性格：", &c.personality),
+        ("说话：", &c.speech),
+        ("来历：", &c.background),
+        ("想要：", &c.drives),
+    ]
+    .iter()
+    .filter(|(_, v)| !v.trim().is_empty())
+    .map(|(label, v)| format!("{label}{}", v.trim()))
+    .collect::<Vec<_>>()
+    .join("；")
 }
 
 /// 开一条排演：照剧本用的地图建一个临时小镇（同一时间只有一个，上一条没收完的直接丢掉）、打开它，

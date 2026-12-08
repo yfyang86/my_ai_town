@@ -112,6 +112,23 @@ Between those two calls the studio page drives the world itself over the WebSock
 
 **Comparing takes.** `stageDiff(now, before)` names what changed in the setup between a take and the one before it (way of playing, request, synopsis, a character's wants…); the panel prints it at the top of the later take. 照这条再来 loads a take's way of playing, cap and request back into the panel.
 
+## Harvest: from a take back into the script
+
+Nothing below changes the screenplay until the writer presses the button that says so; the only thing written without asking is a star, and that goes on the take.
+
+| What | Where | How |
+| --- | --- | --- |
+| Subtext column | `Screenplays::take` → `with_thoughts` (`crates/manager/src/screenplays.rs`) | GET `/takes/<take>` returns `lines`: the take's lines, each with `thought` — the speaker's last entry in the world's thought transcript after their previous line and not later than this one. Lines the stage voiced have none. The default 怎么演 asks each actor for one `心里：…` line before the call; a reply that is only that line is a pass, not a spoken line |
+| Star | POST `/takes/<take>/mark` `{stars: [line index]}` | Stored as `stars` in `take.json` |
+| Insert a line, keep an alternative | `takeElements`, `dialogueSlots`, `addAlt` (`frontend/town-shared/src/screenplay/harvest.ts`) | A spoken line becomes character + parenthetical (a leading bracket up to 16 characters; longer becomes an action line) + dialogue, appended to the scene. An alternative goes into `alts` of a written dialogue line of the same speaker; the desk already shows 换上 / 删 for those |
+| Take → pages | same `takeElements` for the take as spoken (or only the starred lines); POST `/takes/<take>/pages` for the model's version | `agent::screenplay::pages_prompt` asks for layout and trimming only; `parse_pages` keeps known kinds, speakers who are in the cast, and dialogue that has a speaker. The page shows the result and offers append, replace, or discard |
+| Ask a character | POST `/takes/<take>/ask` `{character, question}` | One model call with the character's persona from the screenplay, their part of that take's `StageScene`, the lines, and their own thoughts only. Returns `{answer}`; nothing is stored |
+| Compare | `stageDiff` | Two takes of the scene side by side, with what differed in their setups |
+| Replay | GET `/takes/<take>/recording` → `host::recording::read_latest`; `frontend/town-2d/src/replay/take.ts` | `game.html?map=studio-stage&replay=1&take=<screenplay>/<take>` fetches the take's recording (header, map, segments, uncompressed) and plays it in the HD-2D view in real time with a small transport bar. No world, no model. The lines of a recording are still decoded only in `scripts/replay/reel.mjs` |
+| What-ifs | `whatIfs`, `estimateTokens`, `withinBudget` (`harvest.ts`); `runTries` in `studio/stage.ts` | Variations of the `StageScene` handed to the stage — never of the screenplay: another character speaks first, an obstacle with no way out, another character already knows a secret, the secret moves to someone else. Each is one take, run one after another. The budget is a hard stop twice: takes whose estimate does not fit are not started, and the batch stops once what was actually spent leaves no room for the next, or on 停 |
+
+A scene with status `locked` takes nothing from a take.
+
 ## Fountain
 
 `frontend/town-shared/src/screenplay/fountain.ts`: `parseFountain`, `toFountain`, `parseHeading`. Reading also accepts common Chinese script layout — `内景 茶馆 夜`, `第 3 场 …` as headings and `沈青：台词` / `沈青（冷笑）：台词` as dialogue. Writing is standard Fountain (`INT. 地点 - 时间`, `@` before non-Latin character names, `!` before an action line that would otherwise read as something else). Only the script travels: given circumstances and notes to actors stay in the studio file.
@@ -122,5 +139,6 @@ Between those two calls the studio page drives the world itself over the WebSock
 - `crates/manager/tests/http.rs` (`screenplays_…`) — save, read back, list; an invalid save and a stale save are refused and leave the file; the previous version is kept; outline drafting on the mock model; delete.
 - `crates/kernel/tests/game_mode.rs` (`screenplay_…`) — staging, private notes, the cap, silence and cut endings.
 - `crates/kernel/tests/game_mode.rs` (`screenplay_takes_direction_…`) — notes reach the right character, a cue moves the floor, rehearsal follows the written order and fills in a line nobody says, a table read needs no turns.
-- `crates/manager/tests/http.rs` (`a_take_…`) — a take's world is hidden, finishing files the record and removes the town, a late finish touches nothing. Needs the `host` binary built (it is, under `cargo test --workspace`).
+- `crates/manager/tests/http.rs` (`a_take_…`) — a take's world is hidden, finishing files the record and removes the town, a late finish touches nothing; a line gets its speaker's own thought, stars are stored, asking and pages run on the mock model. Needs the `host` binary built (it is, under `cargo test --workspace`).
+- `frontend/town-shared/tests/harvest.test.mjs` — spoken lines → script elements, alternatives, what-if variations leave the base scene untouched, the budget cut-off.
 - `frontend/town-shared/tests/stage.test.mjs` — scene → setup plan: written lines, the one-off request, what a character knows so far, the diff between two takes, a read without models.

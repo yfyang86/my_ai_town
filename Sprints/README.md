@@ -66,5 +66,5 @@ A writing desk where the screenplay is the document and the town is the rehearsa
 | 21 | Script and desk: screenplay document, studio page, Fountain, outline draft, played-scene spike | merged into `dev` |
 | 22 | The stage: `screenplay` mode, takes on temporary worlds | merged into `dev` |
 | 23 | Direction: director commands, notes, what each character knows, rehearsal and table read | merged into `dev` |
-| 24 | Harvest: takes with subtext, compare, keep lines, what-ifs | planned |
+| 24 | Harvest: takes with subtext, compare, keep lines, what-ifs | merged into `dev` |
 | 25 | Reports, export, release | planned |

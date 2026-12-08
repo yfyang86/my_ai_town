@@ -1,7 +1,7 @@
 //! 编剧室在管理服务这边调模型的几步。理稿的规则在 agent 的 screenplay.rs；剧本文件由管理服务读写。
 use crate::application::Application;
 use crate::HostError;
-use agent::screenplay::{self, OUTLINE_MAX_CHARS, SCENES};
+use agent::screenplay::{self, TakeLine, OUTLINE_MAX_CHARS, QUESTION_MAX_CHARS, SCENES};
 use serde_json::{json, Value};
 
 /// 当前连着的模型：调用的目标和服务商的名字
@@ -45,4 +45,80 @@ pub fn outline(app: &Application, body: &Value, mock: bool) -> Result<Value, Hos
     let reply = crate::llm::chat_completion(&target, &screenplay::prompt(text, scenes))?;
     let play = screenplay::parse(&reply, id)?;
     Ok(json!({ "screenplay": play, "model": target.model, "provider": provider }))
+}
+
+/// 一句排出来的话：谁、说了什么、开口前想的
+type Spoken = (String, String, String);
+
+/// 一条排演里用得上的东西：当时的那场戏，和说过的话（`lines` 每项 `{name, text, thought?}`，下场的不算）
+fn take_parts(take: &Value) -> Result<(protocol::StageScene, Vec<Spoken>), HostError> {
+    let scene: protocol::StageScene = serde_json::from_value(take["setup"]["scene"].clone())
+        .map_err(|_| HostError::Runtime("这条排演没有记下当时的设定".into()))?;
+    let field = |l: &Value, key: &str| l[key].as_str().unwrap_or_default().trim().to_string();
+    let lines: Vec<_> = take["lines"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|l| l["exit"] != true)
+        .map(|l| (field(l, "name"), field(l, "text"), field(l, "thought")))
+        .filter(|l| !l.0.is_empty() && !l.1.is_empty())
+        .collect();
+    if lines.is_empty() {
+        return Err(HostError::Runtime("这条排演没有留下台词".into()));
+    }
+    Ok((scene, lines))
+}
+
+fn borrowed(lines: &[Spoken]) -> Vec<TakeLine<'_>> {
+    lines
+        .iter()
+        .map(|(name, text, thought)| TakeLine {
+            name,
+            text,
+            thought,
+        })
+        .collect()
+}
+
+/// 排完之后在戏外问一个角色。`take` 是管理服务读出来的那一条（记录加配好想法的台词），
+/// `persona` 是剧本里这个人物的人设。答完就完，不留在任何地方。
+pub fn ask(
+    app: &Application,
+    take: &Value,
+    persona: &str,
+    body: &Value,
+    mock: bool,
+) -> Result<Value, HostError> {
+    let (scene, lines) = take_parts(take)?;
+    let name = body["character"].as_str().unwrap_or_default().trim();
+    if !scene.cast.iter().any(|p| p.name.trim() == name) {
+        return Err(HostError::Runtime("这个人物不在这条排演里".into()));
+    }
+    let question = body["question"]
+        .as_str()
+        .map(str::trim)
+        .filter(|q| !q.is_empty() && q.chars().count() <= QUESTION_MAX_CHARS)
+        .ok_or_else(|| HostError::Runtime(format!("问题须为 1–{QUESTION_MAX_CHARS} 字")))?;
+    if mock {
+        return Ok(json!({ "answer": screenplay::mock_answer(name, question), "model": "mock" }));
+    }
+    let (target, _) = active(app)?;
+    let prompt = screenplay::ask_prompt(&scene, name, persona, &borrowed(&lines), question);
+    let answer = crate::llm::chat_completion(&target, &prompt)?;
+    Ok(json!({ "answer": answer.trim(), "model": target.model }))
+}
+
+/// 一条排演整理成一段剧本正文（人物、括注、对白、动作），交给写作者过目；不动剧本。
+pub fn pages(app: &Application, take: &Value, mock: bool) -> Result<Value, HostError> {
+    let (scene, lines) = take_parts(take)?;
+    let lines = borrowed(&lines);
+    let names: Vec<&str> = scene.cast.iter().map(|p| p.name.trim()).collect();
+    if mock {
+        let elements = screenplay::parse_pages(&screenplay::mock_pages(&lines), &names)?;
+        return Ok(json!({ "elements": elements, "model": "mock" }));
+    }
+    let (target, _) = active(app)?;
+    let reply = crate::llm::chat_completion(&target, &screenplay::pages_prompt(&scene, &lines))?;
+    let elements = screenplay::parse_pages(&reply, &names)?;
+    Ok(json!({ "elements": elements, "model": target.model }))
 }

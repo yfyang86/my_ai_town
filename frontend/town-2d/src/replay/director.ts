@@ -129,6 +129,12 @@ export function createDirector(map: GameMap, source: ReplaySource, clock: Virtua
       map.requestFrame?.()
       clock.advance(ms)
     },
+    /** 照真实时间往前放 ms 毫秒（页面里看重放用）：不接管时钟，只把这段时间里录下的消息交出来 */
+    play(ms: number) {
+      reel += ms
+      source.pump(reel)
+      map.requestFrame?.()
+    },
     /** 马上摆到这个机位 */
     camera(aim: Aim) {
       move = null

@@ -642,11 +642,11 @@
   font-size: 12px;
 }
 .sp-take-body {
-  max-height: 320px;
   overflow-y: auto;
   padding: 6px 2px;
 }
 .sp-take-body.live {
+  max-height: 320px;
   min-height: 60px;
 }
 .sp-take-line {
@@ -684,4 +684,142 @@
 }
 .sp-take-line.exit span {
   opacity: 0.6;
+}
+
+/* 收成：一条排演里的每句话——星、谁、说了什么和心里想的、往剧本里收的口子 */
+.sp-take-lines {
+  min-width: 0;
+}
+.sp-take-lines .sp-take-line {
+  display: grid;
+  grid-template-columns: 18px auto minmax(0, 1fr);
+  gap: 0 4px;
+  align-items: start;
+}
+.sp-take-line.starred {
+  background: var(--busy-soft);
+  border-radius: var(--r-s);
+}
+.sp-take-line .sp-star {
+  min-width: 0;
+  min-height: 0;
+  width: 18px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+  color: var(--text-3);
+}
+.sp-take-line.starred .sp-star {
+  color: var(--accent);
+}
+.sp-take-said p {
+  margin: 0;
+}
+.sp-thought {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-3);
+}
+.sp-thought::before {
+  content: '心里：';
+  font-style: normal;
+}
+.sp-written {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.sp-take-keep {
+  grid-column: 3;
+  gap: 4px;
+  margin: 2px 0 4px;
+  display: none;
+}
+.sp-take-line:hover .sp-take-keep,
+.sp-take-line:focus-within .sp-take-keep {
+  display: flex;
+}
+.sp-take-keep button,
+.sp-take-keep select {
+  font-size: 11px;
+  padding: 0 6px;
+  max-width: 150px;
+}
+.sp-take-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.sp-take-view select {
+  font-size: 12px;
+}
+.sp-take-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sp-take-pair > :last-child {
+  border-left: 1px solid var(--line-soft);
+  padding-left: 8px;
+}
+.sp-take-pair .sp-take-line {
+  display: block;
+}
+.sp-pages,
+.sp-ask {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surface-sunken);
+}
+.sp-page-el {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sp-page-el i {
+  display: inline-block;
+  width: 34px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--text-3);
+}
+.sp-page-el.character span {
+  font-weight: 600;
+}
+.sp-page-el.action span {
+  color: var(--text-2);
+}
+.sp-answer {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.sp-try {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12px;
+  margin: 2px 0;
+}
+.sp-try i {
+  margin-left: auto;
+  font-style: normal;
+  color: var(--text-3);
+}
+
+.sp-replay {
+  align-self: center;
+  font-size: 12px;
 }
