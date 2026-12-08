@@ -1,6 +1,7 @@
 import type { GameModeId, GameModeView } from '../../protocol'
 import type { StingId } from '../catalog'
 import type { MusicCell } from '../scene'
+import { screenplayMusic } from './screenplay'
 import { storylineMusic } from './storyline'
 import { swordholderMusic } from './swordholder'
 import { tideMusic } from './tide'
@@ -34,4 +35,5 @@ export const GAME_MODE_MUSIC: { [K in GameModeId]: GameModeMusic<K> } = {
   swordholder: swordholderMusic,
   storyline: storylineMusic,
   frostlight: frostlightMusic,
+  screenplay: screenplayMusic,
 }

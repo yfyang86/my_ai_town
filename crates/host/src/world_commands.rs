@@ -154,6 +154,9 @@ impl Runtime {
                             ""
                         }
                     ),
+                    Some(GameModeChoice::Screenplay { scene, .. }) => {
+                        format!("片场已就位：{}，马上开拍", scene.heading.trim())
+                    }
                     Some(GameModeChoice::Frostlight { .. }) => {
                         "霜灯镇已开局：安排燃料与粮食，维持热源，带着居民熬过风暴".into()
                     }
@@ -388,6 +391,10 @@ pub(crate) fn randomized_game_mode(c: GameModeChoice) -> GameModeChoice {
             seed: roll(seed),
             script,
             ruleset,
+        },
+        GameModeChoice::Screenplay { seed, scene } => GameModeChoice::Screenplay {
+            seed: roll(seed),
+            scene,
         },
         GameModeChoice::Frostlight {
             seed,

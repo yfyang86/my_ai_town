@@ -10,6 +10,7 @@
 mod combat;
 mod dice;
 mod frostlight;
+mod screenplay;
 mod srd5;
 mod storyline;
 mod swordholder;
@@ -41,6 +42,11 @@ trait Rules {
     /// 有期限的回合照常速。服务端把它乘在正常速度上；快进照旧按大家在不在忙来定。
     fn tempo(&self, _world: &World) -> f64 {
         1.0
+    }
+    /// 这个人正在交谈、轮到他说话时另外给他看的一段（片场里是这场戏的处境和导演的话）。
+    /// 交谈轮次的题面很省，平常不带玩法那一栏；None 时和没有玩法时一字不差。
+    fn chat_note(&self, _world: &World, _actor: &str) -> Option<String> {
+        None
     }
     /// 玩法动作工具（mode_action）给这个人的说明：规则、能做的动作和参数怎么填。
     /// None 是这个玩法不让他交选择，工具表里就没有这一件。
@@ -119,6 +125,7 @@ pub enum GameMode {
     Werewolf(werewolf::Werewolf),
     Swordholder(swordholder::Swordholder),
     Storyline(storyline::Storyline),
+    Screenplay(screenplay::Screenplay),
 }
 
 /// 对开着的玩法调同一个 `Rules` 方法。
@@ -130,6 +137,7 @@ macro_rules! each {
             GameMode::Werewolf($m) => $body,
             GameMode::Swordholder($m) => $body,
             GameMode::Storyline($m) => $body,
+            GameMode::Screenplay($m) => $body,
         }
     };
 }
@@ -165,6 +173,10 @@ impl World {
                 | (
                     GameModeChoice::Storyline { .. },
                     Some(GameMode::Storyline(_))
+                )
+                | (
+                    GameModeChoice::Screenplay { .. },
+                    Some(GameMode::Screenplay(_))
                 )
         );
         if same {
@@ -206,6 +218,9 @@ impl World {
                 script,
                 ruleset.as_ref(),
             )?),
+            GameModeChoice::Screenplay { seed, scene } => GameMode::Screenplay(
+                screenplay::Screenplay::open(self, seed.unwrap_or(1).max(1), scene)?,
+            ),
         };
         self.game_mode = Some(mode);
         Ok(())
@@ -240,6 +255,13 @@ impl World {
         self.game_mode
             .as_ref()
             .and_then(|g| each!(g, m => m.context(self, actor)))
+    }
+
+    /// 轮到这个人在交谈里说话时玩法另外给他看的一段（见 `Rules::chat_note`）
+    pub fn game_mode_chat_note(&self, actor: &str) -> Option<String> {
+        self.game_mode
+            .as_ref()
+            .and_then(|g| each!(g, m => m.chat_note(self, actor)))
     }
 
     /// 玩法要的速度倍数；没开玩法时是 1

@@ -47,8 +47,40 @@ The screenplay is canon. Nothing a model produces enters it unless the writer pu
 | `navigator.ts` | Scenes as list or board (drag to reorder), characters, locations |
 | `inspector.ts` | Details of the selection: a scene's cast, given circumstances and direction; a character's persona (can be filled by the character prompt, `/prompts/character`); a location's place on the map; screenplay settings |
 | `convert.ts` | Story draft (story editor) → scene outline |
+| `stage.ts` | The stage panel under a scene's details: runs a take, shows lines as they come, lists earlier takes |
 
 Keyboard in the script: Enter moves to the next element (character → dialogue → character), Tab changes the element's kind, Backspace on an empty element removes it, Enter on an empty character line turns it into action, and typing a scene heading (`内景 茶馆 夜`, `INT. TEAHOUSE - NIGHT`) in an action line and pressing Enter starts a new scene there.
+
+## The stage: playing a scene
+
+A take plays one scene with the model and files what was said. It never changes the screenplay.
+
+**The mode.** `screenplay` (片场) is a game mode like the others (`crates/kernel/src/game_mode/screenplay.rs`, types in `crates/protocol/src/game_mode/screenplay.rs`, look and music under the usual two frontend folders). It is opened with a `StageScene`: title, heading, place, synopsis, direction, and one `StagePart` per character present (wants, obstacle, hides, enters, knows, direction).
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| Open | `Screenplay::open` | Cast names must match residents in the world (2–8); the place is a locale id, else a locale whose name contains it, else where the first character stands |
+| Stage | first `advance` | Cast is moved to the place, plans dropped, and `Interactions::convene` starts one running conversation with all of them — no invitation |
+| Play | kernel chat (`interactions/chat.rs`) | Ordinary conversation turns: `say` (with `to`, the addressee answers next), `listen`, `leave` |
+| Note | `Rules::chat_note` → `stage` field in the agent's chat turn (`runtime/chat.rs`) | Each character sees the scene and only their own circumstances, plus how to play (one line, stay on what you want, no other activities) |
+| End | `advance`, every 0.25 min | `silence` (a round where everyone listened), `exits` (conversation ended because people left), `cap` (`max_lines`, default 24), `cut` (`GameModeControl` `cut`). The conversation is ended and `ScreenplayView.ended` is set |
+| Guard | `judge` | Cast members cannot queue ordinary actions while the mode is open |
+
+`chat_note` is a general hook: any mode may add a paragraph to conversation turns. Without a mode, or with a mode that returns `None`, the chat prompt is unchanged.
+
+**The take.** One hidden town, `studio-stage` (`storage::STAGE_TOWN`), exists only while a take runs. It is skipped by the town list and removed at manager start-up if a previous run left it.
+
+| Method and path (under `/api/towns/screenplays/<id>`) | Purpose |
+| --- | --- |
+| POST `/takes` `{scene, map?, setup?}` | Discard any earlier stage town, create it from the screenplay's map (default town if none), open the world, write `take.json` (`status: running`). Returns `{take, town}` with the world's `endpoint` |
+| POST `/takes/<take>/finish` `{result}` | If the stage town still belongs to this take: close the world, move `transcript/` and `recordings/` into the take, delete the town. Always: store `result`, `status: done` |
+| GET `/takes` | All takes of the screenplay, newest first |
+| GET `/takes/<take>` | `{take, transcript}` — the record plus the world's chat, thought and event lines |
+| POST `/takes/<take>/delete` | Remove the take's folder |
+
+Between those two calls the studio page drives the world itself over the WebSocket (`frontend/town-2d/src/studio/stage.ts`): `get_world_settings` → `begin_prefab_setup` with the plan from `frontend/town-shared/src/screenplay/stage.ts` (worldview, needs off, one join per character with the script's persona and the world's active model, then the mode) → `advance_prefab_setup` per step → `set_speed 1`. It lists lines from each roster (`member.speech` of the stage conversation), ends when `game_mode.ended` appears, then asks for the conversation's full history and usage and posts the result. 停 sends `game_mode_control` `cut`.
+
+`take.json`: `id`, `scene`, `status`, `started_at`, `finished_at`, `setup.scene` (the `StageScene` that was played), `result` (`ending`, `lines` as `{name, text}`, `seconds`, `usage.calls`, `usage.tokens`).
 
 ## Fountain
 
@@ -58,3 +90,6 @@ Keyboard in the script: Enter moves to the next element (character → dialogue 
 
 - `frontend/town-shared/tests/fountain.test.mjs` — a script with every element kind, in Chinese and in English, survives export and import unchanged.
 - `crates/manager/tests/http.rs` (`screenplays_…`) — save, read back, list; an invalid save and a stale save are refused and leave the file; the previous version is kept; outline drafting on the mock model; delete.
+- `crates/kernel/tests/game_mode.rs` (`screenplay_…`) — staging, private notes, the cap, silence and cut endings.
+- `crates/manager/tests/http.rs` (`a_take_…`) — a take's world is hidden, finishing files the record and removes the town, a late finish touches nothing. Needs the `host` binary built (it is, under `cargo test --workspace`).
+- `frontend/town-shared/tests/stage.test.mjs` — scene → setup plan.

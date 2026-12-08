@@ -3,6 +3,7 @@
 //! 各加一项（内核那边见 kernel 的 game_mode）。
 mod frostlight;
 mod ruleset;
+mod screenplay;
 mod storyline;
 mod swordholder;
 mod tide;
@@ -16,6 +17,10 @@ pub use ruleset::{
     Abilities, CheckContest, CheckEdge, CheckWay, DiceRoll, Edge, EncounterFoe, FightView,
     FighterView, RulesetChoice, RulesetView, Ruling, RulingKind, RulingRequest, Srd5Sheet,
     StorylineCheck, StorylineEncounter, ABILITIES, SKILLS,
+};
+pub use screenplay::{
+    ScreenplayContext, ScreenplayView, StageEnding, StagePart, StageScene, STAGE_CAST_MAX,
+    STAGE_LINES, STAGE_LINES_MAX,
 };
 pub use storyline::{
     StorylineBeat, StorylineBeatState, StorylineBeatView, StorylineContext, StorylineLine,
@@ -45,6 +50,7 @@ pub enum GameModeView {
     Werewolf(WerewolfView),
     Swordholder(SwordholderView),
     Storyline(StorylineView),
+    Screenplay(ScreenplayView),
 }
 
 /// 打开哪个玩法、带什么设置；SetGameMode 不带它就是关掉。
@@ -88,6 +94,12 @@ pub enum GameModeChoice {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         ruleset: Option<RulesetChoice>,
     },
+    /// 片场：编剧室排一场戏。scene 是从剧本里摘出来的这一场
+    Screenplay {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        seed: Option<u32>,
+        scene: Box<StageScene>,
+    },
 }
 
 /// 给模型看的一栏：观察里的键名是 `key()`，值就是这一项本身。
@@ -99,6 +111,7 @@ pub enum GameModeContext {
     Werewolf(WerewolfContext),
     Swordholder(SwordholderContext),
     Storyline(StorylineContext),
+    Screenplay(ScreenplayContext),
 }
 
 impl GameModeContext {
@@ -109,6 +122,7 @@ impl GameModeContext {
             GameModeContext::Werewolf(_) => "werewolf",
             GameModeContext::Swordholder(_) => "swordholder",
             GameModeContext::Storyline(_) => "storyline",
+            GameModeContext::Screenplay(_) => "screenplay",
         }
     }
 }

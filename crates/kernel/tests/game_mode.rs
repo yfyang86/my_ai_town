@@ -2650,3 +2650,120 @@ fn swordholder_night_elects_hands_over_and_ends_when_the_switch_is_pressed() {
 fn swordholder_night_fails_when_the_swordholder_never_presses() {
     play_swordholder(false);
 }
+
+fn stage(w: &World) -> protocol::ScreenplayView {
+    match w.game_mode_view() {
+        Some(GameModeView::Screenplay(v)) => v,
+        other => panic!("片场没开着：{other:?}"),
+    }
+}
+
+fn stage_scene(max_lines: u32) -> GameModeChoice {
+    let part = |name: &str, wants: &str, hides: &str| protocol::StagePart {
+        name: name.into(),
+        wants: wants.into(),
+        obstacle: String::new(),
+        hides: hides.into(),
+        enters: String::new(),
+        direction: String::new(),
+        knows: String::new(),
+    };
+    GameModeChoice::Screenplay {
+        seed: Some(3),
+        scene: Box::new(protocol::StageScene {
+            title: "借刀".into(),
+            heading: "内景 东岸小屋 夜".into(),
+            place: Some("loc_b".into()),
+            synopsis: "甲来借刀，乙不想借。".into(),
+            direction: "压着火气说话".into(),
+            cast: vec![
+                part("甲", "借到那把刀", "刀是拿去还债的"),
+                part("乙", "把甲打发走", ""),
+            ],
+            max_lines: Some(max_lines),
+        }),
+    }
+}
+
+fn stage_line(w: &mut World, actor: &str, n: usize, text: Option<&str>) {
+    let chat = stage(w).chat.expect("开拍后有交谈");
+    let command = match text {
+        Some(text) => protocol::InteractionCommand::Say {
+            interaction_id: chat,
+            message: text.into(),
+            to: None,
+        },
+        None => protocol::InteractionCommand::Listen {
+            interaction_id: chat,
+        },
+    };
+    let revision = w.actor(actor).unwrap().actions.revision;
+    w.interact(actor, &format!("{actor}-{n}"), revision, &command)
+        .unwrap();
+}
+
+#[test]
+fn screenplay_stages_a_scene_as_one_conversation_and_ends_it_by_its_own_rules() {
+    // 开拍：在场的人被放到演戏的地方，直接进同一场交谈；不在场的人不受影响
+    let mut w = island_with(&[
+        ("a", "甲", "loc_a"),
+        ("b", "乙", "loc_b"),
+        ("c", "丙", "loc_a"),
+    ]);
+    let mut missing = stage_scene(3);
+    if let GameModeChoice::Screenplay { scene, .. } = &mut missing {
+        scene.cast[1].name = "丁".into();
+    }
+    assert!(w.set_game_mode(Some(&missing)).is_err());
+    w.set_game_mode(Some(&stage_scene(3))).unwrap();
+    w.step(0.5);
+    let v = stage(&w);
+    assert_eq!(
+        (v.cast.clone(), v.turn.as_deref()),
+        (vec!["a".into(), "b".into()], Some("a"))
+    );
+    assert_eq!(w.actor("a").unwrap().locus.locale, "loc_b");
+    assert_eq!(w.actor("c").unwrap().locus.locale, "loc_a");
+    // 每个人轮到时只看得到自己的处境
+    let note = w.game_mode_chat_note("a").unwrap();
+    assert!(
+        note.contains("借到那把刀") && note.contains("刀是拿去还债的") && note.contains("压着火气")
+    );
+    assert!(!w.game_mode_chat_note("b").unwrap().contains("还债"));
+    assert!(w.game_mode_chat_note("c").is_none());
+    // 说到句数上限就收，交谈跟着结束
+    stage_line(&mut w, "a", 1, Some("刀借我用一晚。"));
+    stage_line(&mut w, "b", 1, Some("不借。"));
+    stage_line(&mut w, "a", 2, Some("明早就还。"));
+    w.step(0.5);
+    let v = stage(&w);
+    assert_eq!((v.lines, v.ended), (3, Some(protocol::StageEnding::Cap)));
+    assert!(w.active_chat("a").is_none() && w.game_mode_chat_note("a").is_none());
+
+    // 一圈下来没人接话也收
+    let mut w = island();
+    w.set_game_mode(Some(&stage_scene(24))).unwrap();
+    w.step(0.5);
+    stage_line(&mut w, "a", 1, Some("刀借我用一晚。"));
+    stage_line(&mut w, "b", 1, None);
+    stage_line(&mut w, "a", 2, None);
+    w.step(0.5);
+    assert_eq!(stage(&w).ended, Some(protocol::StageEnding::Silence));
+
+    // 导演喊停；关掉后不留痕迹
+    let mut w = island();
+    w.set_game_mode(Some(&stage_scene(24))).unwrap();
+    w.step(0.5);
+    let cut = GameModeAction {
+        action: "cut".into(),
+        target: None,
+        text: None,
+        reason: None,
+        with: Default::default(),
+    };
+    w.game_mode_control(&cut).unwrap();
+    assert_eq!(stage(&w).ended, Some(protocol::StageEnding::Cut));
+    assert!(w.game_mode_control(&cut).is_err());
+    w.set_game_mode(None).unwrap();
+    no_trace(&w);
+}
