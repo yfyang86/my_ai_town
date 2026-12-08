@@ -12,6 +12,7 @@ export const STAGE_ENDING: Record<StageEnding, string> = {
   exits: '人都下场了',
   cap: '说到了句数上限',
   cut: '导演喊停',
+  script: '写好的台词走完了',
 }
 
 export class ScreenplayLook implements GameModeLook {

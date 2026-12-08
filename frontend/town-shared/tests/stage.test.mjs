@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stagePlan, stageProblem } from '../src/screenplay/stage.ts'
+import { stageDiff, stagePlan, stageProblem, stageScene } from '../src/screenplay/stage.ts'
 
 test('a scene becomes a setup plan that carries only what each character brings in', () => {
   const play = {
@@ -50,4 +50,42 @@ test('a scene becomes a setup plan that carries only what each character brings 
   ])
   assert.equal(stageProblem(play, play.scenes[0]), null)
   assert.match(stageProblem(play, play.scenes[1]), /两个以上/)
+
+  // 写好的对白只算在场的人说的，括注并在话前面；没对白的戏不能排练
+  play.scenes.unshift({
+    id: 's0',
+    setting: 'ext',
+    synopsis: '阿塔被债主堵在门口。',
+    present: ['c1'],
+    status: 'drafted',
+  })
+  const scene1 = play.scenes[1]
+  scene1.elements = [
+    { kind: 'action', text: '灯只留了一盏。' },
+    { kind: 'character', text: '阿塔' },
+    { kind: 'parenthetical', text: '（压着嗓子）' },
+    { kind: 'dialogue', text: '刀借我用一晚。' },
+    { kind: 'character', text: '路人' },
+    { kind: 'dialogue', text: '借过。' },
+    { kind: 'character', text: '老镇 (V.O.)' },
+    { kind: 'dialogue', text: '不借。' },
+  ]
+  const rehearsal = stageScene(play, scene1, { play: 'rehearse', note: '这回阿塔先服软' })
+  assert.deepEqual(rehearsal.script, [
+    { name: '阿塔', text: '（压着嗓子）刀借我用一晚。' },
+    { name: '老镇', text: '不借。' },
+  ])
+  assert.equal(rehearsal.max_lines, undefined)
+  assert.match(rehearsal.direction, /这一条的要求：这回阿塔先服软$/)
+  assert.match(stageProblem(play, play.scenes[0], 'read') ?? '', /两个以上/)
+  // 到这场戏为止知道的：前面他在场的戏的梗概；写作者改过就用改的
+  assert.equal(rehearsal.cast[0].knows, '第 1 场（外景）：阿塔被债主堵在门口。')
+  assert.equal(rehearsal.cast[1].knows, undefined)
+  scene1.given[0].knows = '债主今晚还会来'
+  scene1.given[0].knows_edited = true
+  const edited = stageScene(play, scene1, { maxLines: 12 })
+  assert.equal(edited.cast[0].knows, '债主今晚还会来')
+  assert.deepEqual(stageDiff(edited, rehearsal), ['排法', '导演的要求', '阿塔知道的'])
+  // 围读不带模型
+  assert.deepEqual(stagePlan(play, scene1, { model, play: 'read' }).selection.models, [null, null])
 })

@@ -5,10 +5,18 @@ import type {
   ModelChoice,
   PrefabSetupPlan,
   PrefabSetupStep,
+  StageLine,
   StagePart,
+  StagePlay,
   StageScene,
 } from '../protocol.ts'
-import { headingText, type ScreenCharacter, type ScreenScene, type Screenplay } from './types.ts'
+import {
+  cueName,
+  headingText,
+  type ScreenCharacter,
+  type ScreenScene,
+  type Screenplay,
+} from './types.ts'
 
 /** 一场戏最少、最多在场几个人（和内核的片场一致） */
 export const STAGE_CAST = { min: 2, max: 8 }
@@ -39,37 +47,107 @@ export function stageCast(play: Screenplay, scene: ScreenScene): ScreenCharacter
 }
 
 /** 这场戏现在能不能排；不能时说为什么 */
-export function stageProblem(play: Screenplay, scene: ScreenScene): string | null {
+export function stageProblem(
+  play: Screenplay,
+  scene: ScreenScene,
+  how: StagePlay = 'improv'
+): string | null {
   const cast = stageCast(play, scene)
   if (cast.length < STAGE_CAST.min) return '这场戏要有两个以上在场的角色才能排'
   if (cast.length > STAGE_CAST.max) return `一场戏最多排 ${STAGE_CAST.max} 个在场的角色`
   if (new Set(cast.map((c) => c.name.trim())).size !== cast.length) return '在场的角色里有重名的'
   if (cast.some((c) => !c.name.trim())) return '在场的角色里有没起名字的'
+  if (how !== 'improv' && !stageScript(play, scene).length) return '排练和围读要先有写好的对白'
   return null
 }
 
+/** 这一条排演怎么排 */
+export interface StageOptions {
+  model?: ModelChoice
+  maxLines?: number
+  play?: StagePlay
+  /** 只给这一条的要求（「再来一条，这回……」），不进剧本 */
+  note?: string
+  /** 「怎么演」那一段（设定里改过的） */
+  craft?: string
+}
+
+/** 「到这场戏为止知道的」最多带这么多字：放不下时留靠后的 */
+const SO_FAR_CHARS = 1500
+
+/** 这场戏里写好的对白，按次序：只算在场的人说的，括注并在话前面 */
+export function stageScript(play: Screenplay, scene: ScreenScene): StageLine[] {
+  const cast = stageCast(play, scene)
+  const lines: StageLine[] = []
+  let speaker: ScreenCharacter | undefined
+  let aside = ''
+  for (const e of scene.elements ?? []) {
+    if (e.kind === 'character') {
+      const name = cueName(e.text)
+      speaker = cast.find((c) => c.name.trim() === name)
+      aside = ''
+    } else if (e.kind === 'parenthetical') {
+      aside = e.text.trim().replace(/^[（(]|[)）]$/g, '')
+    } else if (e.kind === 'dialogue') {
+      const text = e.text.trim()
+      if (speaker && text)
+        lines.push({ name: speaker.name.trim(), text: (aside ? `（${aside}）` : '') + text })
+      aside = ''
+    } else if (e.kind !== 'note') speaker = undefined
+  }
+  return lines
+}
+
+/** 到这场戏为止这个人经历过什么：前面他在场的每一场戏的梗概。没有就是空的 */
+export function soFar(play: Screenplay, scene: ScreenScene, character: string): string {
+  const at = play.scenes.indexOf(scene)
+  const lines = play.scenes
+    .slice(0, Math.max(at, 0))
+    .map((s, i) => ({ s, n: i + 1 }))
+    .filter(({ s }) => s.present?.includes(character) && s.synopsis?.trim())
+    .map(({ s, n }) => `第 ${n} 场（${headingText(play, s)}）：${s.synopsis!.trim()}`)
+  let text = lines.join('\n')
+  while (text.length > SO_FAR_CHARS && lines.length > 1) {
+    lines.shift()
+    text = lines.join('\n')
+  }
+  return text.slice(-SO_FAR_CHARS)
+}
+
+/** 这个人进这场戏时知道的：写作者自己写了就用他写的，否则照前面的戏算 */
+export function knownBy(play: Screenplay, scene: ScreenScene, character: string): string {
+  const g = scene.given?.find((g) => g.character === character)
+  return (g?.knows_edited && g.knows?.trim()) || soFar(play, scene, character)
+}
+
 /** 从剧本里摘出这一场：处境、导演的话、每个在场角色自己的那一份 */
-export function stageScene(play: Screenplay, scene: ScreenScene, maxLines?: number): StageScene {
+export function stageScene(play: Screenplay, scene: ScreenScene, o: StageOptions = {}): StageScene {
   const location = play.locations.find((l) => l.id === scene.location)
   const part = (c: ScreenCharacter): StagePart => {
     const g = scene.given?.find((g) => g.character === c.id)
-    const text = (key: 'wants' | 'obstacle' | 'hides' | 'enters' | 'knows') => {
+    const text = (key: 'wants' | 'obstacle' | 'hides' | 'enters') => {
       const value = g?.[key]?.trim()
       return value ? { [key]: value } : {}
     }
     const direction = joined(c.direction, g?.direction)
+    const knows = knownBy(play, scene, c.id)
     return {
       name: c.name.trim(),
       ...text('wants'),
       ...text('obstacle'),
       ...text('hides'),
       ...text('enters'),
-      ...text('knows'),
+      ...(knows && { knows }),
       ...(direction && { direction }),
     }
   }
-  const direction = joined(play.direction, scene.direction)
+  const direction = joined(
+    play.direction,
+    scene.direction,
+    o.note?.trim() && `这一条的要求：${o.note.trim()}`
+  )
   const place = (location?.place ?? location?.name)?.trim()
+  const play_ = o.play ?? 'improv'
   return {
     title: play.title.trim() || '未命名',
     heading: headingText(play, scene) || '一场戏',
@@ -77,18 +155,56 @@ export function stageScene(play: Screenplay, scene: ScreenScene, maxLines?: numb
     ...(scene.synopsis?.trim() && { synopsis: scene.synopsis.trim() }),
     ...(direction && { direction }),
     cast: stageCast(play, scene).map(part),
-    ...(maxLines && { max_lines: maxLines }),
+    ...(play_ === 'improv'
+      ? o.maxLines && { max_lines: o.maxLines }
+      : { play: play_, script: stageScript(play, scene) }),
+    ...(o.craft?.trim() && { craft: o.craft.trim() }),
   }
+}
+
+const PART_WORD = {
+  wants: '想要',
+  obstacle: '挡着他的',
+  hides: '瞒着',
+  enters: '怎么进来',
+  knows: '知道的',
+  direction: '给他的话',
+} as const
+
+/** 两条排演带的设置差在哪（给「和上一条比」看）：只说哪一栏变了 */
+export function stageDiff(now: StageScene | undefined, before: StageScene | undefined): string[] {
+  if (!now || !before) return []
+  const changed: string[] = []
+  const differs = (a: unknown, b: unknown) => JSON.stringify(a ?? '') !== JSON.stringify(b ?? '')
+  // 句数上限只在即兴里算数，写好的对白只在排练和围读里用到：换了排法就不再重复报这两样
+  const same = (now.play ?? 'improv') === (before.play ?? 'improv')
+  if (!same) changed.push('排法')
+  if (same && differs(now.max_lines, before.max_lines)) changed.push('句数上限')
+  if (differs(now.synopsis, before.synopsis)) changed.push('梗概')
+  if (differs(now.direction, before.direction)) changed.push('导演的要求')
+  if (same && differs(now.script, before.script)) changed.push('写好的对白')
+  if (differs(now.craft, before.craft)) changed.push('怎么演')
+  if (differs(now.place, before.place)) changed.push('地点')
+  const names = (s: StageScene) => s.cast.map((p) => p.name)
+  if (differs(names(now), names(before))) changed.push('在场的人')
+  for (const part of now.cast) {
+    const old = before.cast.find((p) => p.name === part.name)
+    if (!old) continue
+    for (const key of Object.keys(PART_WORD) as (keyof typeof PART_WORD)[])
+      if (differs(part[key], old[key])) changed.push(`${part.name}${PART_WORD[key]}`)
+  }
+  return changed
 }
 
 /** 把临时世界摆好的开局计划：世界观、关掉饥渴困、在场角色入住、打开片场 */
 export function stagePlan(
   play: Screenplay,
   scene: ScreenScene,
-  o: { model?: ModelChoice; maxLines?: number } = {}
+  o: StageOptions = {}
 ): PrefabSetupPlan {
   const cast = stageCast(play, scene)
-  const models = cast.map((c) => c.model ?? o.model ?? null)
+  // 围读不问模型：入住时不带模型
+  const models = cast.map((c) => (o.play === 'read' ? null : (c.model ?? o.model ?? null)))
   const premise = joined(play.logline, play.premise)
   const steps: PrefabSetupStep[] = [
     {
@@ -125,7 +241,7 @@ export function stagePlan(
     }),
     {
       kind: 'game_mode',
-      choice: { kind: 'screenplay', scene: stageScene(play, scene, o.maxLines) },
+      choice: { kind: 'screenplay', scene: stageScene(play, scene, o) },
     },
   ]
   return {

@@ -2681,6 +2681,9 @@ fn stage_scene(max_lines: u32) -> GameModeChoice {
                 part("乙", "把甲打发走", ""),
             ],
             max_lines: Some(max_lines),
+            play: Default::default(),
+            script: vec![],
+            craft: String::new(),
         }),
     }
 }
@@ -2766,4 +2769,106 @@ fn screenplay_stages_a_scene_as_one_conversation_and_ends_it_by_its_own_rules() 
     assert!(w.game_mode_control(&cut).is_err());
     w.set_game_mode(None).unwrap();
     no_trace(&w);
+}
+
+fn stage_command(action: &str, target: Option<&str>, text: Option<&str>) -> GameModeAction {
+    GameModeAction {
+        action: action.into(),
+        target: target.map(Into::into),
+        text: text.map(Into::into),
+        reason: None,
+        with: Default::default(),
+    }
+}
+
+fn stage_script(play: protocol::StagePlay) -> GameModeChoice {
+    let mut choice = stage_scene(24);
+    if let GameModeChoice::Screenplay { scene, .. } = &mut choice {
+        scene.play = play;
+        scene.script = [
+            ("甲", "刀借我用一晚。"),
+            ("乙", "不借。"),
+            ("乙", "你走吧。"),
+        ]
+        .into_iter()
+        .map(|(name, text)| protocol::StageLine {
+            name: name.into(),
+            text: text.into(),
+        })
+        .collect();
+    }
+    choice
+}
+
+#[test]
+fn screenplay_takes_direction_and_follows_written_lines_in_rehearsal_and_table_read() {
+    // 导演的话：给一个人的只有他看得到，给大家的都看得到；点名让谁说就轮到谁
+    let mut w = island();
+    w.set_game_mode(Some(&stage_scene(24))).unwrap();
+    w.step(0.5);
+    w.game_mode_control(&stage_command("note", Some("乙"), Some("再冷一点")))
+        .unwrap();
+    w.game_mode_control(&stage_command("note", None, Some("都慢下来")))
+        .unwrap();
+    assert!(w
+        .game_mode_control(&stage_command("note", Some("丁"), Some("……")))
+        .is_err());
+    let (a, b) = (
+        w.game_mode_chat_note("a").unwrap(),
+        w.game_mode_chat_note("b").unwrap(),
+    );
+    assert!(!a.contains("再冷一点") && a.contains("都慢下来"));
+    assert!(b.contains("再冷一点") && b.contains("都慢下来"));
+    assert_eq!(stage(&w).turn.as_deref(), Some("a"));
+    w.game_mode_control(&stage_command("cue", Some("乙"), None))
+        .unwrap();
+    assert_eq!(stage(&w).turn.as_deref(), Some("b"));
+    assert_eq!(stage(&w).notes.len(), 2);
+
+    // 排练：每句归谁就轮到谁，他看得到写好的那句；一直不开口的那句由片场照着念；走完就收
+    let mut w = island();
+    w.set_game_mode(Some(&stage_script(protocol::StagePlay::Rehearse)))
+        .unwrap();
+    w.step(0.5);
+    assert_eq!(stage(&w).turn.as_deref(), Some("a"));
+    assert!(w.game_mode_chat_note("a").unwrap().contains("刀借我用一晚"));
+    assert!(!w.game_mode_chat_note("b").unwrap().contains("不借"));
+    stage_line(&mut w, "a", 1, Some("那把刀，借我一晚。"));
+    assert_eq!(stage(&w).turn.as_deref(), Some("b"));
+    assert!(w.game_mode_chat_note("b").unwrap().contains("不借"));
+    stage_line(&mut w, "b", 1, Some("不借。"));
+    // 下一句还是乙的：发言权回到他手上
+    assert_eq!(stage(&w).turn.as_deref(), Some("b"));
+    for n in 2..5 {
+        if stage(&w).ended.is_none() && stage(&w).lines == 2 {
+            stage_line(&mut w, "b", n, None);
+        }
+    }
+    let v = stage(&w);
+    assert_eq!((v.lines, v.ended), (3, Some(protocol::StageEnding::Script)));
+    let chat = w.interactions().of("a", &v.chat.unwrap()).unwrap().clone();
+    let last = chat
+        .chat
+        .unwrap()
+        .entries
+        .into_iter()
+        .rfind(|e| e.kind == protocol::ChatEntryKind::Speech);
+    assert_eq!(last.unwrap().text, "你走吧。");
+
+    // 围读：没人轮到（不问模型），片场把写好的三句原样念完
+    let mut w = island();
+    w.set_game_mode(Some(&stage_script(protocol::StagePlay::Read)))
+        .unwrap();
+    w.step(0.3);
+    assert!(!w.chat_turn("a") && !w.chat_turn("b"));
+    w.step(3.0);
+    let v = stage(&w);
+    assert_eq!((v.lines, v.ended), (3, Some(protocol::StageEnding::Script)));
+    // 没有写好的对白就不能排练
+    let mut w = island();
+    let mut empty = stage_script(protocol::StagePlay::Rehearse);
+    if let GameModeChoice::Screenplay { scene, .. } = &mut empty {
+        scene.script.clear();
+    }
+    assert!(w.set_game_mode(Some(&empty)).is_err());
 }

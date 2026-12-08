@@ -727,6 +727,24 @@ export interface StageScene {
   direction?: string
   cast: StagePart[]
   max_lines?: number
+  /** 怎么排；不写是即兴 */
+  play?: StagePlay
+  /** 写好的台词（排练和围读用） */
+  script?: StageLine[]
+  /** 「怎么演」那一段；不带时用内核自带的 */
+  craft?: string
+}
+/** 即兴（各人照处境自己说）、排练（照写好的台词的次序和意思说）、围读（原样念一遍，不调模型） */
+export type StagePlay = 'improv' | 'rehearse' | 'read'
+export interface StageLine {
+  name: string
+  text: string
+}
+/** 导演在排的过程中说的一句话：对谁（村民编号，不写是对所有人）、说到第几句时讲的 */
+export interface StageNote {
+  to?: string
+  text: string
+  at_line: number
 }
 /** 一个角色在这场戏里的处境，只有他自己看得到 */
 export interface StagePart {
@@ -738,8 +756,8 @@ export interface StagePart {
   direction?: string
   knows?: string
 }
-/** 一场戏怎么收的：没人接话、人都下场、到句数上限、导演喊停 */
-export type StageEnding = 'silence' | 'exits' | 'cap' | 'cut'
+/** 一场戏怎么收的：没人接话、人都下场、到句数上限、导演喊停、写好的台词走完 */
+export type StageEnding = 'silence' | 'exits' | 'cap' | 'cut' | 'script'
 export interface ScreenplayView {
   title: string
   heading: string
@@ -752,6 +770,8 @@ export interface ScreenplayView {
   /** 此刻轮到谁 */
   turn?: string
   ended?: StageEnding
+  play?: StagePlay
+  notes?: StageNote[]
 }
 
 export interface GameModeAction {

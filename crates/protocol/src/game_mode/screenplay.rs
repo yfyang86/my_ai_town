@@ -7,6 +7,44 @@ pub const STAGE_CAST_MAX: usize = 8;
 pub const STAGE_LINES: u32 = 24;
 pub const STAGE_LINES_MAX: u32 = 120;
 
+/// 怎么排：即兴（各人照处境自己说）、排练（照写好的台词的次序和意思，用自己的口气说）、
+/// 围读（把写好的台词原样念一遍，不调模型）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StagePlay {
+    #[default]
+    Improv,
+    Rehearse,
+    Read,
+}
+
+impl StagePlay {
+    fn is_improv(&self) -> bool {
+        *self == StagePlay::Improv
+    }
+}
+
+/// 写好的一句台词：谁说、说什么（括注并在话前面）
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StageLine {
+    pub name: String,
+    pub text: String,
+}
+
+/// 导演在排的过程中说的一句话：对谁（不写是对所有人）、说到第几句时讲的
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StageNote {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    pub text: String,
+    pub at_line: u32,
+}
+
+/// 一场戏里写好的台词最多多少句、导演的话最多留多少条
+pub const STAGE_SCRIPT_MAX: usize = 200;
+pub const STAGE_NOTES_MAX: usize = 40;
+
 /// 排的这一场戏。编剧室从剧本里摘出来，带进世界就不再回头读剧本。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,6 +67,15 @@ pub struct StageScene {
     /// 最多说多少句就收
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_lines: Option<u32>,
+    /// 怎么排；不写是即兴
+    #[serde(default, skip_serializing_if = "StagePlay::is_improv")]
+    pub play: StagePlay,
+    /// 写好的台词（排练和围读用），按剧本里的次序
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub script: Vec<StageLine>,
+    /// 「怎么演」那一段（设定里调的排演提示词）；不带时用内核自带的
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub craft: String,
 }
 
 /// 一个角色在这场戏里的处境：只有他自己看得到。
@@ -68,6 +115,8 @@ pub enum StageEnding {
     Cap,
     /// 导演喊停
     Cut,
+    /// 写好的台词走完了（排练、围读）
+    Script,
 }
 
 /// 名册里随时间广播的片场状态
@@ -91,6 +140,12 @@ pub struct ScreenplayView {
     /// 收了：怎么收的
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ended: Option<StageEnding>,
+    /// 怎么排的；即兴时不写
+    #[serde(default, skip_serializing_if = "StagePlay::is_improv")]
+    pub play: StagePlay,
+    /// 排的过程中导演说过的话，旧的在前
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<StageNote>,
 }
 
 /// 给模型看的一栏：交谈之外（开拍前、收了之后）这个人知道自己在片场

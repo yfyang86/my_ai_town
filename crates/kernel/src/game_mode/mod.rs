@@ -48,6 +48,8 @@ trait Rules {
     fn chat_note(&self, _world: &World, _actor: &str) -> Option<String> {
         None
     }
+    /// 有人在交谈里说了话、听了一轮或走了之后立刻叫一次：玩法要当场接着安排的（片场排练时下一句归谁）在这里做。
+    fn after_chat(&mut self, _world: &mut World) {}
     /// 玩法动作工具（mode_action）给这个人的说明：规则、能做的动作和参数怎么填。
     /// None 是这个玩法不让他交选择，工具表里就没有这一件。
     fn tool(&self, _world: &World, _actor: &str) -> Option<String> {
@@ -101,6 +103,11 @@ trait Rules {
 /// 一本故事模式的剧本合不合规（开局时也查这一遍）：故事编辑器交草稿前先问。
 pub fn check_storyline(script: &protocol::StorylineScript) -> Result<()> {
     storyline::check(script)
+}
+
+/// 片场给每个角色看的「怎么演」那一段的默认写法（编剧室里可以改，改过的随这一场戏带进来）
+pub fn stage_craft() -> &'static str {
+    screenplay::CRAFT
 }
 
 pub use srd5::RulesetWords;
@@ -262,6 +269,15 @@ impl World {
         self.game_mode
             .as_ref()
             .and_then(|g| each!(g, m => m.chat_note(self, actor)))
+    }
+
+    /// 交谈里有了新动静：告诉开着的玩法（见 `Rules::after_chat`）
+    pub(crate) fn game_mode_after_chat(&mut self) {
+        let Some(mut mode) = self.game_mode.take() else {
+            return;
+        };
+        each!(&mut mode, m => m.after_chat(self));
+        self.game_mode = Some(mode);
     }
 
     /// 玩法要的速度倍数；没开玩法时是 1

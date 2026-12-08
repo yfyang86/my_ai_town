@@ -661,3 +661,27 @@
   color: #b3402e;
   font-size: 12px;
 }
+.sp-stage-kinds {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.sp-stage-kinds button.on {
+  font-weight: 600;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.sp-stage-direct {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.sp-take-note {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.8;
+}
+.sp-take-line.exit span {
+  opacity: 0.6;
+}

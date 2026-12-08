@@ -1751,6 +1751,12 @@ fn stage_scene() -> StageScene {
             },
         ],
         max_lines: Some(12),
+        play: StagePlay::Rehearse,
+        script: vec![StageLine {
+            name: "阿塔".into(),
+            text: "刀借我用一晚。".into(),
+        }],
+        craft: "一人一句，别把话说尽。".into(),
     }
 }
 
@@ -1770,6 +1776,12 @@ fn screenplay_roster() -> ServerMsg {
             max_lines: 12,
             turn: Some("resident_002".into()),
             ended: Some(StageEnding::Cap),
+            play: StagePlay::Rehearse,
+            notes: vec![StageNote {
+                to: Some("resident_001".into()),
+                text: "别先服软".into(),
+                at_line: 2,
+            }],
         }));
     }
     roster

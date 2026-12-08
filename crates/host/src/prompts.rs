@@ -47,7 +47,11 @@ fn view(settings: &PromptSettings) -> Value {
     };
     json!({
         "settings": settings,
-        "defaults": { "story": about(Target::Story), "character": about(Target::Character) },
+        "defaults": {
+            "story": about(Target::Story),
+            "character": about(Target::Character),
+            "performance": kernel::game_mode::stage_craft(),
+        },
         "limits": { "module": tuning::MODULE_MAX_CHARS, "pro": tuning::PRO_MAX_CHARS },
     })
 }
@@ -59,9 +63,13 @@ pub fn read(app: &Application) -> Result<Value, HostError> {
 
 /// 存一份设置（整份换掉）；回的和 read 一样
 pub fn write(app: &Application, body: &Value) -> Result<Value, HostError> {
-    let settings = serde_json::from_value::<PromptSettings>(body["settings"].clone())
-        .map_err(|e| HostError::Runtime(format!("提示词设置的格式不对：{e}")))?
-        .tidy();
+    let mut settings = serde_json::from_value::<PromptSettings>(body["settings"].clone())
+        .map_err(|e| HostError::Runtime(format!("提示词设置的格式不对：{e}")))?;
+    // 排演的那一段由编剧室单独改；设定页存的那份里没有这一项时留着原来的
+    if body["settings"].get("performance").is_none() {
+        settings.performance = load(app).performance;
+    }
+    let settings = settings.tidy();
     let text =
         serde_json::to_vec_pretty(&settings).map_err(|e| HostError::Runtime(e.to_string()))?;
     crate::persistence::atomic_write(&path(app), &text)?;

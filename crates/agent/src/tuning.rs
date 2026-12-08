@@ -1,4 +1,5 @@
-//! 提示词调校：写故事、生成人物这两处给模型的提示词，玩家可以在设定里改。三种用法：
+//! 提示词调校：写故事、生成人物这两处给模型的提示词，玩家可以在设定里改（编剧室排演的「怎么演」
+//! 只有一段话，也存在这里，见 PromptSettings::performance）。三种用法：
 //! - 默认：随应用带的那一份——写故事的默认带着「讲究一点」那几段（见 default_modules）；
 //! - 风格：在默认的任务说明和输出格式之间插进几段——身份、背景、文风、例子、不要什么、交稿前自查，
 //!   输出格式不动，所以回复照样读得了；
@@ -82,6 +83,9 @@ pub struct PromptSettings {
     pub story: Tuning,
     #[serde(default)]
     pub character: Tuning,
+    /// 编剧室排演时给每个角色看的「怎么演」那一段；空着就用片场自带的（kernel::game_mode::stage_craft）
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub performance: String,
 }
 
 impl PromptSettings {
@@ -95,6 +99,7 @@ impl PromptSettings {
         Self {
             story: self.story.tidy(),
             character: self.character.tidy(),
+            performance: clip(&self.performance, MODULE_MAX_CHARS),
         }
     }
 }

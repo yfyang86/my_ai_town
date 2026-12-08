@@ -13,6 +13,7 @@ import {
   type ScreenScene,
   type ScreenSceneStatus,
 } from 'town-shared/screenplay/types'
+import { soFar } from 'town-shared/screenplay/stage'
 import { api } from '../launcher/api'
 import type { Store } from './store'
 
@@ -144,8 +145,45 @@ export function createInspector(
         field('怎么进来', given?.enters ?? '', (v) => (ensure().enters = v), {
           hint: '已经在场、推门进来……',
           disabled: locked,
+        }),
+        field('给他的话', given?.direction ?? '', (v) => (ensure().direction = v), {
+          long: true,
+          hint: '这场戏里只对他说的：别先服软、一直看着门',
+          disabled: locked,
         })
       )
+      // 到这场戏为止他知道什么：默认照前面他在场的戏的梗概算，写作者改了就用改的
+      const auto = soFar(play, scene, id)
+      const edited = !!given?.knows_edited
+      const knows = field(
+        '知道的',
+        edited ? (given?.knows ?? '') : auto,
+        (v) => {
+          const g = ensure()
+          g.knows = v
+          g.knows_edited = true
+        },
+        { long: true, hint: '到这场戏为止他经历过、听说过什么', disabled: locked }
+      )
+      const about = el(
+        'p',
+        edited
+          ? '你改过这一栏。'
+          : auto
+            ? '照前面他在场的戏算出来的；改了就用你写的。'
+            : '前面没有他在场的戏。',
+        'sp-hint'
+      )
+      if (edited && !locked)
+        about.append(
+          button('照前面的戏重算', () => {
+            const g = ensure()
+            delete g.knows
+            delete g.knows_edited
+            store.touch(true)
+          })
+        )
+      box.append(knows, about)
       nodes.push(box)
     }
     nodes.push(
