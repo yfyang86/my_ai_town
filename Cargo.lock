@@ -402,6 +402,7 @@ dependencies = [
  "agent",
  "host",
  "libc",
+ "protocol",
  "rand",
  "serde",
  "serde_json",

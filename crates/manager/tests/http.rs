@@ -79,6 +79,8 @@ impl Manager {
             .arg(dir.join("no-host"))
             .args(["--port", "0", "--session-secret", SECRET, "--ready-file"])
             .arg(&ready)
+            // 名字带 mock 的测试用假模型（不联网）
+            .args(name.contains("mock").then_some("--mock-llm"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -555,4 +557,133 @@ fn builtin_model_resumes_after_network_break_and_never_installs_a_bad_file() {
         .dir
         .join("home/builtin-model/model.gguf.part")
         .exists());
+}
+
+/// 取一个 JSON 接口（带会话 Cookie）
+fn get_json(manager: &Manager, path: &str) -> (u16, serde_json::Value) {
+    let (status, response) = manager.get(
+        &format!("/api/towns{path}"),
+        &format!("Cookie: town_session={SECRET}\r\n"),
+    );
+    let json = response
+        .split_once("\r\n\r\n")
+        .and_then(|(_, b)| serde_json::from_str(b).ok())
+        .unwrap_or_default();
+    (status, json)
+}
+
+#[test]
+fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_file() {
+    let manager = Manager::start("screenplays-mock");
+    let play = serde_json::json!({
+        "version": 1, "id": "sp-one", "title": "茶馆今晚",
+        "characters": [{ "id": "c1", "name": "沈青" }, { "id": "c2", "name": "沈岩" }],
+        "locations": [{ "id": "l1", "name": "茶馆" }],
+        "scenes": [{
+            "id": "s1", "setting": "int", "location": "l1", "time": "夜", "status": "drafted",
+            "present": ["c1", "c2"],
+            "given": [{ "character": "c1", "wants": "不签字" }],
+            "elements": [{ "kind": "character", "text": "沈青" }, { "kind": "dialogue", "text": "我不签。" }],
+        }],
+    });
+    let (status, saved) = post(
+        &manager,
+        "/screenplays/sp-one",
+        &serde_json::json!({ "screenplay": play }),
+    );
+    assert_eq!(status, 200, "{saved}");
+    let stamp = saved["updated_at"].as_u64().unwrap();
+
+    // 读回来一字不差（只多了保存时刻）；列表里有它
+    let (_, read) = get_json(&manager, "/screenplays/sp-one");
+    let mut expected = play.clone();
+    expected["updated_at"] = stamp.into();
+    assert_eq!(read["screenplay"], expected);
+    let (_, list) = get_json(&manager, "/screenplays");
+    assert_eq!(list["screenplays"][0]["title"], "茶馆今晚");
+    assert_eq!(list["screenplays"][0]["scenes"], 1);
+
+    // 不合规矩的（在场的人不在人物表上）拒收并说明原因，盘上还是上一份
+    let mut broken = play.clone();
+    broken["scenes"][0]["present"] = serde_json::json!(["c1", "c9"]);
+    let (status, refused) = post(
+        &manager,
+        "/screenplays/sp-one",
+        &serde_json::json!({ "screenplay": broken }),
+    );
+    assert_eq!(status, 400);
+    assert!(
+        refused["error"].as_str().unwrap().contains("不在人物表上"),
+        "{refused}"
+    );
+    // 手上那份过时了（别的窗口存过）：不覆盖
+    let mut changed = play.clone();
+    changed["title"] = "改过的".into();
+    let stale = serde_json::json!({ "screenplay": changed, "expected": stamp - 1 });
+    assert_eq!(post(&manager, "/screenplays/sp-one", &stale).0, 409);
+    assert_eq!(
+        get_json(&manager, "/screenplays/sp-one").1["screenplay"],
+        expected
+    );
+    // 编号对不上、编号想钻出目录的都不收
+    assert_eq!(
+        post(
+            &manager,
+            "/screenplays/sp-two",
+            &serde_json::json!({ "screenplay": play })
+        )
+        .0,
+        400
+    );
+    assert_ne!(get_json(&manager, "/screenplays/..%2F..%2Fconfig").0, 200);
+    assert_eq!(get_json(&manager, "/screenplays/Bad_Id").0, 400);
+
+    // 正常再存一次：上一份留成 .bak
+    let fresh = serde_json::json!({ "screenplay": changed, "expected": stamp });
+    assert_eq!(post(&manager, "/screenplays/sp-one", &fresh).0, 200);
+    let kept: serde_json::Value = serde_json::from_slice(
+        &fs::read(
+            manager
+                .dir
+                .join("home/screenplays/sp-one/screenplay.json.bak"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(kept["title"], "茶馆今晚");
+
+    // 提纲 → 分场大纲（假模型）：引用了不存在的人物的那一项被理掉，其余合规
+    let (status, outline) = post(
+        &manager,
+        "/screenplays/outline",
+        &serde_json::json!({ "text": "两个人把一件事说清楚", "id": "sp-draft" }),
+    );
+    assert_eq!(status, 200, "{outline}");
+    let drafted = &outline["screenplay"];
+    assert_eq!(drafted["scenes"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        drafted["scenes"][1]["present"],
+        serde_json::json!(["c1", "c2"])
+    );
+    assert_eq!(drafted["locations"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        post(
+            &manager,
+            "/screenplays/sp-draft",
+            &serde_json::json!({ "screenplay": drafted })
+        )
+        .0,
+        200
+    );
+
+    assert_eq!(
+        post(
+            &manager,
+            "/screenplays/sp-one/delete",
+            &serde_json::json!({})
+        )
+        .0,
+        200
+    );
+    assert_eq!(get_json(&manager, "/screenplays/sp-one").0, 404);
 }

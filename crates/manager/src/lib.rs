@@ -7,6 +7,7 @@ mod hosts;
 pub mod http;
 mod positions;
 mod routes;
+mod screenplays;
 pub mod storage;
 mod ws;
 
@@ -93,6 +94,8 @@ impl Options {
 pub struct App {
     pub options: Options,
     storage: Storage,
+    /// 编剧室的剧本文件
+    screenplays: screenplays::Screenplays,
     hosts: Hosts,
     town_locks: TownLocks,
     /// 用户目录里的应用配置（模型服务、密钥、道具库路径），建镇时读
@@ -261,6 +264,7 @@ fn serve(options: Options, storage: Storage) -> Result<(), String> {
     );
     let app = Arc::new(App {
         options,
+        screenplays: screenplays::Screenplays::new(&storage.root),
         storage,
         hosts,
         town_locks: TownLocks::default(),

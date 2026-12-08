@@ -23,6 +23,7 @@ POST bodies are JSON with header `x-town-client: 1`, at most 1 MB. Errors are `{
 | POST `/prompts/preview` | `{target, tuning}` → the composed template and warnings, nothing saved |
 | POST `/prompts/character` | `{brief, tuning?}` → one generated character, nothing saved (for comparing prompts) |
 | GET `/:id/transcript?kinds=chat,thought,event,trace` | The town log: `{kinds: {chat: "<jsonl>", …}}`, one raw JSONL string per requested kind (all four when `kinds` is omitted), empty when nothing was recorded. `chat`, `thought` and `event` come from `transcript/`; `trace` is read from the capped agent trace files in `logs/`, newest 64 MB at most |
+| GET `/screenplays`, GET/POST `/screenplays/<id>`, POST `/screenplays/<id>/delete`, POST `/screenplays/outline` | 编剧室's screenplay files and outline drafting — see [编剧室](screenwriting.md) |
 | POST `/preview` | Run generator, return draft — refuses (page generates) |
 | POST `/drafts` | Validate a page-generated map, return draft |
 | POST `/save` | Draft → town |
@@ -40,6 +41,7 @@ On desktop the generator (`scripts/mapgen`) runs in the manager. In the apps it 
   manager.lock/                 single-manager lock
   config/                       application.json, providers.json, credentials.json, launcher.json
   resident-library/             custom villager templates
+  screenplays/<id>/             screenplay.json (+ .bak): 编剧室's scripts, not tied to a town
   builtin-model/                downloaded model files
   towns/<id>/
     map.json                    sealed map; content_hash identifies the save

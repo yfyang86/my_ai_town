@@ -1,0 +1,623 @@
+/* 编剧室（studio.html）：浅色界面，和游戏里同一套色板（design/tokens.css）。
+   三栏：左边场次和人物，中间一张「纸」写正文，右边细目。窄屏时只留正文，两边收成抽屉。 */
+.studio {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--surface-page);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+.studio button,
+.studio select,
+.studio input,
+.studio textarea {
+  font: inherit;
+  color: inherit;
+}
+.studio button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  cursor: pointer;
+}
+.studio button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.studio button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.studio button.primary {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+.studio button.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+.studio button.danger {
+  color: var(--danger);
+}
+.studio input,
+.studio textarea,
+.studio select {
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  padding: 6px 8px;
+}
+.studio textarea {
+  resize: none;
+  line-height: 1.6;
+}
+.studio :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.sp-back {
+  color: var(--text-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sp-back:hover {
+  color: var(--accent);
+}
+.sp-hint {
+  margin: 4px 0;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sp-error {
+  color: var(--danger);
+}
+
+/* ---------- 门厅 ---------- */
+.sp-library {
+  grid-row: 1 / -1;
+  overflow-y: auto;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+.sp-library h1 {
+  margin: 14px 0 6px;
+  font-size: 26px;
+}
+.sp-library header p {
+  margin: 0 0 18px;
+  color: var(--text-2);
+}
+.sp-library h2 {
+  margin: 26px 0 8px;
+  font-size: 15px;
+}
+.sp-library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-outline textarea {
+  width: 100%;
+  min-height: 120px;
+}
+.sp-outline-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.sp-outline-line input {
+  width: 64px;
+  margin: 0 6px;
+}
+.sp-library-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.studio .sp-library-open {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: var(--r-m);
+  text-align: left;
+}
+.sp-library-open span {
+  grid-column: 1;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sp-library-open i {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  color: var(--text-3);
+  font-style: normal;
+  font-size: 12px;
+}
+
+/* ---------- 写作台 ---------- */
+.sp-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.studio .sp-title {
+  border-color: transparent;
+  background: transparent;
+  font-weight: 600;
+  font-size: 15px;
+}
+.sp-save {
+  margin-right: auto;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.sp-save.failed {
+  color: var(--danger);
+}
+.sp-desk {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+.sp-nav,
+.sp-side {
+  overflow-y: auto;
+  background: var(--surface);
+  padding: 10px;
+}
+.sp-nav {
+  border-right: 1px solid var(--line);
+}
+.sp-side {
+  border-left: 1px solid var(--line);
+  padding: 14px;
+}
+.sp-middle {
+  overflow-y: auto;
+  padding: 24px 16px 120px;
+}
+.sp-tabs {
+  display: flex;
+  margin-bottom: 8px;
+}
+.studio .sp-tabs button {
+  flex: 1;
+  min-height: 30px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.sp-nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.studio .sp-nav-tools button {
+  min-height: 28px;
+  font-size: 12px;
+}
+.sp-nav-scene {
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-s);
+  background: var(--surface-sunken);
+  cursor: pointer;
+}
+.sp-nav-scene.selected,
+.studio .sp-nav-row.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.sp-nav-scene.dragging {
+  opacity: 0.4;
+}
+.sp-nav-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sp-nav-top b {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.sp-nav-heading {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-nav-scene p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.sp-nav-scene small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-3);
+}
+.sp-status {
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-hover);
+  color: var(--text-2);
+  font-style: normal;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sp-status-drafted {
+  background: var(--info-soft);
+  color: var(--info);
+}
+.sp-status-played {
+  background: var(--busy-soft);
+  color: var(--busy);
+}
+.sp-status-locked {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.studio .sp-nav-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  text-align: left;
+}
+.sp-nav-row span {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-nav-row i {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  color: var(--text-3);
+  font-style: normal;
+  font-size: 12px;
+}
+.studio .sp-nav-add {
+  width: 100%;
+  border-style: dashed;
+  color: var(--text-2);
+}
+/* 卡片板：左栏放宽，场次排成格子，梗概多露几行 */
+.sp-desk:has(.sp-nav.board) {
+  grid-template-columns: minmax(360px, 46%) minmax(0, 1fr) 320px;
+}
+.sp-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+.sp-board .sp-nav-scene {
+  min-height: 110px;
+  margin: 0;
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+}
+.sp-board .sp-nav-scene p {
+  -webkit-line-clamp: 5;
+}
+
+/* ---------- 正文：一张纸 ---------- */
+.sp-script {
+  width: min(720px, 100%);
+  margin: 0 auto;
+}
+.sp-scene {
+  margin-bottom: 18px;
+  padding: 18px 28px 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+.sp-scene.selected {
+  border-color: var(--accent);
+}
+.sp-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -10px 6px;
+  padding: 6px 10px;
+  border-radius: var(--r-s);
+  background: var(--surface-sunken);
+}
+.sp-heading .sp-number {
+  min-width: 22px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.studio .sp-heading select,
+.studio .sp-heading input {
+  border-color: transparent;
+  background: transparent;
+  font-weight: 600;
+}
+.sp-heading input {
+  flex: 1;
+  min-width: 0;
+}
+.studio .sp-heading .sp-time {
+  flex: 0 0 84px;
+}
+.studio .sp-synopsis {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sp-el {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  margin: 2px 0;
+}
+.studio .sp-el textarea {
+  width: 100%;
+  overflow: hidden;
+  border-color: transparent;
+  background: transparent;
+  padding: 3px 6px;
+  font-size: 15px;
+}
+.studio .sp-el textarea:hover:not(:focus) {
+  background: var(--surface-sunken);
+}
+/* 这一段的种类：平时不显示，光标进来或鼠标移上去才出现在左边空白里 */
+.studio .sp-kind {
+  position: absolute;
+  top: 3px;
+  right: 100%;
+  min-height: 22px;
+  margin-right: 2px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+}
+.sp-el:hover .sp-kind,
+.sp-el:focus-within .sp-kind {
+  opacity: 1;
+}
+/* 剧本的版式：人物居中偏左，对白收窄，括注再收一点，转场靠右 */
+.sp-character {
+  margin-top: 10px;
+  padding-left: 34%;
+}
+.studio .sp-character textarea {
+  font-weight: 600;
+}
+.sp-parenthetical {
+  padding: 0 26% 0 26%;
+}
+.studio .sp-parenthetical textarea {
+  color: var(--text-2);
+  font-style: italic;
+}
+.sp-parenthetical::before {
+  content: '（';
+  position: absolute;
+  top: 4px;
+  left: calc(26% - 12px);
+  color: var(--text-3);
+}
+.sp-parenthetical::after {
+  content: '）';
+  position: absolute;
+  top: 4px;
+  right: calc(26% - 12px);
+  color: var(--text-3);
+}
+.sp-dialogue {
+  padding: 0 18% 0 18%;
+}
+.sp-transition {
+  margin-top: 10px;
+  padding-left: 60%;
+}
+.studio .sp-transition textarea {
+  text-align: right;
+}
+.studio .sp-note textarea {
+  border-left: 3px solid var(--busy);
+  border-radius: 0;
+  background: var(--busy-soft);
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sp-action {
+  margin-top: 8px;
+}
+.sp-alts {
+  padding: 2px 6px 6px;
+}
+.sp-alt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sp-alt span {
+  flex: 1;
+}
+.sp-alt span::before {
+  content: '或：';
+  color: var(--text-3);
+}
+.studio .sp-alt button {
+  min-height: 24px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.studio .sp-add-scene {
+  width: 100%;
+  min-height: 44px;
+  border-style: dashed;
+  color: var(--text-2);
+}
+
+/* ---------- 细目 ---------- */
+.sp-side h2 {
+  margin: 0 0 2px;
+  font-size: 17px;
+}
+.sp-side h3 {
+  margin: 16px 0 6px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sp-side-sub {
+  margin: 0 0 10px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.sp-field {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.sp-field.long {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.sp-field > span {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.sp-field > span:empty {
+  display: none;
+}
+.sp-field:has(> span:empty) {
+  grid-template-columns: 1fr;
+}
+.sp-field input,
+.sp-field textarea,
+.sp-field select {
+  width: 100%;
+  min-width: 0;
+}
+.sp-present {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.studio .sp-present button {
+  min-height: 28px;
+  border-radius: var(--r-pill);
+  font-size: 13px;
+}
+.studio .sp-present button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.sp-given {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-s);
+  background: var(--surface-sunken);
+}
+.sp-given summary {
+  display: flex;
+  gap: 8px;
+  cursor: pointer;
+}
+.sp-given summary span {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-given[open] summary {
+  margin-bottom: 8px;
+}
+.sp-side-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+@media (max-width: 1000px) {
+  .sp-desk,
+  .sp-desk:has(.sp-nav.board) {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .sp-side {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    max-height: 40vh;
+  }
+  .sp-desk {
+    grid-template-rows: 1fr auto;
+  }
+}
+@media (max-width: 640px) {
+  .sp-desk,
+  .sp-desk:has(.sp-nav.board) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+  .sp-nav {
+    max-height: 28vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sp-scene {
+    padding: 12px 14px 16px;
+  }
+  .sp-bar {
+    flex-wrap: wrap;
+  }
+}

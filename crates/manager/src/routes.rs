@@ -127,6 +127,16 @@ fn api(app: &App, req: &Request, rest: &str, get: bool) -> Result<Response, ApiE
                 app.hosts.mock_llm,
             )?);
         }
+        // 编剧室：剧本列表、提纲写成分场大纲（host::screenplay）；单个剧本的读写在下面
+        (true, "/screenplays") => return ok(app.screenplays.list()?),
+        (false, "/screenplays/outline") => {
+            let config = crate::creation::load_app(&app.config)?;
+            return ok(host::screenplay::outline(
+                &config,
+                &body(req)?,
+                app.hosts.mock_llm,
+            )?);
+        }
         (false, "/drafts") => return ok(app.drafts.put(&app.config, &body(req)?)?),
         (false, "/save") => return ok(app.drafts.save(&app.storage, &body(req)?)?),
         (false, "/preview") => {
@@ -183,6 +193,9 @@ fn api(app: &App, req: &Request, rest: &str, get: bool) -> Result<Response, ApiE
             return ok(status);
         }
         _ => {}
+    }
+    if let Some(rest) = rest.strip_prefix("/screenplays/") {
+        return screenplay(app, req, rest, get);
     }
     let mut parts = rest.trim_start_matches('/').splitn(2, '/');
     let (id, action) = (
@@ -265,6 +278,25 @@ fn api(app: &App, req: &Request, rest: &str, get: bool) -> Result<Response, ApiE
     }
 }
 
+/// 一个剧本：读、存、删
+fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Response, ApiError> {
+    let ok = |value: Value| Ok(Response::json(200, &value));
+    let (id, action) = rest.split_once('/').unwrap_or((rest, ""));
+    match (get, action) {
+        (true, "") => ok(json!({ "screenplay": app.screenplays.load(id)? })),
+        (false, "") => {
+            let _serial = app.town_lock(id);
+            ok(app.screenplays.save(id, &body(req)?)?)
+        }
+        (false, "delete") => {
+            body(req)?;
+            let _serial = app.town_lock(id);
+            ok(app.screenplays.remove(id)?)
+        }
+        _ => Err(ApiError::new(404, "操作不存在")),
+    }
+}
+
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 
 fn content_type(path: &Path) -> &'static str {
@@ -307,6 +339,7 @@ fn static_file(app: &App, req: &Request, path: &str) -> Result<Response, ApiErro
     let name = match path {
         "" | "/index.html" => "index.html",
         "/game.html" => "game.html",
+        "/studio.html" => "studio.html",
         other => other
             .strip_prefix("/assets/")
             .filter(|f| {

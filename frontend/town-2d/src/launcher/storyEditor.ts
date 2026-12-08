@@ -72,6 +72,12 @@ export function initStoryEditor(d: {
   open.className = 'create-town-button story-town-button'
   open.append(el('span', '✎', 'story-town-icon'), '写一个故事')
   document.querySelector('[data-create-town-slot]')?.append(open)
+  // 编剧室是另一页（studio.html）：一场一场写剧本、让镇上的人排演
+  const studio = document.createElement('a')
+  studio.className = 'create-town-button story-town-button'
+  studio.href = '/studio.html'
+  studio.append(el('span', '❖', 'story-town-icon'), '编剧室')
+  document.querySelector('[data-create-town-slot]')?.append(studio)
 
   const panel = el('section', '', 'story-editor')
   panel.hidden = true
