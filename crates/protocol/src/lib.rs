@@ -32,6 +32,7 @@ mod props;
 mod recording;
 mod resident;
 mod roster;
+mod screenplay;
 mod server_msg;
 mod spatial;
 
@@ -97,6 +98,7 @@ pub use roster::{
     ActivityKind, MemberKind, MovementPhase, MovementView, PlanView, RosterLocale, RosterMember,
     VerbKind,
 };
+pub use screenplay::*;
 pub use server_msg::{AgentTraceView, ServerMsg, WorldSettingsView};
 pub use spatial::{PlaceGrid, Point3, PropPosition, Route, SpatialOverride, SpatialOverridesView};
 
