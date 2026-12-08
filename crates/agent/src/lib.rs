@@ -19,6 +19,7 @@ pub mod runtime;
 pub mod screenplay;
 pub mod session;
 pub mod story;
+pub mod supa;
 pub mod tools;
 pub mod tuning;
 pub mod view;

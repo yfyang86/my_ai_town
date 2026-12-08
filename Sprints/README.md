@@ -57,7 +57,7 @@ An optional ruleset on the storyline mode, built from SRD 5.1. The plan, scope a
 | 19 | Drafted encounters sized to the party, milestone kinds mixed by default, grace period for late declarations | merged into `dev` |
 | 20 | Upstream cherry-picked again: Frostlight mode, music controls, save protection, setup recovery kept by the world | merged into `dev` |
 
-## Third roadmap: 编剧室, screenwriting with a cast that plays (sprints 21–27)
+## Third roadmap: 编剧室, screenwriting with a cast that plays (sprints 21–28)
 
 A writing desk where the screenplay is the document and the town is the rehearsal room: set up a script, have the cast play a scene, tune, and harvest what is worth keeping. The plan, design, risks and open decisions are in `screenwriting/plan.md`.
 
@@ -70,3 +70,4 @@ A writing desk where the screenplay is the document and the town is the rehearsa
 | 25 | Reports, export, release | merged into `dev` |
 | 26 | Threads: key events, who knows what by when, timeline and relationship graph | merged into `dev` |
 | 27 | Time bar on the graph: a range of scenes, replay in story, script or dream order | merged into `dev` |
+| 28 | Supa: polish or restructure storylines (interweaving, parallel, …) and narration (first / second person, …) | merged into `dev` |

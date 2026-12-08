@@ -609,7 +609,7 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
         "locations": [{ "id": "l1", "name": "茶馆" }],
         "scenes": [{
             "id": "s1", "setting": "int", "location": "l1", "time": "夜", "status": "drafted",
-            "present": ["c1", "c2"],
+            "line": "茶馆", "present": ["c1", "c2"],
             "given": [{ "character": "c1", "wants": "不签字" }],
             "elements": [{ "kind": "character", "text": "沈青" }, { "kind": "dialogue", "text": "我不签。" }],
         }],
@@ -650,6 +650,39 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
         &serde_json::json!({ "screenplay": dangling, "expected": stamp }),
     );
     assert_eq!(refused.0, 400);
+    // Supa：改叙述回来的是提议（假模型在开头添一句旁白，对白原样），剧本不动；只有一场戏排不了故事线
+    let (status, rewrite) = post(
+        &manager,
+        "/screenplays/sp-one/supa",
+        &serde_json::json!({ "target": "narration", "mode": "refactor", "style": "first", "scene": "s1", "narrator": "c1" }),
+    );
+    assert_eq!(status, 200, "{rewrite}");
+    let texts: Vec<&str> = rewrite["elements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            "沈青",
+            "旁白",
+            "那天晚上的事，我记得很清楚。",
+            "沈青",
+            "我不签。"
+        ]
+    );
+    assert_eq!(
+        get_json(&manager, "/screenplays/sp-one").1["screenplay"],
+        expected
+    );
+    for body in [
+        serde_json::json!({ "target": "storylines", "mode": "refactor", "style": "interweave" }),
+        serde_json::json!({ "target": "narration", "mode": "refactor", "style": "nope", "scene": "s1" }),
+    ] {
+        assert_eq!(post(&manager, "/screenplays/sp-one/supa", &body).0, 400);
+    }
     let mut dangling = play.clone();
     dangling["chronology"] = serde_json::json!(["s9"]);
     let refused = post(

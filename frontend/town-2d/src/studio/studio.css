@@ -1189,3 +1189,121 @@
 .sp-happened-told {
   color: var(--text-2);
 }
+
+/* Supa：换个讲法 */
+.sp-supa {
+  max-width: 980px;
+  margin: 0 auto;
+}
+.sp-supa .sp-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 0 4px;
+}
+.sp-supa .sp-segments button.on {
+  border-color: var(--text);
+  font-weight: 600;
+}
+.sp-supa-controls textarea {
+  width: 100%;
+  margin: 8px 0;
+}
+.sp-supa-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.sp-supa-row > span:not(.sp-hint) {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sp-supa-result {
+  margin-top: 18px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-s);
+}
+.sp-supa-result h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.sp-supa-lines {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+.sp-supa-result table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.sp-supa-result th,
+.sp-supa-result td {
+  padding: 5px 8px;
+  border-top: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+.sp-supa-result td:nth-child(-n + 3) {
+  white-space: nowrap;
+}
+.sp-supa-result tr.moved td:nth-child(2) {
+  color: var(--accent);
+}
+.sp-supa-result tr.added {
+  background: var(--busy-soft);
+}
+.sp-supa-result del {
+  display: block;
+  color: var(--text-3);
+}
+.sp-supa-result ins {
+  display: block;
+  text-decoration: none;
+  color: var(--accent);
+}
+.sp-supa-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 8px 0;
+}
+.sp-supa-sides h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.sp-supa-page p {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.sp-supa-page .k-character {
+  margin-top: 8px;
+  font-weight: 600;
+  text-align: center;
+}
+.sp-supa-page .k-parenthetical {
+  text-align: center;
+  color: var(--text-2);
+}
+.sp-supa-page .k-dialogue {
+  padding: 0 12%;
+}
+.sp-nav-line {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  color: var(--accent);
+  font-size: 11px;
+  font-style: normal;
+}
+@media (max-width: 700px) {
+  .sp-supa-sides {
+    grid-template-columns: 1fr;
+  }
+}
