@@ -1,6 +1,6 @@
 # Plan — 编剧室: screenwriting with a cast that plays
 
-Status: **approved** (2026-12-08) with every recommendation in the last section taken. Five sprints (21–25), same loop as before; each `sprint-N/report.md` says what shipped and what changed from this plan.
+Status: **done** (sprints 21–25 merged into `dev`, 2026-12-08; see `Sprints/sprint-25/report.md` for what was left open). Approved 2026-12-08 with every recommendation in the last section taken. Five sprints (21–25), same loop as before; each `sprint-N/report.md` says what shipped and what changed from this plan.
 
 ## The idea
 

@@ -129,6 +129,16 @@ Nothing below changes the screenplay until the writer presses the button that sa
 
 A scene with status `locked` takes nothing from a take.
 
+## Reports, estimate, export, phone
+
+| What | Where | Notes |
+| --- | --- | --- |
+| Reports | `frontend/town-shared/src/screenplay/report.ts` (`sceneRows`, `characterRows`, `minutes`); view in `studio/report.ts` | Per scene: cast, written lines and characters, alternatives kept, takes, stars, tokens spent, and what is missing before it can be played (fewer than two present, someone without a want, no location). Per character: scenes, lines, share of dialogue, lines spoken in takes, scenes where they have no want. Running time is estimated from character counts (4 a second for dialogue, 6 for action). Takes are fetched when the report opens; a row click goes to that scene or character |
+| Estimate before a run | `estimateTokens` (`harvest.ts`) | Shown beside 开拍 and per what-if: lines × (4,500 + 250 per character present). Improv uses the line cap, so it is an upper bound; a rehearsal uses the written line count; a table read is free. Tokens only — the app holds no prices |
+| Final Draft | `toFdx` (`screenplay/export.ts`) | `Scene Heading`, `Action`, `Character`, `Parenthetical`, `Dialogue`, `Transition` paragraphs and a title page. Script only: notes, alternatives, given circumstances and directions stay in the studio file. Dialogue without a speaker is written as action rather than dropped |
+| Print / PDF | `toPrintHtml` (same file) | One self-contained page with screenplay margins; the studio loads it in an off-screen frame and calls the browser's print |
+| Phone | `[data-layout='compact']` rules in `studio.css`; `showPane` in `studio/page.ts` | One of the three columns at a time (场次 / 正文 / 细目 · 排演) behind a row of buttons; the keep buttons on take lines are always visible, since there is no hover |
+
 ## Fountain
 
 `frontend/town-shared/src/screenplay/fountain.ts`: `parseFountain`, `toFountain`, `parseHeading`. Reading also accepts common Chinese script layout — `内景 茶馆 夜`, `第 3 场 …` as headings and `沈青：台词` / `沈青（冷笑）：台词` as dialogue. Writing is standard Fountain (`INT. 地点 - 时间`, `@` before non-Latin character names, `!` before an action line that would otherwise read as something else). Only the script travels: given circumstances and notes to actors stay in the studio file.
@@ -140,5 +150,6 @@ A scene with status `locked` takes nothing from a take.
 - `crates/kernel/tests/game_mode.rs` (`screenplay_…`) — staging, private notes, the cap, silence and cut endings.
 - `crates/kernel/tests/game_mode.rs` (`screenplay_takes_direction_…`) — notes reach the right character, a cue moves the floor, rehearsal follows the written order and fills in a line nobody says, a table read needs no turns.
 - `crates/manager/tests/http.rs` (`a_take_…`) — a take's world is hidden, finishing files the record and removes the town, a late finish touches nothing; a line gets its speaker's own thought, stars are stored, asking and pages run on the mock model. Needs the `host` binary built (it is, under `cargo test --workspace`).
+- `frontend/town-shared/tests/export.test.mjs` — `.fdx` and print carry the script and nothing else; report counts.
 - `frontend/town-shared/tests/harvest.test.mjs` — spoken lines → script elements, alternatives, what-if variations leave the base scene untouched, the budget cut-off.
 - `frontend/town-shared/tests/stage.test.mjs` — scene → setup plan: written lines, the one-off request, what a character knows so far, the diff between two takes, a read without models.

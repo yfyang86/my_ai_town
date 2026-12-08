@@ -823,3 +823,123 @@
   align-self: center;
   font-size: 12px;
 }
+
+.sp-cost {
+  align-self: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.sp-export {
+  max-width: 120px;
+}
+.sp-bar button.on {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+/* 打印用的框：不占地方，但不能设成看不见——有的浏览器会把看不见的框打成白纸 */
+.sp-print-frame {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+
+/* 报表 */
+.sp-report {
+  max-width: 980px;
+  margin: 0 auto;
+}
+.sp-report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sp-report h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.sp-report h3 {
+  margin: 20px 0 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sp-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--surface);
+}
+.sp-report th,
+.sp-report td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+.sp-report th {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.sp-report tr:hover td {
+  background: var(--surface-hover);
+  cursor: pointer;
+}
+.sp-report td:last-child {
+  color: var(--danger);
+}
+
+/* 手机：三栏一次只看一栏，上面一排换栏的按钮 */
+.sp-panes {
+  display: none;
+}
+[data-layout='compact'] .sp-panes {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+[data-layout='compact'] .sp-panes button {
+  flex: 1;
+  min-height: 36px;
+}
+[data-layout='compact'] .sp-panes button.on {
+  font-weight: 600;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+[data-layout='compact'] .sp-desk,
+[data-layout='compact'] .sp-desk:has(.sp-nav.board) {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+[data-layout='compact'] .sp-desk > * {
+  display: none;
+  max-height: none;
+  border: 0;
+}
+[data-layout='compact'] .sp-desk[data-pane='nav'] > .sp-nav,
+[data-layout='compact'] .sp-desk[data-pane='script'] > .sp-middle,
+[data-layout='compact'] .sp-desk[data-pane='side'] > .sp-side {
+  display: block;
+  grid-column: 1;
+}
+[data-layout='compact'] .sp-middle {
+  padding: 12px 6px 100px;
+}
+[data-layout='compact'] .sp-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+}
+[data-layout='compact'] .sp-take-keep {
+  display: flex;
+}
+[data-layout='compact'] .sp-report {
+  overflow-x: auto;
+}
