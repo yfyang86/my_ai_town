@@ -15,6 +15,7 @@ import { createEditor } from './editor'
 import { createInspector } from './inspector'
 import { createLibrary } from './library'
 import { createNavigator } from './navigator'
+import { createStage } from './stage'
 import { createStore, type Store } from './store'
 
 installPlatform()
@@ -58,10 +59,12 @@ const SAVE_WORD = { saved: '已保存', dirty: '有改动…', saving: '保存�
 function desk(store: Store) {
   const editor = createEditor(store)
   const navigator = createNavigator(store, { reveal: editor.reveal })
+  const stage = createStage(store)
   const inspector = createInspector(store, {
     maps: () => maps.map((m) => ({ id: m.id, name: m.name })),
     places: () => placeNames.get(store.play.map ?? '') ?? [],
     mapChanged: () => void loadPlaces(store.play.map).then(() => inspector.render()),
+    sceneExtras: (scene) => stage.extras(scene),
   })
   const bar = el('header', '', 'sp-bar')
   const back = el('a', '← 剧本', 'sp-back')

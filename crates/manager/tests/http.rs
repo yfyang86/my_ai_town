@@ -61,6 +61,23 @@ impl Manager {
             config[key] = value.clone();
         }
         fs::write(app.join("config/application.json"), config.to_string()).unwrap();
+        // 要真的开世界的测试（名字带 takes）：世界程序还要读天气规则、村民库这些。仓库里的文件抄一份、
+        // 目录接过来（只读着用）；上面写好的应用配置不动，密钥不带。
+        if name.contains("takes") {
+            for part in ["data", "config"] {
+                for entry in fs::read_dir(repo.join(part)).unwrap().flatten() {
+                    let (from, to) = (entry.path(), app.join(part).join(entry.file_name()));
+                    if to.exists() || entry.file_name() == "credentials.json" {
+                        continue;
+                    }
+                    if from.is_dir() {
+                        std::os::unix::fs::symlink(from.canonicalize().unwrap(), to).unwrap();
+                    } else {
+                        fs::copy(from, to).unwrap();
+                    }
+                }
+            }
+        }
         // 应用带着推理程序，设定里才有内置模型；这里只要文件在，不会真的启动它
         fs::create_dir_all(app.join("builtin-model")).unwrap();
         let server = format!("llama-server{}", std::env::consts::EXE_SUFFIX);
@@ -68,6 +85,17 @@ impl Manager {
         fs::write(web.join("index.html"), "<!doctype html>town").unwrap();
         fs::write(web.join("assets/app.js"), "void 0").unwrap();
         let ready = dir.join("ready.json");
+        // 名字带 takes 的测试要真的开世界：用和管理服务编在一起的世界程序（cargo test --workspace 会先编好它）
+        let host_bin = name.contains("takes").then(|| {
+            let host = Path::new(env!("CARGO_BIN_EXE_town-manager"))
+                .with_file_name(format!("host{}", std::env::consts::EXE_SUFFIX));
+            assert!(
+                host.exists(),
+                "没有世界程序 {}：先 cargo build -p host --bin host",
+                host.display()
+            );
+            host
+        });
         let child = Command::new(env!("CARGO_BIN_EXE_town-manager"))
             .arg("--root")
             .arg(dir.join("home"))
@@ -76,7 +104,7 @@ impl Manager {
             .arg("--web")
             .arg(&web)
             .arg("--host-bin")
-            .arg(dir.join("no-host"))
+            .arg(host_bin.unwrap_or_else(|| dir.join("no-host")))
             .args(["--port", "0", "--session-secret", SECRET, "--ready-file"])
             .arg(&ready)
             // 名字带 mock 的测试用假模型（不联网）
@@ -686,4 +714,91 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
         200
     );
     assert_eq!(get_json(&manager, "/screenplays/sp-one").0, 404);
+}
+
+#[test]
+fn a_take_runs_in_a_hidden_throwaway_town_and_leaves_only_its_record_mock() {
+    let manager = Manager::start("takes-mock");
+    let play = serde_json::json!({
+        "version": 1, "id": "sp-one", "title": "茶馆今晚",
+        "characters": [{ "id": "c1", "name": "沈青" }, { "id": "c2", "name": "沈岩" }],
+        "scenes": [{ "id": "s1", "setting": "int", "status": "drafted", "present": ["c1", "c2"] }],
+    });
+    let saved = post(
+        &manager,
+        "/screenplays/sp-one",
+        &serde_json::json!({ "screenplay": play }),
+    );
+    assert_eq!(saved.0, 200, "{}", saved.1);
+    let towns = |manager: &Manager| get_json(manager, "").1["towns"].as_array().unwrap().len();
+    let before = towns(&manager);
+    let stage = manager.dir.join("home/towns/studio-stage");
+
+    // 剧本里没有的戏不开；开了的那一条有自己的世界，小镇列表里看不到它
+    let missing = serde_json::json!({ "scene": "s9" });
+    assert_eq!(post(&manager, "/screenplays/sp-one/takes", &missing).0, 400);
+    let (status, first) = post(
+        &manager,
+        "/screenplays/sp-one/takes",
+        &serde_json::json!({ "scene": "s1", "setup": { "note": "第一条" } }),
+    );
+    assert_eq!(
+        status,
+        200,
+        "{first}\n{}",
+        fs::read_to_string(stage.join("host.log")).unwrap_or_default()
+    );
+    assert!(first["town"]["endpoint"]
+        .as_str()
+        .unwrap()
+        .starts_with("ws://"));
+    assert!(stage.join("map.json").exists());
+    assert_eq!(towns(&manager), before);
+
+    // 上一条没收就开下一条：临时小镇让给新的；旧页面晚到的收尾只记结果，不动新的世界
+    let (_, second) = post(
+        &manager,
+        "/screenplays/sp-one/takes",
+        &serde_json::json!({ "scene": "s1" }),
+    );
+    let (first, second) = (
+        first["take"].as_str().unwrap(),
+        second["take"].as_str().unwrap(),
+    );
+    let late = serde_json::json!({ "result": { "ending": "lost", "lines": [] } });
+    let path = |take: &str, action: &str| format!("/screenplays/sp-one/takes/{take}{action}");
+    assert_eq!(post(&manager, &path(first, "/finish"), &late).0, 200);
+    assert!(stage.join("map.json").exists());
+
+    // 收：世界留下的记录搬进这一条，临时小镇删掉
+    fs::create_dir_all(stage.join("transcript")).unwrap();
+    fs::write(
+        stage.join("transcript/chat.jsonl"),
+        "{\"text\":\"我不签。\"}\n",
+    )
+    .unwrap();
+    let done = serde_json::json!({
+        "result": { "ending": "cap", "lines": [{ "name": "沈青", "text": "我不签。" }] }
+    });
+    assert_eq!(post(&manager, &path(second, "/finish"), &done).0, 200);
+    assert!(!stage.exists());
+    let (_, list) = get_json(&manager, "/screenplays/sp-one/takes");
+    let list = list["takes"].as_array().unwrap();
+    assert_eq!(list.len(), 2);
+    assert!(list.iter().all(|t| t["status"] == "done"));
+    let (_, read) = get_json(&manager, &path(second, ""));
+    assert_eq!(read["take"]["result"]["ending"], "cap");
+    assert!(read["transcript"]["kinds"]["chat"]
+        .as_str()
+        .unwrap()
+        .contains("我不签"));
+    // 排演不动剧本
+    let (_, kept) = get_json(&manager, "/screenplays/sp-one");
+    assert_eq!(kept["screenplay"]["scenes"][0]["status"], "drafted");
+    assert_eq!(
+        post(&manager, &path(first, "/delete"), &serde_json::json!({})).0,
+        200
+    );
+    let (_, list) = get_json(&manager, "/screenplays/sp-one/takes");
+    assert_eq!(list["takes"].as_array().unwrap().len(), 1);
 }

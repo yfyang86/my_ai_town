@@ -22,6 +22,9 @@ fn builtin_map(id: &str) -> Option<&'static str> {
         .map(|(_, map)| *map)
 }
 
+/// 编剧室排演用的临时小镇：同一时间只有一个，不出现在小镇列表里，排完就删（见 routes.rs 的排演）。
+pub const STAGE_TOWN: &str = "studio-stage";
+
 pub struct Storage {
     /// 用户数据目录：towns/、config/。
     pub root: PathBuf,
@@ -225,6 +228,8 @@ impl Storage {
     /// 第一次运行时（以及应用新带了内置小镇时）把内置地图放进用户目录。
     pub fn init(&self) -> Result<(), ApiError> {
         fs::create_dir_all(self.root.join("towns"))?;
+        // 上次排到一半就退出留下的临时小镇
+        self.clear_stage()?;
         for (id, map) in BUILTIN_TOWNS {
             if self.town(id)?.join("map.json").exists() {
                 continue;
@@ -373,6 +378,19 @@ impl Storage {
         Ok(())
     }
 
+    /// 删掉排演用的临时小镇（没有就什么也不做）；不跟随符号链接。
+    pub fn clear_stage(&self) -> Result<(), ApiError> {
+        let dir = self.town(STAGE_TOWN)?;
+        match fs::symlink_metadata(&dir) {
+            Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => {
+                fs::remove_dir_all(&dir)?;
+                Ok(())
+            }
+            Ok(_) => Err(ApiError::bad("排演的临时目录无效")),
+            Err(_) => Ok(()),
+        }
+    }
+
     /// 小镇列表上的进度：玩到第几天、住了几个人，停在几点、什么天气，住着谁（按入住先后，最多 8 位，
     /// 带名字和长相，选镇页画头像用）。读存档 world.json，还没开始过的小镇是 null。
     fn progress(&self, id: &str) -> Value {
@@ -436,7 +454,11 @@ impl Storage {
         for entry in fs::read_dir(self.root.join("towns"))? {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
-            if !entry.file_type()?.is_dir() || name.starts_with('.') || safe_id(&name).is_err() {
+            if !entry.file_type()?.is_dir()
+                || name.starts_with('.')
+                || name == STAGE_TOWN
+                || safe_id(&name).is_err()
+            {
                 continue;
             }
             match self.load(&name) {

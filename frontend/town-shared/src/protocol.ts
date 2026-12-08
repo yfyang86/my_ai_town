@@ -703,6 +703,7 @@ export type GameModeView =
   | ({ kind: 'swordholder' } & SwordholderView)
   | ({ kind: 'storyline' } & StorylineView)
   | ({ kind: 'frostlight' } & FrostlightView)
+  | ({ kind: 'screenplay' } & ScreenplayView)
 /** 打开哪个玩法、带什么设置；set_game_mode 不带它就是关掉 */
 export type GameModeChoice =
   | { kind: 'tide'; seed?: number }
@@ -713,6 +714,45 @@ export type GameModeChoice =
   /** 故事模式：整本剧本带进来；ruleset 是可选的规则套件（角色卡、检定……） */
   | { kind: 'storyline'; seed?: number; script: StorylineScript; ruleset?: RulesetChoice }
   | { kind: 'frostlight'; seed?: number; duration_hours?: number }
+  /** 片场：编剧室排一场戏，scene 是从剧本里摘出来的这一场 */
+  | { kind: 'screenplay'; seed?: number; scene: StageScene }
+
+/** 片场排的一场戏 */
+export interface StageScene {
+  title: string
+  heading: string
+  /** 在地图上的哪个处所演（编号或名字）；不写、找不到时就在第一个角色所在的地方 */
+  place?: string
+  synopsis?: string
+  direction?: string
+  cast: StagePart[]
+  max_lines?: number
+}
+/** 一个角色在这场戏里的处境，只有他自己看得到 */
+export interface StagePart {
+  name: string
+  wants?: string
+  obstacle?: string
+  hides?: string
+  enters?: string
+  direction?: string
+  knows?: string
+}
+/** 一场戏怎么收的：没人接话、人都下场、到句数上限、导演喊停 */
+export type StageEnding = 'silence' | 'exits' | 'cap' | 'cut'
+export interface ScreenplayView {
+  title: string
+  heading: string
+  place: string
+  /** 在场角色的村民编号，按出场顺序 */
+  cast: string[]
+  chat?: string
+  lines: number
+  max_lines: number
+  /** 此刻轮到谁 */
+  turn?: string
+  ended?: StageEnding
+}
 
 export interface GameModeAction {
   action: string

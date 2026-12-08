@@ -51,7 +51,7 @@ What a mode does to the world today: write journal facts, send notices, interrup
 
 ## The modes
 
-`storyline` (故事模式) is described separately below; the three hand-coded modes compare like this:
+`storyline` (故事模式) is described separately below, and `screenplay` (片场, the studio's stage — one scene played as a single conversation, with the hook `Rules::chat_note`) in `screenwriting.md`; the three hand-coded modes compare like this:
 
 | | `tide` 大逃杀 | `werewolf` 狼人杀 | `swordholder` 执剑人之夜 |
 | --- | --- | --- | --- |

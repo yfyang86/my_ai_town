@@ -2,7 +2,7 @@
 use crate::error::ApiError;
 use crate::http::{Request, Response};
 use crate::positions::positions;
-use crate::storage::safe_id;
+use crate::storage::{read_json, safe_id, STAGE_TOWN};
 use crate::App;
 use serde_json::{json, Value};
 use std::fs;
@@ -278,7 +278,7 @@ fn api(app: &App, req: &Request, rest: &str, get: bool) -> Result<Response, ApiE
     }
 }
 
-/// 一个剧本：读、存、删
+/// 一个剧本：读、存、删，和它的排演
 fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Response, ApiError> {
     let ok = |value: Value| Ok(Response::json(200, &value));
     let (id, action) = rest.split_once('/').unwrap_or((rest, ""));
@@ -293,8 +293,81 @@ fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Respons
             let _serial = app.town_lock(id);
             ok(app.screenplays.remove(id)?)
         }
-        _ => Err(ApiError::new(404, "操作不存在")),
+        (true, "takes") => ok(app.screenplays.takes(id)?),
+        (false, "takes") => start_take(app, id, &body(req)?),
+        _ => match action.strip_prefix("takes/") {
+            Some(rest) => {
+                let (take, action) = rest.split_once('/').unwrap_or((rest, ""));
+                match (get, action) {
+                    (true, "") => ok(app.screenplays.take(id, take)?),
+                    (false, "finish") => finish_take(app, id, take, &body(req)?),
+                    (false, "delete") => {
+                        body(req)?;
+                        ok(app.screenplays.remove_take(id, take)?)
+                    }
+                    _ => Err(ApiError::new(404, "操作不存在")),
+                }
+            }
+            None => Err(ApiError::new(404, "操作不存在")),
+        },
     }
+}
+
+/// 开一条排演：照剧本用的地图建一个临时小镇（同一时间只有一个，上一条没收完的直接丢掉）、打开它，
+/// 记下这一条。之后页面连上那个世界，交开局计划（世界观、角色入住、片场玩法），看着它演。
+fn start_take(app: &App, id: &str, request: &Value) -> Result<Response, ApiError> {
+    let play = app.screenplays.load(id)?;
+    let scene = request["scene"].as_str().unwrap_or_default();
+    if !play.scenes.iter().any(|s| s.id == scene) {
+        return Err(ApiError::bad("剧本里没有这场戏"));
+    }
+    let map = request["map"]
+        .as_str()
+        .or(play.map.as_deref())
+        .unwrap_or(crate::storage::BUILTIN_TOWNS[0].0);
+    if map == STAGE_TOWN {
+        return Err(ApiError::bad("不能在排演的临时小镇上排演"));
+    }
+    let source = app.storage.map(safe_id(map)?)?;
+    let _opening = app.opening();
+    if app.stopping() {
+        return Err(ApiError::new(503, "应用正在退出"));
+    }
+    let _serial = app.town_lock(STAGE_TOWN);
+    app.hosts.close(STAGE_TOWN)?;
+    app.storage.clear_stage()?;
+    let take = app.screenplays.begin_take(id, scene, &request["setup"])?;
+    app.storage.create(
+        STAGE_TOWN,
+        &source.document,
+        &json!({ "origin": "stage", "screenplay": id, "take": take, "map": map }),
+        None,
+    )?;
+    app.make_room(STAGE_TOWN)?;
+    let town = app.hosts.open(&app.storage, STAGE_TOWN)?;
+    Ok(Response::json(200, &json!({ "take": take, "town": town })))
+}
+
+/// 收一条排演：关掉临时世界（它这时把记录写完），把记录和录像搬进这一条，删掉临时小镇。
+/// 临时小镇已经让给了更新的一条时（旧页面晚到的收尾），只记结果，不碰那个世界。
+fn finish_take(app: &App, id: &str, take: &str, request: &Value) -> Result<Response, ApiError> {
+    let _serial = app.town_lock(STAGE_TOWN);
+    let town = app.storage.town(STAGE_TOWN)?;
+    let mine = read_json(&town.join("receipt.json"))
+        .is_ok_and(|r| r["screenplay"] == id && r["take"] == take);
+    if mine {
+        app.hosts.close(STAGE_TOWN)?;
+    }
+    let record = app.screenplays.finish_take(
+        id,
+        take,
+        &request["result"],
+        mine.then_some(town.as_path()),
+    )?;
+    if mine {
+        app.storage.clear_stage()?;
+    }
+    Ok(Response::json(200, &json!({ "take": record })))
 }
 
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";

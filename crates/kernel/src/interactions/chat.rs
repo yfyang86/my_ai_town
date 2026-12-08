@@ -73,6 +73,51 @@ impl Interactions {
         self.sync_chat_activity(actors, now, id);
     }
 
+    /// 不经邀请，直接把这几个人放进同一场交谈（片场开拍用）：发言按 members 的顺序轮。
+    /// 调用方先把人放到 locale、清掉手上的事；至少两个人。
+    pub(crate) fn convene(
+        &mut self,
+        actors: &mut Actors,
+        now: f64,
+        id: &str,
+        members: &[String],
+        locale: &str,
+    ) {
+        let mut item = Self::new_offer(
+            id,
+            &actors[&members[0]],
+            &members[1],
+            protocol::InteractionKind::Talk,
+            "",
+            0.0,
+            now,
+        );
+        item.locale = locale.into();
+        item.accepted = Some(true);
+        item.status = Status::Running;
+        item.started_at = Some(now);
+        let c = chat_of_mut(&mut item);
+        c.members = members.iter().cloned().collect();
+        c.ever_members = c.members.clone();
+        c.turn_queue = members.to_vec();
+        let audience = c.members.clone();
+        self.items.insert(id.into(), item);
+        for member in members {
+            self.chat_event(
+                actors,
+                now,
+                id,
+                ChatLine {
+                    speaker: member,
+                    kind: ChatEntryKind::Joined,
+                    text: "入场",
+                    audience: audience.clone(),
+                },
+            );
+        }
+        self.sync_chat_activity(actors, now, id);
+    }
+
     /// 成员的活动与聊天状态对齐：无期占位、同一参与者集合、同一开始时刻。
     /// 同行里只有跟随的村民占着活动（见 walk.rs），他们只更新参与者集合，旧观察作废。
     pub(super) fn sync_chat_activity(&mut self, actors: &mut Actors, now: f64, id: &str) {

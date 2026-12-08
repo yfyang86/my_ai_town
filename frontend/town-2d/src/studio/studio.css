@@ -621,3 +621,43 @@
     flex-wrap: wrap;
   }
 }
+
+/* 排演台 */
+.sp-stage {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+}
+.sp-stage-status {
+  margin: 4px 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.sp-take {
+  margin-top: 6px;
+}
+.sp-take-head {
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+}
+.sp-take-body {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px 2px;
+}
+.sp-take-body.live {
+  min-height: 60px;
+}
+.sp-take-line {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sp-take-line b {
+  margin-right: 6px;
+}
+.sp-error {
+  color: #b3402e;
+  font-size: 12px;
+}

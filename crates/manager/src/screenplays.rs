@@ -1,5 +1,9 @@
 //! 编剧室的剧本文件：用户目录 screenplays/<编号>/screenplay.json，只在这里读写。
 //! 剧本是写作者的文稿，不属于哪个小镇；保存前照 protocol::Screenplay 查一遍，上一份留作 .bak。
+//!
+//! 排演的记录也在这里：`screenplays/<编号>/takes/<一条的编号>/take.json` 记这一条是哪场戏、带了什么设置、
+//! 怎么收的、花了多少；旁边的 `transcript/`、`recordings/` 是排演用的临时世界留下的记录和录像，
+//! 收的时候从那个世界的目录里搬过来（临时世界随后删掉）。一条没人采纳的排演只是参考，不动剧本。
 use crate::error::ApiError;
 use crate::storage::{safe_id, write_json};
 use protocol::Screenplay;
@@ -9,6 +13,10 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const FILE: &str = "screenplay.json";
+const TAKES: &str = "takes";
+const TAKE_FILE: &str = "take.json";
+/// 排演用的临时世界留下、要搬进记录里的两个目录
+const TAKE_DIRS: [&str; 2] = [host::transcript::TRANSCRIPT_DIR, "recordings"];
 
 pub struct Screenplays {
     root: PathBuf,
@@ -108,4 +116,102 @@ impl Screenplays {
         }
         Ok(json!({ "ok": true }))
     }
+
+    fn take_dir(&self, id: &str, take: &str) -> Result<PathBuf, ApiError> {
+        Ok(self
+            .dir(id)?
+            .join(TAKES)
+            .join(safe_id(take).map_err(|_| ApiError::bad("排演编号无效"))?))
+    }
+
+    /// 开一条排演：记下是哪场戏和带的设置，返回这一条的编号
+    pub fn begin_take(&self, id: &str, scene: &str, setup: &Value) -> Result<String, ApiError> {
+        let started = now_ms();
+        let mut take = format!("t{started}");
+        while self.take_dir(id, &take)?.exists() {
+            take.push('x');
+        }
+        let dir = self.take_dir(id, &take)?;
+        fs::create_dir_all(&dir)?;
+        write_json(
+            &dir.join(TAKE_FILE),
+            &json!({
+                "id": take, "scene": scene, "status": "running",
+                "started_at": started, "setup": setup,
+            }),
+        )?;
+        Ok(take)
+    }
+
+    /// 收一条排演：把临时世界留下的记录和录像搬过来（town 是那个世界的目录；已经不在了就不搬），记下结果
+    pub fn finish_take(
+        &self,
+        id: &str,
+        take: &str,
+        result: &Value,
+        town: Option<&Path>,
+    ) -> Result<Value, ApiError> {
+        let dir = self.take_dir(id, take)?;
+        let mut record = crate::storage::read_json(&dir.join(TAKE_FILE))
+            .map_err(|_| ApiError::new(404, "没有这条排演"))?;
+        for name in town.map(|_| TAKE_DIRS).into_iter().flatten() {
+            let (from, to) = (town.unwrap_or(&dir).join(name), dir.join(name));
+            if from.is_dir() && !to.exists() {
+                copy_dir(&from, &to)?;
+            }
+        }
+        record["status"] = json!("done");
+        record["finished_at"] = json!(now_ms());
+        record["result"] = result.clone();
+        write_json(&dir.join(TAKE_FILE), &record)?;
+        Ok(record)
+    }
+
+    /// 一个剧本的全部排演，最近的在前
+    pub fn takes(&self, id: &str) -> Result<Value, ApiError> {
+        let mut rows = Vec::new();
+        if let Ok(entries) = fs::read_dir(self.dir(id)?.join(TAKES)) {
+            for entry in entries.flatten() {
+                if let Ok(record) = crate::storage::read_json(&entry.path().join(TAKE_FILE)) {
+                    rows.push(record);
+                }
+            }
+        }
+        rows.sort_by_key(|r| std::cmp::Reverse(r["started_at"].as_u64()));
+        Ok(json!({ "takes": rows }))
+    }
+
+    /// 一条排演：记录本身，加上那个世界留下的台词、想法和世界日志
+    pub fn take(&self, id: &str, take: &str) -> Result<Value, ApiError> {
+        let dir = self.take_dir(id, take)?;
+        let record = crate::storage::read_json(&dir.join(TAKE_FILE))
+            .map_err(|_| ApiError::new(404, "没有这条排演"))?;
+        let transcript = host::transcript::read(&dir, &["chat", "thought", "event"])
+            .map_err(|e| ApiError::bad(format!("读不了这条排演的记录：{e}")))?;
+        Ok(json!({ "take": record, "transcript": transcript }))
+    }
+
+    pub fn remove_take(&self, id: &str, take: &str) -> Result<Value, ApiError> {
+        match fs::remove_dir_all(self.take_dir(id, take)?) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
+        Ok(json!({ "ok": true }))
+    }
+}
+
+fn copy_dir(from: &Path, to: &Path) -> Result<(), ApiError> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let target = to.join(entry.file_name());
+        if kind.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else if kind.is_file() {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
 }

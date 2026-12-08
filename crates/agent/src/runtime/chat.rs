@@ -203,7 +203,9 @@ impl TurnState {
             .iter()
             .map(|p| json!({"id":p.locale,"name":p.name}))
             .collect();
-        Ok(Self {
+        // 开着的玩法给交谈另加的一段（片场里是这场戏的处境）；平常没有这一项
+        let stage = world.game_mode_chat_note(&s.actor_id);
+        let mut state = Self {
             clock: raw["clock"].clone(),
             fields: vec![
                 ("identity", json!({"id": actor.id, "name": actor.name})),
@@ -234,7 +236,11 @@ impl TurnState {
             entries,
             notices,
             recent,
-        })
+        };
+        if let Some(stage) = stage {
+            state.fields.insert(0, ("stage", json!(stage)));
+        }
+        Ok(state)
     }
 
     /// 发过之后据以判断「有没有变化」的摘要值。需求只看档位，数值每分钟都在变。

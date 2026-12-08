@@ -2,6 +2,7 @@ import type * as THREE from 'three'
 import type { GameModeView } from 'town-shared/protocol'
 import type { MapTheme } from '../../themes/types'
 import type { Badge } from '../villagerSigns'
+import { ScreenplayLook } from './screenplay'
 import { StorylineLook } from './storyline'
 import { SwordholderLook } from './swordholder'
 import { TideLook } from './tide'
@@ -48,5 +49,6 @@ export function gameModeLooks(theme: MapTheme): GameModeLook[] {
     new SwordholderLook(),
     new StorylineLook(),
     new FrostlightLook(),
+    new ScreenplayLook(),
   ]
 }

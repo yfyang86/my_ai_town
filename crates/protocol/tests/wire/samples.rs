@@ -1723,6 +1723,58 @@ fn storyline_roster() -> ServerMsg {
 }
 
 /// 名册里开着霜灯镇
+fn stage_scene() -> StageScene {
+    StageScene {
+        title: "借刀".into(),
+        heading: "内景 客栈大堂 夜".into(),
+        place: Some("inn".into()),
+        synopsis: "甲来借刀，乙不想借。".into(),
+        direction: "压着火气说话".into(),
+        cast: vec![
+            StagePart {
+                name: "阿塔".into(),
+                wants: "借到那把刀".into(),
+                obstacle: "开不了口".into(),
+                hides: "刀是拿去还债的".into(),
+                enters: "刚被债主堵过门".into(),
+                direction: "别先服软".into(),
+                knows: "老镇有一把好刀".into(),
+            },
+            StagePart {
+                name: "老镇".into(),
+                wants: String::new(),
+                obstacle: String::new(),
+                hides: String::new(),
+                enters: String::new(),
+                direction: String::new(),
+                knows: String::new(),
+            },
+        ],
+        max_lines: Some(12),
+    }
+}
+
+fn screenplay_roster() -> ServerMsg {
+    let mut roster = server_samples()
+        .into_iter()
+        .find(|m| matches!(m, ServerMsg::Roster { .. }))
+        .expect("有名册样本");
+    if let ServerMsg::Roster { game_mode, .. } = &mut roster {
+        *game_mode = Some(GameModeView::Screenplay(ScreenplayView {
+            title: "借刀".into(),
+            heading: "内景 客栈大堂 夜".into(),
+            place: "客栈".into(),
+            cast: vec!["resident_001".into(), "resident_002".into()],
+            chat: Some("stage-3".into()),
+            lines: 4,
+            max_lines: 12,
+            turn: Some("resident_002".into()),
+            ended: Some(StageEnding::Cap),
+        }));
+    }
+    roster
+}
+
 fn frostlight_roster() -> ServerMsg {
     let mut roster = server_samples()
         .into_iter()
@@ -1795,6 +1847,7 @@ pub fn shape_samples() -> (Vec<ServerMsg>, Vec<ClientMsg>) {
             swordholder_roster(),
             storyline_roster(),
             frostlight_roster(),
+            screenplay_roster(),
             // 玩法里说的一段话：日志正文照旧，另带发言人、座号、场合和原话
             ServerMsg::Event {
                 sim_minutes: 2588.0,
@@ -1841,6 +1894,14 @@ pub fn shape_samples() -> (Vec<ServerMsg>, Vec<ClientMsg>) {
                 request_id: "mode-frostlight".into(),
                 world_id: "w1".into(),
                 game_mode: Some(GameModeChoice::Frostlight { seed: Some(7), duration_hours: Some(6) }),
+            },
+            ClientMsg::SetGameMode {
+                request_id: "mode-stage".into(),
+                world_id: "w1".into(),
+                game_mode: Some(GameModeChoice::Screenplay {
+                    seed: Some(3),
+                    scene: Box::new(stage_scene()),
+                }),
             },
             ClientMsg::SetGameMode {
                 request_id: "mode-2".into(),
