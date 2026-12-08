@@ -135,6 +135,7 @@ Reached from the launcher beside 故事模式. Phone layout is reading and direc
 | 24 | Harvest | Take view with subtext column; compare; star, insert, alternatives; adopt a take as pages; ask the character; replay a take; what-if batches with a budget |
 | 25 | Reports, export, release | Character and scene reports; cost estimate before a run; `.fdx` and print export; phone layout; end-to-end with a real model on a full short script; wiki, README, `AGENTS.md`; `dev` ready for `main` |
 | 26 | Threads (added after the epoch) | Key events in the script with who learns them when; timeline and relationship graph; model proposals from the outline; known events carried onto the stage |
+| 27 | Time bar (added after the epoch) | Story-time and dream orders in the script; graph limited to a range of scenes with what happened in it; replay in story, script or dream order |
 
 Each sprint ends usable on its own: after 21 it is a script editor with an AI outline; after 22 a scene can be played.
 

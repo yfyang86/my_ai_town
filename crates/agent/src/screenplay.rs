@@ -207,6 +207,8 @@ pub fn tidy(raw: &Value, id: &str) -> Result<Screenplay, String> {
         locations,
         scenes,
         events: Vec::new(),
+        chronology: Vec::new(),
+        dream: Vec::new(),
         updated_at: 0,
     };
     play.validate()?;

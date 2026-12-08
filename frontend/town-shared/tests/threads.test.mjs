@@ -1,10 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { soFar } from '../src/screenplay/stage.ts'
+import { knownEvents, soFar } from '../src/screenplay/stage.ts'
 import {
+  dreamPreset,
   graph,
+  happened,
+  moveScene,
   newEvent,
   pruneEvents,
+  sceneOrder,
   threadProblems,
   timeline,
 } from '../src/screenplay/threads.ts'
@@ -102,6 +106,85 @@ test('key events track who knows what by which scene, and feed what a character 
   )
   assert.deepEqual([edge('c1', 'e1').kind, edge('c3', 'e1').kind], ['witness', 'told'])
   assert.ok(g.nodes.every((n) => n.x > 0 && n.x < g.size && n.y > 0 && n.y < g.size))
+
+  // 只看一段：点不挪地方，这一段里没出场的人、没动静的事标成 off，线只数这一段的
+  const part = graph(play, 640, [play.scenes[0]])
+  assert.deepEqual(
+    part.nodes.map((n) => [
+      n.label,
+      n.weight,
+      !!n.off,
+      n.x === g.nodes.find((m) => m.id === n.id).x,
+    ]),
+    [
+      ['周伯', 1, false, true],
+      ['阿潮', 1, false, true],
+      ['林婶', 0, true, true],
+      ['阿潮把箱子藏进船舱', 2, false, true],
+      ['林婶的儿子欠了债', 0, true, true],
+      ['还没想好的事', 0, true, true],
+    ]
+  )
+  assert.deepEqual(
+    part.edges.map((e) => [e.from, e.to, e.kind]),
+    [
+      ['c1', 'c2', 'together'],
+      ['c2', 'e1', 'witness'],
+      ['c1', 'e1', 'witness'],
+    ]
+  )
+
+  // 三种排法：剧本次序、故事时间（没排就是剧本次序）、梦的次序（没排先两头交错）
+  const ids = (order) => sceneOrder(play, order).map((s) => s.id)
+  assert.deepEqual(
+    [ids('cut'), ids('story'), ids('dream')],
+    [
+      ['s1', 's2', 's3'],
+      ['s1', 's2', 's3'],
+      ['s3', 's1', 's2'],
+    ]
+  )
+  assert.deepEqual(dreamPreset(play, 'reverse'), ['s3', 's2', 's1'])
+  assert.deepEqual([...dreamPreset(play, 'shuffle')].sort(), ['s1', 's2', 's3'])
+  // 这一段里发生了什么：第 2 场没有新的事，可林婶是在这一场听说的
+  assert.deepEqual(
+    happened(play, sceneOrder(play, 'cut').slice(0, 2)).map((h) => [
+      h.n,
+      h.events.map((e) => e.id),
+      h.told.map((t) => [t.character, t.event.id]),
+    ]),
+    [
+      [1, ['e1'], []],
+      [
+        2,
+        [],
+        [
+          ['c3', 'e1'],
+          ['c2', 'e2'],
+        ],
+      ],
+    ]
+  )
+  // 剧本其实是倒叙：第 3 场在故事里最早。周伯进第 1 场时已经知道第 3 场里知道的事，
+  // 进第 3 场时什么都还不知道；「事前就知道」也照故事时间算
+  assert.equal(moveScene(play, 'story', 's3', -1), true)
+  assert.equal(moveScene(play, 'story', 's3', -1), true)
+  assert.equal(moveScene(play, 'story', 's3', -1), false)
+  assert.deepEqual(play.chronology, ['s3', 's1', 's2'])
+  play.events.push({
+    id: 'e4',
+    text: '码头要拆',
+    scene: 's3',
+    learns: [{ character: 'c1', scene: 's3' }],
+  })
+  assert.deepEqual(
+    [knownEvents(play, 0, 'c1'), knownEvents(play, 2, 'c1')].map((list) => list.map((e) => e.id)),
+    [['e4'], []]
+  )
+  assert.ok(!threadProblems(play).some((p) => p.includes('才发生')))
+  play.events.pop()
+  delete play.chronology
+  play.dream = ['s3', 's2', 's1']
 
   // 删了场次和人物：指着它们的地方跟着清掉，事本身留着
   play.scenes.pop()
