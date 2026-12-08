@@ -72,6 +72,10 @@ export interface Screenplay {
   scenes: ScreenScene[]
   /** 关键的事：发生在哪一场、谁在哪一场知道的 */
   events?: ScreenEvent[]
+  /** 故事里真正的先后（场次编号）；没有就是剧本的次序 */
+  chronology?: string[]
+  /** 写作者另排的一种放法（梦的次序），只给脉络图重放用 */
+  dream?: string[]
   updated_at: number
 }
 /** 一件关键的事；scene 是发生的那一场（还没定就不写），learns 是谁在哪一场知道的（写作者定的） */

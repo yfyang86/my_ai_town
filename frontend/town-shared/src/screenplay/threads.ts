@@ -3,7 +3,9 @@
 // 同场过的人连线（同场越多越粗），人和他知道的事连线（当场知道的实线，后来才知道的虚线）。
 // 关键的事是剧本里写作者记下的（Screenplay.events）；这里只是数和摆，不读写别处，
 // 编剧室的脉络页（town-2d 的 studio/threads.ts）拿它去画。
-import { knownEvents } from './stage.ts'
+// 场次有三种排法：故事时间（事情真正的先后，Screenplay.chronology）、剧本次序（剪出来的样子）、
+// 梦的次序（写作者另排的放法，Screenplay.dream）。关系图可以只看其中一段，也可以照一种排法一场场重放。
+import { knownEvents, listedScenes, storyOrder } from './stage.ts'
 import type { ScreenEvent, ScreenScene, Screenplay } from './types.ts'
 
 export interface TimelineCell {
@@ -52,6 +54,8 @@ export function timeline(play: Screenplay): Timeline {
 /** 对不上的地方：事还没发生就有人知道了、在自己不在场的戏里知道的、没定发生在哪一场、谁都不知道 */
 export function threadProblems(play: Screenplay): string[] {
   const order = new Map(play.scenes.map((s, i) => [s.id, i]))
+  // 先后照故事时间比，场次还是报剧本里的第几场
+  const story = new Map(storyOrder(play).map((s, i) => [s.id, i]))
   const name = (id: string) => play.characters.find((c) => c.id === id)?.name.trim() ?? id
   const out: string[] = []
   for (const e of play.events ?? []) {
@@ -62,7 +66,7 @@ export function threadProblems(play: Screenplay): string[] {
     for (const l of e.learns ?? []) {
       const when = order.get(l.scene)
       if (when === undefined) continue
-      if (at !== undefined && when < at)
+      if (at !== undefined && story.get(l.scene)! < story.get(e.scene!)!)
         out.push(`${text}第 ${at + 1} 场才发生，${name(l.character)}在第 ${when + 1} 场就知道了`)
       if (!play.scenes[when].present?.includes(l.character))
         out.push(`${name(l.character)}在第 ${when + 1} 场知道了${text}，可他不在这场戏里`)
@@ -93,9 +97,16 @@ export function newEvent(
 
 /** 人物或场次删掉以后，事里指着它们的地方跟着清掉（不然存不上）。改了返回 true */
 export function pruneEvents(play: Screenplay): boolean {
-  if (!play.events) return false
-  const before = JSON.stringify(play.events)
   const scenes = new Set(play.scenes.map((s) => s.id))
+  let pruned = false
+  for (const key of ['chronology', 'dream'] as const) {
+    const kept = play[key]?.filter((id) => scenes.has(id))
+    if (kept && kept.length !== play[key]!.length) pruned = true
+    if (kept?.length) play[key] = kept
+    else delete play[key]
+  }
+  if (!play.events) return pruned
+  const before = JSON.stringify(play.events)
   const people = new Set(play.characters.map((c) => c.id))
   for (const e of play.events) {
     if (e.scene && !scenes.has(e.scene)) delete e.scene
@@ -105,7 +116,7 @@ export function pruneEvents(play: Screenplay): boolean {
     }
   }
   if (!play.events.length) delete play.events
-  return JSON.stringify(play.events ?? []) !== before
+  return pruned || JSON.stringify(play.events ?? []) !== before
 }
 
 export interface GraphNode {
@@ -116,6 +127,8 @@ export interface GraphNode {
   y: number
   /** 人物：出了几场；事：几个人知道 */
   weight: number
+  /** 只看一段时：这个人在这一段里没出场、这件事在这一段里没发生也没人知道 */
+  off?: boolean
 }
 export interface GraphEdge {
   from: string
@@ -131,8 +144,11 @@ export interface Graph {
 }
 
 /** 关系图：人物排在外圈（没出过场的不画），事排在里圈，靠近知道它的人。位置是算出来的，每次一样 */
-export function graph(play: Screenplay, size = 640): Graph {
+export function graph(play: Screenplay, size = 640, range?: ScreenScene[]): Graph {
+  // 位置照整部戏算，只看一段时点不挪地方；数只数这一段里的
   const people = play.characters.filter((c) => play.scenes.some((s) => s.present?.includes(c.id)))
+  const scenes = range ?? play.scenes
+  const within = new Set(scenes.map((s) => s.id))
   const centre = size / 2
   const nodes: GraphNode[] = []
   const at = new Map<string, { x: number; y: number }>()
@@ -145,13 +161,14 @@ export function graph(play: Screenplay, size = 640): Graph {
       kind: 'character',
       label: c.name.trim(),
       ...p,
-      weight: play.scenes.filter((s) => s.present?.includes(c.id)).length,
+      weight: scenes.filter((s) => s.present?.includes(c.id)).length,
+      ...(!scenes.some((s) => s.present?.includes(c.id)) && { off: true }),
     })
   })
   const edges: GraphEdge[] = []
   for (let i = 0; i < people.length; i++)
     for (let j = i + 1; j < people.length; j++) {
-      const shared = play.scenes.filter(
+      const shared = scenes.filter(
         (s) => s.present?.includes(people[i].id) && s.present?.includes(people[j].id)
       ).length
       if (shared)
@@ -159,13 +176,21 @@ export function graph(play: Screenplay, size = 640): Graph {
     }
   const events = play.events ?? []
   events.forEach((e, i) => {
-    const knowers = (e.learns ?? []).filter((l) => at.has(l.character))
+    const knowers = (e.learns ?? []).filter((l) => at.has(l.character) && within.has(l.scene))
     // 事按次序排在中间：六件以内一列，多了左右两列，免得叠在一起
     const columns = events.length > 6 ? 2 : 1
     const rows = Math.ceil(events.length / columns)
     const x = centre + (columns === 1 ? 0 : (i % 2 ? 1 : -1) * size * 0.13)
     const y = centre + ((Math.floor(i / columns) + 0.5) / rows - 0.5) * size * 0.5
-    nodes.push({ id: e.id, kind: 'event', label: e.text.trim(), x, y, weight: knowers.length })
+    nodes.push({
+      id: e.id,
+      kind: 'event',
+      label: e.text.trim(),
+      x,
+      y,
+      weight: knowers.length,
+      ...(!knowers.length && !(e.scene && within.has(e.scene)) && { off: true }),
+    })
     for (const l of knowers)
       edges.push({
         from: l.character,
@@ -175,4 +200,78 @@ export function graph(play: Screenplay, size = 640): Graph {
       })
   })
   return { size, nodes, edges }
+}
+
+export type SceneOrder = 'story' | 'cut' | 'dream'
+export type DreamPreset = 'reverse' | 'braid' | 'shuffle'
+
+/** 梦的次序的几种起手：倒着放、从结尾和开头两头往中间交错、打散（同一部戏每次打散得一样） */
+export function dreamPreset(play: Screenplay, preset: DreamPreset): string[] {
+  const story = storyOrder(play).map((s) => s.id)
+  if (preset === 'reverse') return story.reverse()
+  if (preset === 'braid') {
+    const out: string[] = []
+    for (let i = 0, j = story.length - 1; i <= j; i++, j--) {
+      out.push(story[j])
+      if (i < j) out.push(story[i])
+    }
+    return out
+  }
+  let seed = [...play.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, story.length + 7)
+  for (let i = story.length - 1; i > 0; i--) {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    const j = seed % (i + 1)
+    ;[story[i], story[j]] = [story[j], story[i]]
+  }
+  return story
+}
+
+/** 照一种排法排场次。梦的次序还没排过时先两头交错着放 */
+export function sceneOrder(play: Screenplay, order: SceneOrder): ScreenScene[] {
+  if (order === 'cut') return play.scenes
+  if (order === 'story') return storyOrder(play)
+  return listedScenes(play, play.dream?.length ? play.dream : dreamPreset(play, 'braid'))
+}
+
+/** 把一场戏在故事时间或梦的次序里挪一格（第一次挪时把整份次序记进剧本）。挪了返回 true */
+export function moveScene(
+  play: Screenplay,
+  order: 'story' | 'dream',
+  scene: string,
+  by: -1 | 1
+): boolean {
+  const ids = sceneOrder(play, order).map((s) => s.id)
+  const from = ids.indexOf(scene)
+  const to = from + by
+  if (from < 0 || to < 0 || to >= ids.length) return false
+  ;[ids[from], ids[to]] = [ids[to], ids[from]]
+  play[order === 'story' ? 'chronology' : 'dream'] = ids
+  return true
+}
+
+export interface Happening {
+  scene: ScreenScene
+  /** 剧本里的第几场 */
+  n: number
+  /** 这一场发生的事 */
+  events: ScreenEvent[]
+  /** 这一场里谁知道了哪件别处发生的事（或者事后才知道的） */
+  told: { character: string; event: ScreenEvent }[]
+}
+
+/** 这一段里发生了什么：照给的次序一场一场列，发生的事和谁在这一场才知道了什么 */
+export function happened(play: Screenplay, scenes: ScreenScene[]): Happening[] {
+  const events = play.events ?? []
+  return scenes.map((scene) => ({
+    scene,
+    n: play.scenes.indexOf(scene) + 1,
+    events: events.filter((e) => e.scene === scene.id),
+    told: events.flatMap((event) =>
+      event.scene === scene.id
+        ? []
+        : (event.learns ?? [])
+            .filter((l) => l.scene === scene.id)
+            .map((l) => ({ character: l.character, event }))
+    ),
+  }))
 }

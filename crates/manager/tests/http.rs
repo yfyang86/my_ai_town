@@ -615,6 +615,8 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
         }],
         "events": [{ "id": "e1", "text": "沈岩把茶馆抵了出去", "scene": "s1",
             "learns": [{ "character": "c2", "scene": "s1" }] }],
+        "chronology": ["s1"],
+        "dream": ["s1"],
     });
     let (status, saved) = post(
         &manager,
@@ -642,6 +644,14 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
     assert_eq!(status, 400, "{none}");
     let mut dangling = play.clone();
     dangling["events"][0]["learns"][0]["character"] = "c9".into();
+    let refused = post(
+        &manager,
+        "/screenplays/sp-one",
+        &serde_json::json!({ "screenplay": dangling, "expected": stamp }),
+    );
+    assert_eq!(refused.0, 400);
+    let mut dangling = play.clone();
+    dangling["chronology"] = serde_json::json!(["s9"]);
     let refused = post(
         &manager,
         "/screenplays/sp-one",

@@ -119,11 +119,24 @@ export function soFar(play: Screenplay, scene: ScreenScene, character: string): 
   return joined(text.slice(-SO_FAR_CHARS), facts.length ? `已经知道的事：${facts.join('；')}` : '')
 }
 
-/** 进第 at 场（从 0 数）之前，这个人已经知道的关键的事：在更早的场次里知道的 */
+/** 照一份场次编号的单子排场次：单子上有的照单子，没列的照剧本次序跟在后面 */
+export function listedScenes(play: Screenplay, ids: string[] | undefined): ScreenScene[] {
+  if (!ids?.length) return play.scenes
+  const listed = ids
+    .map((id) => play.scenes.find((s) => s.id === id))
+    .filter((s): s is ScreenScene => !!s)
+  return [...listed, ...play.scenes.filter((s) => !listed.includes(s))]
+}
+
+/** 故事里真正的先后：剧本不照时间讲（倒叙、插叙）时写作者另排的，没排就是剧本的次序 */
+export const storyOrder = (play: Screenplay) => listedScenes(play, play.chronology)
+
+/** 进第 at 场（剧本里从 0 数）之前，这个人已经知道的关键的事：在故事时间更早的场次里知道的 */
 export function knownEvents(play: Screenplay, at: number, character: string): ScreenEvent[] {
-  const order = new Map(play.scenes.map((s, i) => [s.id, i]))
+  const order = new Map(storyOrder(play).map((s, i) => [s.id, i]))
+  const now = order.get(play.scenes[at]?.id ?? '') ?? at
   return (play.events ?? []).filter((e) =>
-    e.learns?.some((l) => l.character === character && (order.get(l.scene) ?? Infinity) < at)
+    e.learns?.some((l) => l.character === character && (order.get(l.scene) ?? Infinity) < now)
   )
 }
 

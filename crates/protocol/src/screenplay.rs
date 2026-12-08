@@ -44,6 +44,12 @@ pub struct Screenplay {
     /// 关键的事：发生在哪一场、谁在哪一场知道的（脉络图和「到这场戏为止知道的」用）
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<ScreenEvent>,
+    /// 故事里真正的先后（场次编号）：剧本不照时间讲的时候才有；没列的场次排在后面
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chronology: Vec<String>,
+    /// 写作者另排的一种放法（梦的次序：倒着、交错、打散），只给脉络图重放用
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dream: Vec<String>,
     /// 上次保存的时刻（毫秒），管理服务填
     #[serde(default)]
     pub updated_at: u64,
@@ -255,6 +261,12 @@ impl Screenplay {
         let characters = unique("人物", self.characters.iter().map(|c| c.id.as_str()))?;
         let locations = unique("地点", self.locations.iter().map(|l| l.id.as_str()))?;
         let scenes = unique("场次", self.scenes.iter().map(|s| s.id.as_str()))?;
+        for (what, order) in [("故事时间", &self.chronology), ("梦的次序", &self.dream)] {
+            let listed = unique(what, order.iter().map(String::as_str))?;
+            if listed.iter().any(|id| !scenes.contains(id)) {
+                return Err(format!("{what}里有找不到的场次"));
+            }
+        }
         if self.events.len() > SCREEN_EVENTS_MAX {
             return Err(format!("关键的事最多记 {SCREEN_EVENTS_MAX} 件"));
         }

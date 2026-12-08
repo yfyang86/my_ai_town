@@ -1091,3 +1091,101 @@
 .sp-graph .dim {
   opacity: 0.15;
 }
+
+/* 脉络：关系图上面的时间条 */
+.sp-timebar {
+  max-width: 640px;
+  margin: 0 auto 10px;
+}
+.sp-timebar-top,
+.sp-timebar-arrange,
+.sp-timebar-sliders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.sp-timebar-top .sp-segments {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+.sp-timebar-top .sp-segments button.on {
+  border-color: var(--text);
+  font-weight: 600;
+}
+.sp-timebar-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sp-timebar-strip button {
+  min-width: 34px;
+  padding: 4px 6px;
+  opacity: 0.45;
+}
+.sp-timebar-strip button.in {
+  opacity: 1;
+  background: var(--busy-soft);
+  border-color: var(--accent);
+}
+.sp-timebar-strip button.eventful {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sp-timebar-strip button.now {
+  background: var(--accent);
+  color: var(--surface);
+}
+.sp-timebar-slide {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sp-timebar-slide input {
+  flex: 1;
+}
+.sp-timebar-arrange span {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sp-graph .node.off {
+  opacity: 0.18;
+}
+.sp-graph .node.live circle,
+.sp-graph .node.live rect {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+.sp-graph-section h4 {
+  max-width: 640px;
+  margin: 14px auto 6px;
+}
+.sp-happened {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.sp-happened li {
+  padding: 8px 10px;
+  border-left: 3px solid var(--line-soft);
+  margin-bottom: 6px;
+}
+.sp-happened li.now {
+  border-left-color: var(--accent);
+  background: var(--busy-soft);
+}
+.sp-happened p {
+  margin: 3px 0 0;
+}
+.sp-happened-event {
+  color: var(--accent);
+}
+.sp-happened-told {
+  color: var(--text-2);
+}

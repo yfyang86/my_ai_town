@@ -3,16 +3,24 @@
 // 关键的事记在剧本里（Screenplay.events），在这页的下半边增删改：一件事发生在哪一场、谁在哪一场知道的，
 // 都是写作者定的。也可以让模型从分场大纲里找一遍，一件一件过目，点了才记下。怎么数、怎么摆在
 // town-shared 的 screenplay/threads.ts；记下的事会进排演时每个人「到这场戏为止知道的」。
+// 关系图上面有一条时间条：场次照故事时间、剧本次序或梦的次序排开，框出一段就只看这一段里
+// 谁出了场、发生了什么、谁知道了什么；按「重放」照这种排法一场一场往后走。
 import { button, el } from 'town-shared/dom'
 import { errorText } from 'town-shared/format'
 import {
+  dreamPreset,
   graph,
+  happened,
+  moveScene,
   newEvent,
+  sceneOrder,
   threadProblems,
   timeline,
+  type DreamPreset,
   type GraphNode,
+  type SceneOrder,
 } from 'town-shared/screenplay/threads'
-import type { ScreenEvent } from 'town-shared/screenplay/types'
+import { headingText, type ScreenEvent, type ScreenScene } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 import type { Store } from './store'
 
@@ -23,6 +31,21 @@ const svg = (tag: string, attrs: Record<string, string | number>, text = '') => 
   if (text) node.textContent = text
   return node
 }
+/** 重放时一场戏停多久 */
+const STEP_MS = 1800
+const ORDERS: [SceneOrder, string, string][] = [
+  [
+    'story',
+    '故事时间',
+    '事情真正的先后。剧本不照时间讲（倒叙、插叙）时在这里排，角色「已经知道的事」照它算。',
+  ],
+  ['cut', '剧本次序', '剪出来的样子：观众看到的先后。'],
+  [
+    'dream',
+    '梦的次序',
+    '另排一种放法：倒着、两头交错、打散，看看换个讲法观众先知道什么。只在这里重放，不动剧本。',
+  ],
+]
 const short = (text: string, n: number) => (text.length > n ? `${text.slice(0, n)}…` : text)
 
 export function createThreads(store: Store, close: () => void) {
@@ -34,6 +57,13 @@ export function createThreads(store: Store, close: () => void) {
   let proposed: ScreenEvent[] = []
   let busy = false
   let error = ''
+  /** 时间条：照哪种排法、框住第几到第几个（排法里的位置）、重放到哪停、计时器 */
+  let order: SceneOrder = 'cut'
+  let from = 0
+  let to = Infinity
+  let until = 0
+  let timer = 0
+  const section = el('div', '', 'sp-graph-section')
 
   const play = () => store.play
   const sceneNo = (id: string | undefined) => play().scenes.findIndex((s) => s.id === id) + 1
@@ -124,8 +154,196 @@ export function createThreads(store: Store, close: () => void) {
     return wrap
   }
 
-  function graphBox() {
-    const g = graph(play())
+  function stop() {
+    window.clearInterval(timer)
+    timer = 0
+  }
+  function replay() {
+    if (timer) return stop()
+    const last = play().scenes.length - 1
+    // 框了一段就放这一段；只点了一场或者没框，就从那里放到底
+    until = to > from && !(from === 0 && to >= last) ? to : last
+    if (from >= until) from = 0
+    to = from
+    timer = window.setInterval(() => {
+      if (!root.isConnected || to >= until) stop()
+      else to++
+      drawGraph()
+    }, STEP_MS)
+  }
+
+  function timeBar(scenes: ScreenScene[]) {
+    const bar = el('div', '', 'sp-timebar')
+    const top = el('div', '', 'sp-timebar-top')
+    const tabs = el('div', '', 'sp-segments')
+    for (const [id, label, hint] of ORDERS) {
+      const tab = button(label, () => {
+        stop()
+        order = id
+        from = 0
+        to = Infinity
+        drawGraph()
+      })
+      tab.title = hint
+      tab.classList.toggle('on', order === id)
+      tabs.append(tab)
+    }
+    const whole = from === 0 && to === scenes.length - 1
+    const all = button('看全部', () => {
+      stop()
+      from = 0
+      to = Infinity
+      drawGraph()
+    })
+    all.disabled = whole && !timer
+    const go = button(timer ? '⏸ 停' : '▶ 重放', () => {
+      replay()
+      drawGraph()
+    })
+    go.className = 'primary'
+    go.disabled = scenes.length < 2
+    top.append(tabs, go, all)
+
+    const strip = el('div', '', 'sp-timebar-strip')
+    scenes.forEach((s, i) => {
+      const n = sceneNo(s.id)
+      const chip = button(String(n), () => {})
+      chip.onclick = (event) => {
+        stop()
+        if (event.shiftKey) [from, to] = [Math.min(from, i), Math.max(from, i)]
+        else from = to = i
+        drawGraph()
+      }
+      chip.title = [`第 ${n} 场　${headingText(play(), s)}`, s.synopsis?.trim()]
+        .filter(Boolean)
+        .join('\n')
+      chip.classList.toggle('in', i >= from && i <= to)
+      chip.classList.toggle('now', !!timer && i === to)
+      if ((play().events ?? []).some((e) => e.scene === s.id)) chip.classList.add('eventful')
+      strip.append(chip)
+    })
+
+    const slide = (label: string, value: number, set: (v: number) => void) => {
+      const wrap = el('label', label, 'sp-timebar-slide')
+      const input = el('input')
+      input.type = 'range'
+      input.min = '1'
+      input.max = String(scenes.length)
+      input.value = String(value + 1)
+      input.oninput = () => {
+        stop()
+        set(Number(input.value) - 1)
+        drawGraph()
+      }
+      wrap.append(input)
+      return wrap
+    }
+    const sliders = el('div', '', 'sp-timebar-sliders')
+    sliders.append(
+      slide('从', from, (v) => {
+        from = v
+        to = Math.max(to, v)
+      }),
+      slide('到', to, (v) => {
+        to = v
+        from = Math.min(from, v)
+      })
+    )
+
+    bar.append(top, el('p', ORDERS.find((o) => o[0] === order)![2], 'sp-hint'), strip, sliders)
+    bar.append(
+      el(
+        'p',
+        '数字是剧本里的第几场。点一场只看它，按住 Shift 再点框出一段；有下划线的场次里记着事。',
+        'sp-hint'
+      )
+    )
+    if (order !== 'cut') bar.append(arrange(scenes))
+    return bar
+  }
+
+  /** 故事时间和梦的次序是写作者排的：把点中的那一场往前往后挪，梦的次序另有几种起手 */
+  function arrange(scenes: ScreenScene[]) {
+    const kind = order as 'story' | 'dream'
+    const key = kind === 'story' ? 'chronology' : 'dream'
+    const row = el('div', '', 'sp-timebar-arrange')
+    const one = from === to ? scenes[from] : undefined
+    const move = (by: -1 | 1) => () => {
+      if (!one || !moveScene(play(), kind, one.id, by)) return
+      from = to = from + by
+      changed()
+    }
+    const back = button('◀ 往前挪', move(-1))
+    const forth = button('往后挪 ▶', move(1))
+    back.disabled = !one || from === 0
+    forth.disabled = !one || from === scenes.length - 1
+    row.append(el('span', one ? `第 ${sceneNo(one.id)} 场` : '点一场再挪：'), back, forth)
+    if (kind === 'dream') {
+      const presets: [DreamPreset, string][] = [
+        ['reverse', '倒着放'],
+        ['braid', '两头交错'],
+        ['shuffle', '打散'],
+      ]
+      for (const [preset, label] of presets)
+        row.append(
+          button(label, () => {
+            play().dream = dreamPreset(play(), preset)
+            from = 0
+            to = Infinity
+            changed()
+          })
+        )
+    }
+    if (play()[key]?.length)
+      row.append(
+        button(kind === 'story' ? '还原成剧本次序' : '清掉我排的', () => {
+          delete play()[key]
+          changed()
+        })
+      )
+    return row
+  }
+
+  function happenedBox(scenes: ScreenScene[], now: ScreenScene | undefined) {
+    const box = el('ol', '', 'sp-happened')
+    for (const h of happened(play(), scenes)) {
+      const item = el('li', '', h.scene === now ? 'now' : '')
+      item.append(el('b', `第 ${h.n} 场　${headingText(play(), h.scene)}`))
+      if (h.scene.synopsis?.trim()) item.append(el('p', h.scene.synopsis.trim(), 'sp-hint'))
+      for (const e of h.events) item.append(el('p', `◆ ${e.text}`, 'sp-happened-event'))
+      for (const t of h.told)
+        item.append(el('p', `${person(t.character)}知道了：${t.event.text}`, 'sp-happened-told'))
+      box.append(item)
+    }
+    return box
+  }
+
+  function drawGraph() {
+    const scenes = sceneOrder(play(), order)
+    to = Math.max(0, Math.min(to, scenes.length - 1))
+    from = Math.max(0, Math.min(from, to))
+    const range = scenes.slice(from, to + 1)
+    const now = timer ? scenes[to] : undefined
+    const title =
+      range.length === scenes.length
+        ? '整部戏里发生的'
+        : range.length === 1
+          ? '这一场里发生的'
+          : `这 ${range.length} 场里发生的`
+    section.replaceChildren(
+      timeBar(scenes),
+      graphBox(range, now),
+      el('h4', title),
+      happenedBox(range, now)
+    )
+  }
+
+  function graphBox(range: ScreenScene[], now: ScreenScene | undefined) {
+    const g = graph(play(), 640, range)
+    // 重放时正放着的这一场：在场的人、这一场发生的和这一场才知道的事亮一下
+    const live = new Set<string>(now?.present ?? [])
+    for (const e of play().events ?? [])
+      if (now && (e.scene === now.id || e.learns?.some((l) => l.scene === now.id))) live.add(e.id)
     const box = svg('svg', { viewBox: `0 0 ${g.size} ${g.size}`, class: 'sp-graph' })
     const linked = new Set<string>([focus])
     for (const e of g.edges) {
@@ -158,10 +376,13 @@ export function createThreads(store: Store, close: () => void) {
       box.append(line)
     }
     for (const n of g.nodes) {
-      const node = svg('g', { class: `node ${n.kind}${dim(n.id)}`, tabindex: 0 })
+      const node = svg('g', {
+        class: `node ${n.kind}${dim(n.id)}${n.off ? ' off' : ''}${live.has(n.id) ? ' live' : ''}`,
+        tabindex: 0,
+      })
       node.append(svg('title', {}, n.label))
       if (n.kind === 'character') {
-        node.append(svg('circle', { cx: n.x, cy: n.y, r: 13 + Math.min(12, n.weight * 2) }))
+        node.append(svg('circle', { cx: n.x, cy: n.y, r: 16 + Math.min(10, n.weight * 2) }))
         node.append(svg('text', { x: n.x, y: n.y + 4 }, short(n.label, 4)))
       } else {
         const w = 104
@@ -170,7 +391,7 @@ export function createThreads(store: Store, close: () => void) {
       }
       node.onclick = () => {
         focus = focus === n.id ? '' : n.id
-        render()
+        drawGraph()
       }
       box.append(node)
     }
@@ -347,8 +568,9 @@ export function createThreads(store: Store, close: () => void) {
         '圆是人物（出场越多越大），方块是事。人和人：同场越多线越粗；人和事：实线是当场知道，虚线是后来才知道。点一个点只看它连着的。',
         'sp-hint'
       ),
-      graphBox()
+      section
     )
+    drawGraph()
   }
 
   return { el: root, render }
