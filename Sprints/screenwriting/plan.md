@@ -134,6 +134,7 @@ Reached from the launcher beside 故事模式. Phone layout is reading and direc
 | 23 | Direction | Director commands (`control`); notes at three levels; "so far" per character with memory seeding and the who-knows-what table; rehearsal with cues; table read; performance prompt in tuning; "again with…" and parameter diff |
 | 24 | Harvest | Take view with subtext column; compare; star, insert, alternatives; adopt a take as pages; ask the character; replay a take; what-if batches with a budget |
 | 25 | Reports, export, release | Character and scene reports; cost estimate before a run; `.fdx` and print export; phone layout; end-to-end with a real model on a full short script; wiki, README, `AGENTS.md`; `dev` ready for `main` |
+| 26 | Threads (added after the epoch) | Key events in the script with who learns them when; timeline and relationship graph; model proposals from the outline; known events carried onto the stage |
 
 Each sprint ends usable on its own: after 21 it is a script editor with an AI outline; after 22 a scene can be played.
 

@@ -943,3 +943,151 @@
 [data-layout='compact'] .sp-report {
   overflow-x: auto;
 }
+
+/* 脉络：时间线、关键的事、关系图 */
+.sp-threads {
+  max-width: 980px;
+  margin: 0 auto;
+}
+.sp-threads h3 {
+  margin: 22px 0 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sp-timeline {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-s);
+}
+.sp-timeline table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.sp-timeline th,
+.sp-timeline td {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 4px;
+  border: 1px solid var(--line-soft);
+  text-align: center;
+  white-space: nowrap;
+}
+.sp-timeline th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 84px;
+  text-align: left;
+  background: var(--surface);
+  font-weight: 600;
+}
+.studio .sp-timeline th button {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  cursor: pointer;
+}
+.sp-timeline td.on {
+  background: var(--surface-sunken);
+}
+.sp-timeline td i {
+  margin-left: 2px;
+  font-style: normal;
+  font-size: 10px;
+  color: var(--text-3);
+}
+.sp-present {
+  color: var(--text-2);
+}
+.sp-event-mark {
+  color: var(--accent);
+}
+.sp-thread-problems {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--danger);
+}
+.sp-event {
+  padding: 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-s);
+  background: var(--surface);
+}
+.sp-event.proposed {
+  border-style: dashed;
+}
+.sp-event p {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.sp-event-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sp-event-top input {
+  flex: 1;
+  min-width: 180px;
+}
+.sp-event-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.studio .sp-event-who button,
+.studio .sp-event-who select {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.sp-graph {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-s);
+}
+.sp-graph .edge {
+  stroke: var(--text-3);
+  stroke-opacity: 0.45;
+}
+.sp-graph .edge.witness,
+.sp-graph .edge.told {
+  stroke: var(--accent);
+  stroke-opacity: 0.8;
+}
+.sp-graph .edge.told {
+  stroke-dasharray: 5 4;
+}
+.sp-graph .node {
+  cursor: pointer;
+}
+.sp-graph .node circle {
+  fill: var(--surface-sunken);
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+}
+.sp-graph .node rect {
+  fill: var(--busy-soft);
+  stroke: var(--accent);
+}
+.sp-graph .node text {
+  font-size: 12px;
+  text-anchor: middle;
+  fill: var(--text-2);
+  pointer-events: none;
+}
+.sp-graph .dim {
+  opacity: 0.15;
+}

@@ -10,6 +10,7 @@ pub const SCREEN_CHARACTERS_MAX: usize = 40;
 pub const SCREEN_LOCATIONS_MAX: usize = 60;
 pub const SCREEN_SCENES_MAX: usize = 200;
 pub const SCREEN_ELEMENTS_MAX: usize = 400;
+pub const SCREEN_EVENTS_MAX: usize = 200;
 const LINE: usize = 120;
 const PARA: usize = 2000;
 const ELEMENT: usize = 4000;
@@ -40,9 +41,31 @@ pub struct Screenplay {
     pub locations: Vec<ScreenLocation>,
     #[serde(default)]
     pub scenes: Vec<ScreenScene>,
+    /// 关键的事：发生在哪一场、谁在哪一场知道的（脉络图和「到这场戏为止知道的」用）
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<ScreenEvent>,
     /// 上次保存的时刻（毫秒），管理服务填
     #[serde(default)]
     pub updated_at: u64,
+}
+
+/// 一件关键的事：一句话说清；发生在哪一场（还没定是空的）；谁在哪一场知道了它。
+/// 「知道」是写作者定的，不从在场名单里猜：在场的人可以没看见，不在场的人可以后来听说。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ScreenEvent {
+    pub id: String,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub scene: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub learns: Vec<ScreenLearn>,
+}
+
+/// 这个人在这一场知道了那件事
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ScreenLearn {
+    pub character: String,
+    pub scene: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -231,7 +254,29 @@ impl Screenplay {
         }
         let characters = unique("人物", self.characters.iter().map(|c| c.id.as_str()))?;
         let locations = unique("地点", self.locations.iter().map(|l| l.id.as_str()))?;
-        unique("场次", self.scenes.iter().map(|s| s.id.as_str()))?;
+        let scenes = unique("场次", self.scenes.iter().map(|s| s.id.as_str()))?;
+        if self.events.len() > SCREEN_EVENTS_MAX {
+            return Err(format!("关键的事最多记 {SCREEN_EVENTS_MAX} 件"));
+        }
+        unique("关键的事", self.events.iter().map(|e| e.id.as_str()))?;
+        for e in &self.events {
+            if e.text.trim().is_empty() {
+                return Err("关键的事要写一句是什么事".into());
+            }
+            within("关键的事", &e.text, PARA)?;
+            if !e.scene.is_empty() && !scenes.contains(e.scene.as_str()) {
+                return Err(format!("「{}」发生的那场戏找不到", e.text.trim()));
+            }
+            let who = unique(
+                "知道这件事的人",
+                e.learns.iter().map(|l| l.character.as_str()),
+            )?;
+            if who.iter().any(|id| !characters.contains(id))
+                || e.learns.iter().any(|l| !scenes.contains(l.scene.as_str()))
+            {
+                return Err(format!("「{}」里有找不到的人或场次", e.text.trim()));
+            }
+        }
         for c in &self.characters {
             if c.name.trim().is_empty() {
                 return Err("人物要有名字".into());

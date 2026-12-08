@@ -70,7 +70,16 @@ export interface Screenplay {
   characters: ScreenCharacter[]
   locations: ScreenLocation[]
   scenes: ScreenScene[]
+  /** 关键的事：发生在哪一场、谁在哪一场知道的 */
+  events?: ScreenEvent[]
   updated_at: number
+}
+/** 一件关键的事；scene 是发生的那一场（还没定就不写），learns 是谁在哪一场知道的（写作者定的） */
+export interface ScreenEvent {
+  id: string
+  text: string
+  scene?: string
+  learns?: { character: string; scene: string }[]
 }
 export interface ScreenplayRow {
   id: string
