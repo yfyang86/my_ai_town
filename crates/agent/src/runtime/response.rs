@@ -316,11 +316,15 @@ impl ResidentRuntime {
         {
             return false;
         }
-        // 写坏的调用留下的标记（<…、｜…）之后的都不要
+        // 写坏的调用留下的标记（<…、｜…）之后的都不要；「心里：」那一行是念头，不是台词
         let line = text
             .split(['<', '｜'])
             .next()
             .unwrap_or_default()
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("心里"))
+            .collect::<Vec<_>>()
+            .join(" ")
             .trim()
             .chars()
             .take(PLAIN_LINE_CHARS)

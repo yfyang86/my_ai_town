@@ -70,6 +70,8 @@ export interface StageOptions {
   note?: string
   /** 「怎么演」那一段（设定里改过的） */
   craft?: string
+  /** 不照剧本现拼，直接演这一份（「换个试法」改过的那场戏） */
+  scene?: StageScene
 }
 
 /** 「到这场戏为止知道的」最多带这么多字：放不下时留靠后的 */
@@ -241,7 +243,7 @@ export function stagePlan(
     }),
     {
       kind: 'game_mode',
-      choice: { kind: 'screenplay', scene: stageScene(play, scene, o) },
+      choice: { kind: 'screenplay', scene: o.scene ?? stageScene(play, scene, o) },
     },
   ]
   return {

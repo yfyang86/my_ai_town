@@ -188,7 +188,33 @@ impl Screenplays {
             .map_err(|_| ApiError::new(404, "没有这条排演"))?;
         let transcript = host::transcript::read(&dir, &["chat", "thought", "event"])
             .map_err(|e| ApiError::bad(format!("读不了这条排演的记录：{e}")))?;
-        Ok(json!({ "take": record, "transcript": transcript }))
+        let lines = with_thoughts(&record["result"]["lines"], &transcript["kinds"]);
+        Ok(json!({ "take": record, "lines": lines, "transcript": transcript }))
+    }
+
+    /// 一条排演的录像（解开压缩的原样）：页面拿去重放，不开世界、不调模型
+    pub fn take_recording(&self, id: &str, take: &str) -> Result<Value, ApiError> {
+        Ok(host::recording::read_latest(&self.take_dir(id, take)?)?)
+    }
+
+    /// 在一条排演上做记号：哪几句打了星（`stars` 是台词的序号）。只动这一条的记录
+    pub fn mark_take(&self, id: &str, take: &str, body: &Value) -> Result<Value, ApiError> {
+        let dir = self.take_dir(id, take)?;
+        let mut record = crate::storage::read_json(&dir.join(TAKE_FILE))
+            .map_err(|_| ApiError::new(404, "没有这条排演"))?;
+        let count = record["result"]["lines"].as_array().map_or(0, Vec::len) as u64;
+        let mut stars: Vec<u64> = body["stars"]
+            .as_array()
+            .ok_or_else(|| ApiError::bad("stars 须为台词序号的列表"))?
+            .iter()
+            .filter_map(Value::as_u64)
+            .filter(|i| *i < count)
+            .collect();
+        stars.sort_unstable();
+        stars.dedup();
+        record["stars"] = json!(stars);
+        write_json(&dir.join(TAKE_FILE), &record)?;
+        Ok(json!({ "take": record }))
     }
 
     pub fn remove_take(&self, id: &str, take: &str) -> Result<Value, ApiError> {
@@ -214,4 +240,58 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), ApiError> {
         }
     }
     Ok(())
+}
+
+/// 给一条排演的每句话配上说话人开口前的那个念头（那个世界的想法记录里，这个人在上一句之后、
+/// 这一句之前最后想的）。记录里的话和结果里的话按「同一个人、同一句」对上；对不上的（片场替他念的）没有念头。
+fn with_thoughts(lines: &Value, kinds: &Value) -> Value {
+    let rows = |kind: &str| -> Vec<Value> {
+        kinds[kind]
+            .as_str()
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|l| serde_json::from_str(l).ok())
+            .collect()
+    };
+    let (chat, thoughts) = (rows("chat"), rows("thought"));
+    let mut used = vec![false; chat.len()];
+    // 每个人上一句话的时刻：念头要在这之后
+    let mut last: std::collections::BTreeMap<String, f64> = Default::default();
+    let mut out = Vec::new();
+    for line in lines.as_array().into_iter().flatten() {
+        let mut line = line.clone();
+        let name = line["name"].as_str().unwrap_or_default().to_string();
+        let said = (0..chat.len()).find(|&i| {
+            !used[i] && chat[i]["name"] == line["name"] && chat[i]["text"] == line["text"]
+        });
+        if let (Some(i), false) = (said, line["exit"] == true) {
+            used[i] = true;
+            let at = chat[i]["minutes"].as_f64().unwrap_or(f64::MAX);
+            let after = last.get(&name).copied().unwrap_or(f64::MIN);
+            let thought = thoughts
+                .iter()
+                .filter(|t| t["name"] == line["name"])
+                .filter(|t| {
+                    t["minutes"]
+                        .as_f64()
+                        .is_some_and(|m| m > after && m <= at + 1e-6)
+                })
+                .filter_map(|t| t["text"].as_str())
+                .next_back()
+                .map(|t| {
+                    let t = t.trim();
+                    t.strip_prefix("心里：")
+                        .or_else(|| t.strip_prefix("心里:"))
+                        .unwrap_or(t)
+                        .trim()
+                })
+                .filter(|t| !t.is_empty());
+            if let Some(thought) = thought {
+                line["thought"] = json!(thought);
+            }
+            last.insert(name, at);
+        }
+        out.push(line);
+    }
+    json!(out)
 }

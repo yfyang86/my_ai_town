@@ -39,8 +39,16 @@ else {
     if (query.has('replay')) {
       // 重演录像拍素材：不开世界，等拍摄脚本递进来地图和录像（scripts/replay/shoot.mjs）
       $('game-loading-message').textContent = '正在等录像'
-      const { startReplay } = await import('./replay/boot')
-      await startReplay(id)
+      const take = query.get('take')
+      if (take) {
+        // 编剧室里重放一条排演：录像从管理服务取，页面自己放（replay/take.ts）
+        $('game-loading-message').textContent = '正在取这一条的录像'
+        const { playTake } = await import('./replay/take')
+        await playTake(id, take)
+      } else {
+        const { startReplay } = await import('./replay/boot')
+        await startReplay(id)
+      }
     } else {
       $('game-loading-message').textContent = '正在连接世界并准备画面'
       const [entry, { startGame }] = await Promise.all([openMap(id), import('./main')])

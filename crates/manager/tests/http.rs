@@ -759,7 +759,10 @@ fn a_take_runs_in_a_hidden_throwaway_town_and_leaves_only_its_record_mock() {
     let (_, second) = post(
         &manager,
         "/screenplays/sp-one/takes",
-        &serde_json::json!({ "scene": "s1" }),
+        &serde_json::json!({ "scene": "s1", "setup": { "scene": {
+            "title": "茶馆今晚", "heading": "内景 · 茶馆 · 夜",
+            "cast": [{ "name": "沈青", "wants": "不签" }, { "name": "沈岩" }],
+        } } }),
     );
     let (first, second) = (
         first["take"].as_str().unwrap(),
@@ -774,7 +777,14 @@ fn a_take_runs_in_a_hidden_throwaway_town_and_leaves_only_its_record_mock() {
     fs::create_dir_all(stage.join("transcript")).unwrap();
     fs::write(
         stage.join("transcript/chat.jsonl"),
-        "{\"text\":\"我不签。\"}\n",
+        "{\"name\":\"沈青\",\"minutes\":3.0,\"text\":\"我不签。\"}\n",
+    )
+    .unwrap();
+    fs::write(
+        stage.join("transcript/thought.jsonl"),
+        "{\"name\":\"沈岩\",\"minutes\":2.0,\"text\":\"她会签的。\"}\n\
+         {\"name\":\"沈青\",\"minutes\":2.5,\"text\":\"心里：先拖着他。\"}\n\
+         {\"name\":\"沈青\",\"minutes\":4.0,\"text\":\"说完才想到的。\"}\n",
     )
     .unwrap();
     let done = serde_json::json!({
@@ -792,6 +802,31 @@ fn a_take_runs_in_a_hidden_throwaway_town_and_leaves_only_its_record_mock() {
         .as_str()
         .unwrap()
         .contains("我不签"));
+    // 收成：每句话配上说话人开口前自己的念头；打星记在这一条上；戏外问角色、整理成页各调一次模型
+    assert_eq!(read["lines"][0]["thought"], "先拖着他。");
+    let starred = post(
+        &manager,
+        &path(second, "/mark"),
+        &serde_json::json!({ "stars": [0, 0, 7] }),
+    );
+    assert_eq!(starred.1["take"]["stars"], serde_json::json!([0]));
+    let ask = |who: &str| {
+        post(
+            &manager,
+            &path(second, "/ask"),
+            &serde_json::json!({ "character": who, "question": "为什么不签？" }),
+        )
+    };
+    assert_eq!(ask("路人").0, 400);
+    assert!(ask("沈青").1["answer"].as_str().unwrap().contains("沈青"));
+    let (_, pages) = post(&manager, &path(second, "/pages"), &serde_json::json!({}));
+    assert_eq!(
+        pages["elements"],
+        serde_json::json!([
+            { "kind": "character", "text": "沈青" },
+            { "kind": "dialogue", "text": "我不签。" },
+        ])
+    );
     // 排演不动剧本
     let (_, kept) = get_json(&manager, "/screenplays/sp-one");
     assert_eq!(kept["screenplay"]["scenes"][0]["status"], "drafted");

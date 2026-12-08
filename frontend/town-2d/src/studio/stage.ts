@@ -22,14 +22,15 @@ import type {
 import {
   STAGE_LINES,
   stageCast,
-  stageDiff,
   stagePlan,
   stageProblem,
   stageScene,
   stageScript,
 } from 'town-shared/screenplay/stage'
+import { estimateTokens, whatIfs, withinBudget } from 'town-shared/screenplay/harvest'
 import type { ScreenScene } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
+import { createHarvest } from './harvest'
 import type { Store } from './store'
 
 /** 一句排出来的话：谁说的；exit 是这个人下场了（text 是怎么下的） */
@@ -47,6 +48,8 @@ export interface TakeRecord {
   started_at: number
   finished_at?: number
   setup?: { scene?: StageScene; note?: string }
+  /** 打了星的台词（result.lines 的序号） */
+  stars?: number[]
   result?: {
     ending: TakeEnding
     lines: TakeLine[]
@@ -134,7 +137,11 @@ export function createStage(store: Store) {
   /** 只给下一条的要求 */
   let note = ''
   let takes: TakeRecord[] | null = null
-  let open = ''
+  /** 「换个试法」：勾了哪几种、预算（千 token）、正在照预算排的那一批 */
+  const tries = new Set<string>()
+  let budget = 150
+  let triesOpen = false
+  let batch: { left: number; spent: number } | null = null
   let prompts: PromptsView | null = null
   let craftOpen = false
   /** 排的过程中正在写的那句导演的话，和对谁说 */
@@ -160,9 +167,15 @@ export function createStage(store: Store) {
     render()
   }
 
-  async function start(target: ScreenScene) {
-    if (run) return
+  /** 排一条。over 是「换个试法」改过的那场戏（不给就照剧本现拼）。排完交回怎么收的、花了多少 */
+  async function start(
+    target: ScreenScene,
+    over?: { scene: StageScene; label: string }
+  ): Promise<{ ending: TakeEnding; tokens: number } | null> {
+    if (run) return null
     error = ''
+    let settle: (r: { ending: TakeEnding; tokens: number } | null) => void = () => {}
+    const done = new Promise<{ ending: TakeEnding; tokens: number } | null>((r) => (settle = r))
     const state: Run = {
       scene: target.id,
       take: '',
@@ -255,13 +268,14 @@ export function createStage(store: Store) {
           played.status = 'played'
           store.touch(true)
         }
-        open = state.take
+        harvest.show(state.take)
       } catch (e) {
         error = errorText(e)
       }
       line?.close()
       run = null
       await loadTakes()
+      settle({ ending, tokens: usage?.tokens ?? 0 })
     }
     try {
       if (!(await store.flush())) throw Error(store.save.message || '剧本没存上，先不排')
@@ -271,10 +285,15 @@ export function createStage(store: Store) {
         play: how,
         note,
         craft: prompts?.settings.performance,
+        scene: over?.scene,
       }
+      const told = over ? `试法：${over.label}` : note.trim()
       const opened = await api<{ take: string; town: { endpoint: string } }>(path(), {
         scene: target.id,
-        setup: { scene: stageScene(store.play, target, options), ...(note.trim() && { note }) },
+        setup: {
+          scene: over?.scene ?? stageScene(store.play, target, options),
+          ...(told && { note: told }),
+        },
       })
       state.take = opened.take
       line = wire(
@@ -352,16 +371,48 @@ export function createStage(store: Store) {
         })
       }
       line.send({ type: 'set_speed', request_id: newId(), speed: 1 })
-      note = ''
+      if (!over) note = ''
       say('就位')
     } catch (e) {
       error = errorText(e)
       if (state.take) await finish('lost')
       else {
         run = null
+        settle(null)
         render()
       }
     }
+    return done
+  }
+
+  /** 这场戏照现在的设置交给片场的那一份，和它能换的几种试法 */
+  const base = (target: ScreenScene) =>
+    stageScene(store.play, target, {
+      maxLines,
+      play: how,
+      note,
+      craft: prompts?.settings.performance,
+    })
+
+  /** 照预算把勾了的试法一条一条排：估着放不下的不开；实际花的超了、喊了停或世界断了就不再往下排 */
+  async function runTries(target: ScreenScene) {
+    if (run || batch) return
+    const limit = budget * 1000
+    const picked = whatIfs(base(target)).filter((w) => tries.has(w.id))
+    const fits = withinBudget(
+      picked.map((w) => estimateTokens(w.scene, maxLines)),
+      limit
+    )
+    batch = { left: fits, spent: 0 }
+    for (const w of picked.slice(0, fits)) {
+      if (batch.spent + estimateTokens(w.scene, maxLines) > limit) break
+      const result = await start(target, w)
+      batch.left--
+      batch.spent += result?.tokens ?? 0
+      if (!result || result.ending === 'cut' || result.ending === 'lost') break
+    }
+    batch = null
+    render()
   }
 
   function lineRow(l: TakeLine) {
@@ -375,58 +426,82 @@ export function createStage(store: Store) {
     return el('p', `导演对${to}（第 ${n.at_line} 句后）：${n.text}`, 'sp-take-note')
   }
 
-  function takeRow(t: TakeRecord, n: number, before: TakeRecord | undefined) {
-    const box = el('div', '', 'sp-take')
+  /** 一条排演的一行摘要：排法、几句、怎么收的、花了多少 */
+  function summary(t: TakeRecord) {
     const r = t.result
-    const play = t.setup?.scene?.play ?? 'improv'
-    const summary = r
-      ? [
-          PLAY[play],
-          `${r.lines.filter((l) => !l.exit).length} 句`,
-          ENDING[r.ending] ?? r.ending,
-          `${r.seconds} 秒`,
-          r.usage?.calls
-            ? `${r.usage.calls} 次调用 · ${Math.round(r.usage.tokens / 1000)}k tokens`
-            : '',
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : '没排完'
-    const head = button(`第 ${n} 条　${summary}`, () => {
-      open = open === t.id ? '' : t.id
+    if (!r) return '没排完'
+    return [
+      PLAY[t.setup?.scene?.play ?? 'improv'],
+      `${r.lines.filter((l) => !l.exit).length} 句`,
+      ENDING[r.ending] ?? r.ending,
+      `${r.seconds} 秒`,
+      r.usage?.calls
+        ? `${r.usage.calls} 次调用 · ${Math.round(r.usage.tokens / 1000)}k tokens`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
+  const harvest = createHarvest(store, {
+    summary,
+    again(t) {
+      how = t.setup?.scene?.play ?? 'improv'
+      // 「试法：……」是这一批自己记的，不是写作者写的要求
+      note = t.setup?.note?.startsWith('试法：') ? '' : (t.setup?.note ?? '')
+      if (t.setup?.scene?.max_lines) maxLines = t.setup.scene.max_lines
       render()
-    })
-    head.className = 'sp-take-head'
-    box.append(head)
-    if (open !== t.id) return box
-    const body = el('div', '', 'sp-take-body')
-    if (t.setup?.note) body.append(el('p', `这一条的要求：${t.setup.note}`, 'sp-take-note'))
-    const diff = stageDiff(t.setup?.scene, before?.setup?.scene)
-    if (diff.length) body.append(el('p', `和上一条比，改了：${diff.join('、')}`, 'sp-hint'))
-    // 导演的话插在说到那一句的位置
-    const notes = [...(r?.notes ?? [])]
-    let said = 0
-    for (const l of r?.lines ?? []) {
-      while (notes.length && notes[0].at_line <= said) body.append(noteRow(notes.shift()!))
-      body.append(lineRow(l))
-      if (!l.exit) said++
-    }
-    body.append(...notes.map((x) => noteRow(x)))
-    if (!r?.lines.length) body.append(el('p', '这一条没有留下台词。', 'sp-hint'))
-    const tools = el('div', '', 'sp-side-tools')
-    tools.append(
-      button('照这条再来', () => {
-        how = play
-        note = t.setup?.note ?? ''
-        if (t.setup?.scene?.max_lines) maxLines = t.setup.scene.max_lines
-        open = ''
+    },
+    reload: loadTakes,
+    render: () => render(),
+  })
+
+  /** 「换个试法」：勾几种，给个预算，一条一条排 */
+  function triesBox(target: ScreenScene) {
+    const box = el('details', '', 'sp-given')
+    box.open = triesOpen
+    box.ontoggle = () => (triesOpen = box.open)
+    const options = whatIfs(base(target))
+    const summary = el('summary')
+    summary.append(el('b', '换个试法'), el('span', `${options.length} 种`))
+    box.append(summary, el('p', '每种只改交给演员的那一份，各排一条，不动剧本。', 'sp-hint'))
+    const picked = options.filter((w) => tries.has(w.id))
+    for (const w of options) {
+      const row = el('label', '', 'sp-try')
+      const input = el('input')
+      input.type = 'checkbox'
+      input.checked = tries.has(w.id)
+      input.onchange = () => {
+        if (input.checked) tries.add(w.id)
+        else tries.delete(w.id)
         render()
-      }),
-      button('删掉这一条', () => {
-        void api(path(`/${t.id}/delete`), {}).then(loadTakes, loadTakes)
-      })
+      }
+      const cost = Math.round(estimateTokens(w.scene, maxLines) / 1000)
+      row.append(input, el('span', w.label), el('i', `约 ${cost}k`))
+      box.append(row)
+    }
+    const cap = el('input')
+    cap.type = 'number'
+    cap.min = '10'
+    cap.step = '10'
+    cap.value = String(budget)
+    cap.onchange = () => {
+      budget = Math.max(10, Math.round(Number(cap.value)) || 10)
+      render()
+    }
+    const capLine = el('label', '', 'sp-field')
+    capLine.append(el('span', '预算（千 token）'), cap)
+    const fits = withinBudget(
+      picked.map((w) => estimateTokens(w.scene, maxLines)),
+      budget * 1000
     )
-    box.append(body, tools)
+    const go = button(`照预算排 ${fits} 条`, () => void runTries(target))
+    go.disabled = !fits || !!run || !!stageProblem(store.play, target, how)
+    const row = el('div', '', 'sp-side-tools')
+    row.append(go)
+    box.append(capLine, row)
+    if (picked.length > fits)
+      box.append(el('p', `预算只够前 ${fits} 种；估的是上限，多半用不完。`, 'sp-hint'))
     return box
   }
 
@@ -532,6 +607,14 @@ export function createStage(store: Store) {
         v && !v.ended ? `${mine.status} · ${v.lines} / ${v.max_lines} 句${turn}` : mine.status,
         'sp-stage-status'
       )
+      if (batch)
+        root.append(
+          el(
+            'p',
+            `换个试法：还有 ${Math.max(0, batch.left - 1)} 条要排，已花 ${Math.round(batch.spent / 1000)}k / ${budget}k tokens`,
+            'sp-hint'
+          )
+        )
       root.append(status, live, controls(mine))
       live.scrollTop = live.scrollHeight
     } else {
@@ -581,11 +664,12 @@ export function createStage(store: Store) {
       root.append(row)
       const hint = problem ?? (run ? '另一场戏正在排，等它收了再排这一场。' : '')
       root.append(el('p', hint || `${PLAY_HINT[how]}排出来的只是参考，不动正文。`, 'sp-hint'))
+      if (how !== 'read' && !problem && whatIfs(base(scene)).length) root.append(triesBox(scene))
       if (prompts && how !== 'read') root.append(craftBox())
     }
     if (error) root.append(el('p', error, 'sp-error'))
     const past = (takes ?? []).filter((t) => t.scene === scene!.id && t.id !== mine?.take)
-    past.forEach((t, i) => root.append(takeRow(t, past.length - i, past[i + 1])))
+    past.forEach((t, i) => root.append(harvest.row(t, past.length - i, past[i + 1], past)))
     if (stageCast(store.play, scene).length && !past.length && !mine && takes)
       root.append(el('p', '这场戏还没排过。', 'sp-hint'))
   }
