@@ -2,6 +2,10 @@
 // 临时小镇并打开，这里连上去交开局计划（世界观、在场角色照剧本的人设入住、打开片场玩法），世界开始走，
 // 名册一拍一拍传回来，台词逐句列在这里；片场收了（或写作者喊停）就取回整场的记录、交给管理服务存成一条，
 // 临时小镇随后删掉。同一时间只排一条。排出来的东西只是参考：不采纳就不进剧本。
+//
+// 三种排法：即兴、排练（照写好的对白的次序和意思）、围读（原样念一遍，不调模型）。排的过程中可以对
+// 所有人或某一个人说一句（下一次轮到时他们照着调整）、点名让谁现在说、喊停。「怎么演」那一段所有剧本共用，
+// 存在设定的提示词里（/prompts 的 performance）。
 import { button, el } from 'town-shared/dom'
 import { errorText } from 'town-shared/format'
 import { newId } from 'town-shared/ids'
@@ -11,20 +15,30 @@ import type {
   ScreenplayView,
   ServerMsg,
   StageEnding,
+  StageNote,
+  StagePlay,
   StageScene,
 } from 'town-shared/protocol'
-import { STAGE_LINES, stagePlan, stageProblem, stageScene } from 'town-shared/screenplay/stage'
+import {
+  STAGE_LINES,
+  stageCast,
+  stageDiff,
+  stagePlan,
+  stageProblem,
+  stageScene,
+  stageScript,
+} from 'town-shared/screenplay/stage'
 import type { ScreenScene } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 import type { Store } from './store'
 
-/** 一句排出来的话：谁说的；下场时带的话也算一句，exit 为真 */
+/** 一句排出来的话：谁说的；exit 是这个人下场了（text 是怎么下的） */
 export interface TakeLine {
   name: string
   text: string
   exit?: boolean
 }
-/** 一条排演怎么收的：片场自己收的四种，加上世界断了（lost） */
+/** 一条排演怎么收的：片场自己收的几种，加上世界断了（lost） */
 type TakeEnding = StageEnding | 'lost'
 export interface TakeRecord {
   id: string
@@ -32,12 +46,14 @@ export interface TakeRecord {
   status: 'running' | 'done'
   started_at: number
   finished_at?: number
-  setup?: { scene?: StageScene; model?: string }
+  setup?: { scene?: StageScene; note?: string }
   result?: {
     ending: TakeEnding
     lines: TakeLine[]
     seconds: number
     usage?: { calls: number; tokens: number }
+    /** 排的过程中导演说过的话；to 是名字 */
+    notes?: StageNote[]
   }
 }
 
@@ -46,9 +62,16 @@ const ENDING: Record<TakeEnding, string> = {
   exits: '人都下场了',
   cap: '说到了句数上限',
   cut: '喊停',
+  script: '对白走完了',
   lost: '世界断了',
 }
-/** 这么久没等到回音就当世界没了（毫秒）：入住要调模型写人设，等得久 */
+const PLAY: Record<StagePlay, string> = { improv: '即兴', rehearse: '排练', read: '围读' }
+const PLAY_HINT: Record<StagePlay, string> = {
+  improv: '在场的人照各自带进来的东西即兴演一遍，一人一句。',
+  rehearse: '照写好的对白的次序走：每句归谁就轮到谁，用他自己的口气说那句的意思。',
+  read: '把写好的对白原样念一遍，不调模型，听听顺不顺。',
+}
+/** 这么久没等到回音就当世界没了（毫秒）：入住要等世界把人安顿好 */
 const REPLY_TIMEOUT = 180_000
 
 interface Run {
@@ -57,7 +80,9 @@ interface Run {
   status: string
   lines: TakeLine[]
   view: ScreenplayView | null
-  cut(): void
+  /** 村民编号 → 名字 */
+  names: Map<string, string>
+  command(action: 'cut' | 'note' | 'cue', target?: string, text?: string): void
 }
 
 /** 连上临时世界的那根线：发命令、等某一条回音 */
@@ -94,14 +119,27 @@ function wire(endpoint: string, onMessage: (m: ServerMsg) => void, onClose: () =
   return { send, wait, opened, close: () => ws.close() }
 }
 
+interface PromptsView {
+  settings: { performance?: string } & Record<string, unknown>
+  defaults: { performance: string }
+}
+
 export function createStage(store: Store) {
   const root = el('section', '', 'sp-stage')
   let scene: ScreenScene | null = null
   let run: Run | null = null
   let error = ''
   let maxLines = STAGE_LINES.default
+  let how: StagePlay = 'improv'
+  /** 只给下一条的要求 */
+  let note = ''
   let takes: TakeRecord[] | null = null
   let open = ''
+  let prompts: PromptsView | null = null
+  let craftOpen = false
+  /** 排的过程中正在写的那句导演的话，和对谁说 */
+  let saying = ''
+  let sayingTo = ''
 
   const path = (rest = '') => `/screenplays/${store.play.id}/takes${rest}`
 
@@ -110,6 +148,14 @@ export function createStage(store: Store) {
       takes = (await api<{ takes: TakeRecord[] }>(path())).takes
     } catch {
       takes = []
+    }
+    render()
+  }
+  async function loadPrompts() {
+    try {
+      prompts = await api<PromptsView>('/prompts')
+    } catch {
+      prompts = null
     }
     render()
   }
@@ -123,9 +169,12 @@ export function createStage(store: Store) {
       status: '正在保存剧本…',
       lines: [],
       view: null,
-      cut: () => {},
+      names: new Map(),
+      command: () => {},
     }
     run = state
+    saying = ''
+    sayingTo = ''
     render()
     const say = (status: string) => {
       state.status = status
@@ -166,10 +215,16 @@ export function createStage(store: Store) {
               entries.push(...page.entries)
               total = page.total
             }
-            const spoken = entries
-              .filter((e) => e.kind === 'speech')
-              .map((e) => ({ name: e.name, text: e.text }))
-            if (spoken.length >= lines.length) lines = spoken
+            const spoken: TakeLine[] = entries
+              .sort((a, b) => a.seq - b.seq)
+              .flatMap((e) =>
+                e.kind === 'speech'
+                  ? [{ name: e.name, text: e.text }]
+                  : e.kind === 'left'
+                    ? [{ name: e.name, text: e.text, exit: true }]
+                    : []
+              )
+            if (spoken.filter((l) => !l.exit).length >= lines.length) lines = spoken
           }
           line.send({ type: 'get_usage' })
           const summary = await line.wait(
@@ -181,6 +236,10 @@ export function createStage(store: Store) {
           // 取不回来就用一路看到的那些
         }
       }
+      const notes = (state.view?.notes ?? []).map((n) => ({
+        ...n,
+        ...(n.to && { to: state.names.get(n.to) ?? n.to }),
+      }))
       try {
         await api(path(`/${state.take}/finish`), {
           result: {
@@ -188,6 +247,7 @@ export function createStage(store: Store) {
             lines,
             seconds: Math.round((Date.now() - started) / 1000),
             ...(usage && { usage }),
+            ...(notes.length && { notes }),
           },
         })
         const played = store.play.scenes.find((s) => s.id === state.scene)
@@ -206,10 +266,15 @@ export function createStage(store: Store) {
     try {
       if (!(await store.flush())) throw Error(store.save.message || '剧本没存上，先不排')
       say('正在搭台…')
-      const setup = stageScene(store.play, target, maxLines)
+      const options = {
+        maxLines,
+        play: how,
+        note,
+        craft: prompts?.settings.performance,
+      }
       const opened = await api<{ take: string; town: { endpoint: string } }>(path(), {
         scene: target.id,
-        setup: { scene: setup },
+        setup: { scene: stageScene(store.play, target, options), ...(note.trim() && { note }) },
       })
       state.take = opened.take
       line = wire(
@@ -219,9 +284,10 @@ export function createStage(store: Store) {
           const view = m.game_mode?.kind === 'screenplay' ? m.game_mode : null
           if (!view) return
           state.view = view
+          const members = m.locales.flatMap((l) => l.members)
+          for (const who of members) state.names.set(who.id, who.name)
           // 名册上每个人带着自己最近的一句：照这场交谈里的句序排进来
-          const fresh = m.locales
-            .flatMap((l) => l.members)
+          const fresh = members
             .flatMap((who) =>
               who.speech && who.speech.chat_id === view.chat
                 ? [{ name: who.name, seq: who.speech.seq, text: who.speech.text }]
@@ -243,8 +309,8 @@ export function createStage(store: Store) {
       line.send({ type: 'get_world_settings' })
       const world = await line.wait((m) => (m.type === 'world_settings' ? m.state : undefined))
       const plan = stagePlan(store.play, target, {
+        ...options,
         model: world.mock ? undefined : { provider: world.provider, model: world.model },
-        maxLines,
       })
       const submit = async (message: ClientMsg & { request_id: string }) => {
         line!.send(message)
@@ -276,16 +342,17 @@ export function createStage(store: Store) {
           next_step: step,
         })
       }
-      state.cut = () => {
-        say('喊停…')
+      state.command = (action, target, text) => {
+        if (action === 'cut') say('喊停…')
         line!.send({
           type: 'game_mode_control',
           request_id: newId(),
           world_id: world.world_id,
-          command: { action: 'cut' },
+          command: { action, ...(target && { target }), ...(text && { text }) },
         })
       }
       line.send({ type: 'set_speed', request_id: newId(), speed: 1 })
+      note = ''
       say('就位')
     } catch (e) {
       error = errorText(e)
@@ -298,20 +365,29 @@ export function createStage(store: Store) {
   }
 
   function lineRow(l: TakeLine) {
-    const row = el('p', '', 'sp-take-line')
-    row.append(el('b', l.name), el('span', l.text))
+    const row = el('p', '', l.exit ? 'sp-take-line exit' : 'sp-take-line')
+    row.append(el('b', l.name), el('span', l.exit ? '（下场）' : l.text))
     return row
   }
 
-  function takeRow(t: TakeRecord, n: number) {
+  function noteRow(n: StageNote, names?: Map<string, string>) {
+    const to = n.to ? (names?.get(n.to) ?? n.to) : '大家'
+    return el('p', `导演对${to}（第 ${n.at_line} 句后）：${n.text}`, 'sp-take-note')
+  }
+
+  function takeRow(t: TakeRecord, n: number, before: TakeRecord | undefined) {
     const box = el('div', '', 'sp-take')
     const r = t.result
+    const play = t.setup?.scene?.play ?? 'improv'
     const summary = r
       ? [
-          `${r.lines.length} 句`,
+          PLAY[play],
+          `${r.lines.filter((l) => !l.exit).length} 句`,
           ENDING[r.ending] ?? r.ending,
           `${r.seconds} 秒`,
-          r.usage ? `${r.usage.calls} 次调用 · ${Math.round(r.usage.tokens / 1000)}k tokens` : '',
+          r.usage?.calls
+            ? `${r.usage.calls} 次调用 · ${Math.round(r.usage.tokens / 1000)}k tokens`
+            : '',
         ]
           .filter(Boolean)
           .join(' · ')
@@ -322,17 +398,116 @@ export function createStage(store: Store) {
     })
     head.className = 'sp-take-head'
     box.append(head)
-    if (open === t.id) {
-      const body = el('div', '', 'sp-take-body')
-      body.append(...(r?.lines ?? []).map(lineRow))
-      if (!r?.lines.length) body.append(el('p', '这一条没有留下台词。', 'sp-hint'))
-      body.append(
-        button('删掉这一条', () => {
-          void api(path(`/${t.id}/delete`), {}).then(loadTakes, loadTakes)
-        })
-      )
-      box.append(body)
+    if (open !== t.id) return box
+    const body = el('div', '', 'sp-take-body')
+    if (t.setup?.note) body.append(el('p', `这一条的要求：${t.setup.note}`, 'sp-take-note'))
+    const diff = stageDiff(t.setup?.scene, before?.setup?.scene)
+    if (diff.length) body.append(el('p', `和上一条比，改了：${diff.join('、')}`, 'sp-hint'))
+    // 导演的话插在说到那一句的位置
+    const notes = [...(r?.notes ?? [])]
+    let said = 0
+    for (const l of r?.lines ?? []) {
+      while (notes.length && notes[0].at_line <= said) body.append(noteRow(notes.shift()!))
+      body.append(lineRow(l))
+      if (!l.exit) said++
     }
+    body.append(...notes.map((x) => noteRow(x)))
+    if (!r?.lines.length) body.append(el('p', '这一条没有留下台词。', 'sp-hint'))
+    const tools = el('div', '', 'sp-side-tools')
+    tools.append(
+      button('照这条再来', () => {
+        how = play
+        note = t.setup?.note ?? ''
+        if (t.setup?.scene?.max_lines) maxLines = t.setup.scene.max_lines
+        open = ''
+        render()
+      }),
+      button('删掉这一条', () => {
+        void api(path(`/${t.id}/delete`), {}).then(loadTakes, loadTakes)
+      })
+    )
+    box.append(body, tools)
+    return box
+  }
+
+  /** 排的过程中：对谁说一句、点名、停 */
+  function controls(mine: Run) {
+    const v = mine.view
+    const live = !!v?.chat && !v.ended
+    const box = el('div', '', 'sp-stage-direct')
+    const who = el('select')
+    const everyone = el('option', '对大家')
+    everyone.value = ''
+    who.append(everyone)
+    for (const id of v?.cast ?? []) {
+      const o = el('option', `对${mine.names.get(id) ?? id}`)
+      o.value = id
+      who.append(o)
+    }
+    who.value = sayingTo
+    who.onchange = () => (sayingTo = who.value)
+    const text = el('input')
+    text.placeholder = '导演说一句：再冷一点、别急着摊牌……'
+    text.value = saying
+    text.oninput = () => (saying = text.value)
+    const send = () => {
+      if (!saying.trim()) return
+      mine.command('note', sayingTo || undefined, saying.trim())
+      saying = ''
+      render()
+    }
+    text.onkeydown = (e) => {
+      if (e.key === 'Enter') send()
+    }
+    const row = el('div', '', 'sp-side-tools')
+    const cue = button('让他现在说', () => sayingTo && mine.command('cue', sayingTo))
+    cue.title = '先在左边选一个人'
+    cue.disabled = !live || v?.play === 'rehearse' || v?.play === 'read'
+    const tell = button('说', send)
+    const stop = button('停', () => mine.command('cut'))
+    for (const b of [who, text, tell, stop]) (b as HTMLButtonElement).disabled = !live
+    row.append(tell, cue, stop)
+    box.append(who, text, row)
+    return box
+  }
+
+  /** 「怎么演」那一段：所有剧本共用 */
+  function craftBox() {
+    const box = el('details', '', 'sp-given')
+    box.open = craftOpen
+    box.ontoggle = () => (craftOpen = box.open)
+    const custom = prompts?.settings.performance?.trim()
+    const summary = el('summary')
+    summary.append(el('b', '怎么演'), el('span', custom ? '改过' : '默认'))
+    const text = el('textarea')
+    text.rows = 6
+    text.value = custom || prompts?.defaults.performance || ''
+    const save = (performance: string) => {
+      if (!prompts) return
+      void api<PromptsView>('/prompts', { settings: { ...prompts.settings, performance } }).then(
+        (view) => {
+          prompts = view
+          render()
+        },
+        (e) => {
+          error = errorText(e)
+          render()
+        }
+      )
+    }
+    const tools = el('div', '', 'sp-side-tools')
+    tools.append(
+      button('存', () =>
+        save(text.value.trim() === prompts?.defaults.performance ? '' : text.value)
+      ),
+      button('恢复默认', () => save(''))
+    )
+    box.append(
+      summary,
+      el('p', '每个角色每次轮到时都看得到的一段话。所有剧本共用。', 'sp-hint'),
+      text,
+      tools
+    )
     return box
   }
 
@@ -344,49 +519,79 @@ export function createStage(store: Store) {
     if (mine) {
       const v = mine.view
       const live = el('div', '', 'sp-take-body live')
-      live.append(...mine.lines.map(lineRow))
+      const notes = [...(v?.notes ?? [])]
+      mine.lines.forEach((l, i) => {
+        while (notes.length && notes[0].at_line <= i)
+          live.append(noteRow(notes.shift()!, mine.names))
+        live.append(lineRow(l))
+      })
+      live.append(...notes.map((n) => noteRow(n, mine.names)))
+      const turn = v?.turn && !v.ended ? ` · 轮到${mine.names.get(v.turn) ?? ''}` : ''
       const status = el(
         'p',
-        v && !v.ended ? `${mine.status} · ${v.lines} / ${v.max_lines} 句` : mine.status,
+        v && !v.ended ? `${mine.status} · ${v.lines} / ${v.max_lines} 句${turn}` : mine.status,
         'sp-stage-status'
       )
-      const stop = button('停', () => mine.cut())
-      stop.disabled = !v?.chat || !!v.ended
-      root.append(status, live, stop)
+      root.append(status, live, controls(mine))
       live.scrollTop = live.scrollHeight
     } else {
-      const problem = stageProblem(store.play, scene)
+      const written = stageScript(store.play, scene).length
+      const kinds = el('div', '', 'sp-stage-kinds')
+      for (const kind of ['improv', 'rehearse', 'read'] as StagePlay[]) {
+        const b = button(PLAY[kind], () => {
+          how = kind
+          render()
+        })
+        b.className = how === kind ? 'on' : ''
+        b.disabled = kind !== 'improv' && !written
+        if (b.disabled) b.title = '这场戏还没有写好的对白'
+        kinds.append(b)
+      }
+      if (how !== 'improv' && !written) how = 'improv'
+      const problem = stageProblem(store.play, scene, how)
       const go = button('开拍', () => void start(scene!), 'primary')
       go.disabled = !!problem || !!run
-      const cap = el('input')
-      cap.type = 'number'
-      cap.min = '2'
-      cap.max = String(STAGE_LINES.max)
-      cap.value = String(maxLines)
-      cap.onchange = () => {
-        maxLines = Math.min(STAGE_LINES.max, Math.max(2, Math.round(Number(cap.value)) || 2))
+      root.append(kinds)
+      if (how === 'improv') {
+        const cap = el('input')
+        cap.type = 'number'
+        cap.min = '2'
+        cap.max = String(STAGE_LINES.max)
         cap.value = String(maxLines)
+        cap.onchange = () => {
+          maxLines = Math.min(STAGE_LINES.max, Math.max(2, Math.round(Number(cap.value)) || 2))
+          cap.value = String(maxLines)
+        }
+        const capLine = el('label', '', 'sp-field')
+        capLine.append(el('span', '最多几句'), cap)
+        root.append(capLine)
+      } else root.append(el('p', `写好的对白 ${written} 句。`, 'sp-hint'))
+      if (how !== 'read') {
+        const once = el('textarea')
+        once.rows = 2
+        once.placeholder = '只给这一条的要求（不进剧本）：这回让他先开口、谁都别提那封信……'
+        once.value = note
+        once.oninput = () => (note = once.value)
+        const onceLine = el('label', '', 'sp-field long')
+        onceLine.append(el('span', '这一条'), once)
+        root.append(onceLine)
       }
-      const capLine = el('label', '', 'sp-field')
-      capLine.append(el('span', '最多几句'), cap)
       const row = el('div', '', 'sp-side-tools')
       row.append(go)
-      root.append(capLine, row)
+      root.append(row)
       const hint = problem ?? (run ? '另一场戏正在排，等它收了再排这一场。' : '')
-      root.append(
-        el(
-          'p',
-          hint || '在场的人照各自带进来的东西即兴演一遍，一人一句。排出来的只是参考，不动正文。',
-          'sp-hint'
-        )
-      )
+      root.append(el('p', hint || `${PLAY_HINT[how]}排出来的只是参考，不动正文。`, 'sp-hint'))
+      if (prompts && how !== 'read') root.append(craftBox())
     }
     if (error) root.append(el('p', error, 'sp-error'))
     const past = (takes ?? []).filter((t) => t.scene === scene!.id && t.id !== mine?.take)
-    past.forEach((t, i) => root.append(takeRow(t, past.length - i)))
+    past.forEach((t, i) => root.append(takeRow(t, past.length - i, past[i + 1])))
+    if (stageCast(store.play, scene).length && !past.length && !mine && takes)
+      root.append(el('p', '这场戏还没排过。', 'sp-hint'))
   }
 
   void loadTakes()
+  void loadPrompts()
   return {
     /** 一场戏的细目下面接上排演台 */
     extras(target: ScreenScene): HTMLElement[] {

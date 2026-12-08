@@ -19,8 +19,8 @@ pub use ruleset::{
     StorylineCheck, StorylineEncounter, ABILITIES, SKILLS,
 };
 pub use screenplay::{
-    ScreenplayContext, ScreenplayView, StageEnding, StagePart, StageScene, STAGE_CAST_MAX,
-    STAGE_LINES, STAGE_LINES_MAX,
+    ScreenplayContext, ScreenplayView, StageEnding, StageLine, StageNote, StagePart, StagePlay,
+    StageScene, STAGE_CAST_MAX, STAGE_LINES, STAGE_LINES_MAX, STAGE_NOTES_MAX, STAGE_SCRIPT_MAX,
 };
 pub use storyline::{
     StorylineBeat, StorylineBeatState, StorylineBeatView, StorylineContext, StorylineLine,

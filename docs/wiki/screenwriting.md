@@ -80,7 +80,37 @@ A take plays one scene with the model and files what was said. It never changes 
 
 Between those two calls the studio page drives the world itself over the WebSocket (`frontend/town-2d/src/studio/stage.ts`): `get_world_settings` → `begin_prefab_setup` with the plan from `frontend/town-shared/src/screenplay/stage.ts` (worldview, needs off, one join per character with the script's persona and the world's active model, then the mode) → `advance_prefab_setup` per step → `set_speed 1`. It lists lines from each roster (`member.speech` of the stage conversation), ends when `game_mode.ended` appears, then asks for the conversation's full history and usage and posts the result. 停 sends `game_mode_control` `cut`.
 
-`take.json`: `id`, `scene`, `status`, `started_at`, `finished_at`, `setup.scene` (the `StageScene` that was played), `result` (`ending`, `lines` as `{name, text}`, `seconds`, `usage.calls`, `usage.tokens`).
+`take.json`: `id`, `scene`, `status`, `started_at`, `finished_at`, `setup.scene` (the `StageScene` that was played), `setup.note` (the one-off request for this take), `result` (`ending`, `lines` as `{name, text, exit?}`, `notes` as `{to?, text, at_line}`, `seconds`, `usage.calls`, `usage.tokens`).
+
+**Three ways to play** (`StageScene.play`, chosen in the panel):
+
+| `play` | Who speaks | Ends | Model |
+| --- | --- | --- | --- |
+| `improv` (default) | Ordinary conversation turns | silence, exits, cap, cut | every turn |
+| `rehearse` | The stage hands the floor to whoever owns the next written line (`Interactions::give_floor`); their note carries that line to say in their own voice. If they pass once, the stage says the written line for them (`Interactions::voice`) | `script` when the written lines run out; `exits` if the next speaker has left; cut | one call per line |
+| `read` | The stage holds the conversation (`Interactions::hold`) and voices one written line every half minute | `script`; cut | none — characters join without a model |
+
+`StageScene.script` is the scene's written dialogue in order (`stageScript`: only lines of characters present, a parenthetical is folded into the line). Rehearsal and table read need at least one.
+
+**Direction while it runs** — `GameModeControl` actions on the mode:
+
+| Action | Fields | Effect |
+| --- | --- | --- |
+| `note` | `text`, optional `target` (name or resident id) | Kept in `ScreenplayView.notes` with the line count at that moment; the last three addressed to a character (or to everyone) are in their next notes |
+| `cue` | `target` | Improv only: that character speaks next |
+| `cut` | — | Ends the take |
+
+`Rules::after_chat` is the hook that lets a mode react as soon as someone has spoken, passed or left, rather than at its next tick; the stage uses it to hand over the floor and to end on the cap without a gap.
+
+**Off stage means off the model.** A character who has left the conversation, and everyone once the take has ended, is taken out of agent control (`bench`), so a take costs nothing outside the scene.
+
+**A line that arrives as plain text.** Some models answer a conversation turn with prose and a broken tool call. When a mode supplies a chat note, the agent takes that text (up to the first tag, 300 characters) as the spoken line instead of counting the turn as a pass (`runtime/response.rs`, trace `chat_plain_line`). Conversations outside such a mode are unchanged.
+
+**What a character knows.** `StagePart.knows` is filled from `soFar`: the synopses of earlier scenes the character was present in (latest kept when over 1,500 characters). The scene inspector shows it per character; once the writer edits it (`knows_edited`), the edited text is used until they press 照前面的戏重算.
+
+**How to play.** The paragraph every character sees on every turn is `StageScene.craft`; empty means the kernel's default (`kernel::game_mode::stage_craft()`). The studio keeps one for all screenplays in `prompts.json` as `performance` (`crates/agent/src/tuning.rs`), edited in the panel's 怎么演 box through `/prompts`. Saving the other prompt settings from elsewhere leaves it alone.
+
+**Comparing takes.** `stageDiff(now, before)` names what changed in the setup between a take and the one before it (way of playing, request, synopsis, a character's wants…); the panel prints it at the top of the later take. 照这条再来 loads a take's way of playing, cap and request back into the panel.
 
 ## Fountain
 
@@ -91,5 +121,6 @@ Between those two calls the studio page drives the world itself over the WebSock
 - `frontend/town-shared/tests/fountain.test.mjs` — a script with every element kind, in Chinese and in English, survives export and import unchanged.
 - `crates/manager/tests/http.rs` (`screenplays_…`) — save, read back, list; an invalid save and a stale save are refused and leave the file; the previous version is kept; outline drafting on the mock model; delete.
 - `crates/kernel/tests/game_mode.rs` (`screenplay_…`) — staging, private notes, the cap, silence and cut endings.
+- `crates/kernel/tests/game_mode.rs` (`screenplay_takes_direction_…`) — notes reach the right character, a cue moves the floor, rehearsal follows the written order and fills in a line nobody says, a table read needs no turns.
 - `crates/manager/tests/http.rs` (`a_take_…`) — a take's world is hidden, finishing files the record and removes the town, a late finish touches nothing. Needs the `host` binary built (it is, under `cargo test --workspace`).
-- `frontend/town-shared/tests/stage.test.mjs` — scene → setup plan.
+- `frontend/town-shared/tests/stage.test.mjs` — scene → setup plan: written lines, the one-off request, what a character knows so far, the diff between two takes, a read without models.

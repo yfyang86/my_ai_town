@@ -118,6 +118,52 @@ impl Interactions {
         self.sync_chat_activity(actors, now, id);
     }
 
+    /// 把发言权直接交给这个人（片场排练时下一句归谁、导演点名）：排到队首，立刻轮到他。
+    pub(crate) fn give_floor(&mut self, actors: &mut Actors, now: f64, id: &str, actor: &str) {
+        let c = chat_of_mut(self.get_mut(id));
+        if !c.members.contains(actor) {
+            return;
+        }
+        c.turn_queue.retain(|m| m != actor);
+        c.turn_queue.insert(0, actor.into());
+        c.resume_at = now;
+        c.passes = 0;
+        self.sync_chat_activity(actors, now, id);
+    }
+
+    /// 这场交谈先不轮谁说话（片场围读：台词由片场念，不问模型）。
+    pub(crate) fn hold(&mut self, actors: &mut Actors, now: f64, id: &str) {
+        chat_of_mut(self.get_mut(id)).resume_at = now + 1e9;
+        self.sync_chat_activity(actors, now, id);
+    }
+
+    /// 替这个人说一句（片场围读、排练时模型一直不开口的那句）：记进交谈，不动轮次。
+    pub(crate) fn voice(
+        &mut self,
+        actors: &mut Actors,
+        now: f64,
+        id: &str,
+        actor: &str,
+        text: &str,
+    ) {
+        let audience = self.chat_members(id);
+        if !audience.contains(actor) {
+            return;
+        }
+        self.chat_event(
+            actors,
+            now,
+            id,
+            ChatLine {
+                speaker: actor,
+                kind: ChatEntryKind::Speech,
+                text,
+                audience,
+            },
+        );
+        self.sync_chat_activity(actors, now, id);
+    }
+
     /// 成员的活动与聊天状态对齐：无期占位、同一参与者集合、同一开始时刻。
     /// 同行里只有跟随的村民占着活动（见 walk.rs），他们只更新参与者集合，旧观察作废。
     pub(super) fn sync_chat_activity(&mut self, actors: &mut Actors, now: f64, id: &str) {
