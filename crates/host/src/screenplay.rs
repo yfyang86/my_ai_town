@@ -122,3 +122,24 @@ pub fn pages(app: &Application, take: &Value, mock: bool) -> Result<Value, HostE
     let elements = screenplay::parse_pages(&reply, &names)?;
     Ok(json!({ "elements": elements, "model": target.model }))
 }
+
+/// 从分场大纲里找关键的事（提议，不动剧本）。调一次模型。
+pub fn events(
+    app: &Application,
+    play: &protocol::Screenplay,
+    mock: bool,
+) -> Result<Value, HostError> {
+    if play.scenes.iter().all(|s| s.synopsis.trim().is_empty()) {
+        return Err(HostError::Runtime(
+            "先给场次写上梗概，才找得出关键的事".into(),
+        ));
+    }
+    if mock {
+        let events = screenplay::parse_events(&screenplay::mock_events(play), play)?;
+        return Ok(json!({ "events": events, "model": "mock" }));
+    }
+    let (target, _) = active(app)?;
+    let reply = crate::llm::chat_completion(&target, &screenplay::events_prompt(play))?;
+    let events = screenplay::parse_events(&reply, play)?;
+    Ok(json!({ "events": events, "model": target.model }))
+}

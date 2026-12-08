@@ -293,6 +293,17 @@ fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Respons
             let _serial = app.town_lock(id);
             ok(app.screenplays.remove(id)?)
         }
+        // 从大纲里找关键的事：调一次模型，只是提议
+        (false, "events") => {
+            body(req)?;
+            let play = app.screenplays.load(id)?;
+            let config = crate::creation::load_app(&app.config)?;
+            ok(host::screenplay::events(
+                &config,
+                &play,
+                app.hosts.mock_llm,
+            )?)
+        }
         (true, "takes") => ok(app.screenplays.takes(id)?),
         (false, "takes") => start_take(app, id, &body(req)?),
         _ => match action.strip_prefix("takes/") {

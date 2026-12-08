@@ -14,6 +14,7 @@ import {
   cueName,
   headingText,
   type ScreenCharacter,
+  type ScreenEvent,
   type ScreenScene,
   type Screenplay,
 } from './types.ts'
@@ -113,7 +114,17 @@ export function soFar(play: Screenplay, scene: ScreenScene, character: string): 
     lines.shift()
     text = lines.join('\n')
   }
-  return text.slice(-SO_FAR_CHARS)
+  // 脉络里记着他在前面哪一场知道了哪些关键的事：单列出来，比梗概靠得住
+  const facts = knownEvents(play, at, character).map((e) => e.text.trim())
+  return joined(text.slice(-SO_FAR_CHARS), facts.length ? `已经知道的事：${facts.join('；')}` : '')
+}
+
+/** 进第 at 场（从 0 数）之前，这个人已经知道的关键的事：在更早的场次里知道的 */
+export function knownEvents(play: Screenplay, at: number, character: string): ScreenEvent[] {
+  const order = new Map(play.scenes.map((s, i) => [s.id, i]))
+  return (play.events ?? []).filter((e) =>
+    e.learns?.some((l) => l.character === character && (order.get(l.scene) ?? Infinity) < at)
+  )
 }
 
 /** 这个人进这场戏时知道的：写作者自己写了就用他写的，否则照前面的戏算 */

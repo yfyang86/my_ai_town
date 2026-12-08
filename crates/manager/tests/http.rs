@@ -613,6 +613,8 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
             "given": [{ "character": "c1", "wants": "不签字" }],
             "elements": [{ "kind": "character", "text": "沈青" }, { "kind": "dialogue", "text": "我不签。" }],
         }],
+        "events": [{ "id": "e1", "text": "沈岩把茶馆抵了出去", "scene": "s1",
+            "learns": [{ "character": "c2", "scene": "s1" }] }],
     });
     let (status, saved) = post(
         &manager,
@@ -630,6 +632,22 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
     let (_, list) = get_json(&manager, "/screenplays");
     assert_eq!(list["screenplays"][0]["title"], "茶馆今晚");
     assert_eq!(list["screenplays"][0]["scenes"], 1);
+
+    // 从大纲里找关键的事只是提议：场次没有梗概时说明原因；知道的人指不到就拒收
+    let (status, none) = post(
+        &manager,
+        "/screenplays/sp-one/events",
+        &serde_json::json!({}),
+    );
+    assert_eq!(status, 400, "{none}");
+    let mut dangling = play.clone();
+    dangling["events"][0]["learns"][0]["character"] = "c9".into();
+    let refused = post(
+        &manager,
+        "/screenplays/sp-one",
+        &serde_json::json!({ "screenplay": dangling, "expected": stamp }),
+    );
+    assert_eq!(refused.0, 400);
 
     // 不合规矩的（在场的人不在人物表上）拒收并说明原因，盘上还是上一份
     let mut broken = play.clone();

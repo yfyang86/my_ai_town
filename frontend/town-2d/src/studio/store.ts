@@ -1,6 +1,7 @@
 // 编剧室手上的这一份剧本：改了就记一笔，停手一会儿自动存（管理服务的 /screenplays/<编号>）。
 // 存的时候带上手上这份的改动时刻，别处改过就不覆盖，提示刷新。
 import { errorText } from 'town-shared/format'
+import { pruneEvents } from 'town-shared/screenplay/threads'
 import type { ScreenScene, Screenplay } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 
@@ -56,6 +57,8 @@ export function createStore(play: Screenplay): Store {
       emit(false)
       running = (async () => {
         try {
+          // 删过人物或场次：关键的事里指着它们的地方先清掉，不然管理服务不收
+          pruneEvents(store.play)
           const sent = JSON.stringify(store.play)
           const reply = await api<{ updated_at: number }>(`/screenplays/${store.play.id}`, {
             screenplay: JSON.parse(sent),

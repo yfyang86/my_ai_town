@@ -206,6 +206,7 @@ pub fn tidy(raw: &Value, id: &str) -> Result<Screenplay, String> {
         characters,
         locations,
         scenes,
+        events: Vec::new(),
         updated_at: 0,
     };
     play.validate()?;
@@ -417,4 +418,129 @@ pub fn mock_pages(lines: &[TakeLine<'_>]) -> String {
         elements.push(json!({"kind":"dialogue","text":l.text}));
     }
     json!({ "elements": elements }).to_string()
+}
+
+/// 请模型从分场大纲里找关键的事：每件事一句话、发生在第几场、谁在第几场知道的。
+/// 只是提议：页面一件一件给写作者看，点了才进剧本。
+pub fn events_prompt(play: &Screenplay) -> String {
+    let name = |id: &String| {
+        play.characters
+            .iter()
+            .find(|c| &c.id == id)
+            .map(|c| c.name.trim())
+            .unwrap_or_default()
+    };
+    let scenes: Vec<String> = play
+        .scenes
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let present: Vec<&str> = s.present.iter().map(name).collect();
+            let hides: Vec<String> = s
+                .given
+                .iter()
+                .filter(|g| !g.hides.trim().is_empty())
+                .map(|g| format!("{}瞒着：{}", name(&g.character), g.hides.trim()))
+                .collect();
+            format!(
+                "第 {} 场｜在场：{}｜{}{}",
+                i + 1,
+                present.join("、"),
+                s.synopsis.trim(),
+                if hides.is_empty() {
+                    String::new()
+                } else {
+                    format!("｜{}", hides.join("；"))
+                }
+            )
+        })
+        .collect();
+    format!(
+        r#"下面是剧本《{}》的分场大纲。找出推动故事的关键的事（发生了什么、谁做了什么、哪个秘密），只输出一个 JSON 对象：
+{{"events":[{{"text":"一句话说清这件事（二十字左右）","scene":这件事发生在第几场,"learns":[{{"character":"人物名","scene":他在第几场知道的}}]}}]}}
+规则：
+- 最多 12 件，只挑后面的戏会用到的；不要把每场的梗概重抄一遍。
+- learns 只写一眼看得出的：做这件事的人和当场看见的人写发生的那一场，大纲明说后来才知道的写后来那一场。拿不准的不写，写作者自己会补；不用反复推敲。
+- 人物名只能用在场名单里出现过的名字，场次用数字。
+- 用大纲的语言写。
+前情：{}
+{}"#,
+        play.title.trim(),
+        play.premise.trim(),
+        scenes.join("\n"),
+    )
+}
+
+/// 模型提的事理成合规的：场次和人对得上的留下，其余丢掉；编号从 taken 之后接着给
+pub fn parse_events(
+    reply: &str,
+    play: &Screenplay,
+) -> Result<Vec<protocol::ScreenEvent>, ModelError> {
+    let invalid = || ModelError::Reply("模型未返回有效 JSON，请再试一次".into());
+    let object = first_object(reply).ok_or_else(invalid)?;
+    let raw = parse_unclosed(object.trim_end()).map_err(|_| invalid())?;
+    let scene = |v: &Value| {
+        v.as_u64()
+            .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
+            .and_then(|n| play.scenes.get((n as usize).checked_sub(1)?))
+            .map(|s| s.id.clone())
+    };
+    let mut out: Vec<protocol::ScreenEvent> = Vec::new();
+    let mut n = 0;
+    for item in items(&raw["events"]).take(24) {
+        let body = text(&item["text"], 120);
+        if body.is_empty() {
+            continue;
+        }
+        let mut learns: Vec<protocol::ScreenLearn> = Vec::new();
+        for l in items(&item["learns"]) {
+            let who = text(&l["character"], 24);
+            let Some(c) = play.characters.iter().find(|c| c.name.trim() == who) else {
+                continue;
+            };
+            let Some(at) = scene(&l["scene"]) else {
+                continue;
+            };
+            if !learns.iter().any(|x| x.character == c.id) {
+                learns.push(protocol::ScreenLearn {
+                    character: c.id.clone(),
+                    scene: at,
+                });
+            }
+        }
+        // 编号不和剧本里已有的撞
+        let id = loop {
+            n += 1;
+            let id = format!("e{n}");
+            if !play.events.iter().any(|e| e.id == id) {
+                break id;
+            }
+        };
+        out.push(protocol::ScreenEvent {
+            id,
+            text: body,
+            scene: scene(&item["scene"]).unwrap_or_default(),
+            learns,
+        });
+    }
+    if out.is_empty() {
+        return Err(ModelError::Reply("模型没找出关键的事，请再试一次".into()));
+    }
+    Ok(out)
+}
+
+/// 假模型提的事（测试用）：第一场的梗概当一件事，在场的第一个人当场知道；外加一个不存在的人，parse_events 要去掉
+pub fn mock_events(play: &Screenplay) -> String {
+    let first = play.scenes.first();
+    let who = first
+        .and_then(|s| s.present.first())
+        .and_then(|id| play.characters.iter().find(|c| &c.id == id))
+        .map(|c| c.name.clone())
+        .unwrap_or_default();
+    json!({ "events": [{
+        "text": first.map(|s| s.synopsis.trim()).filter(|t| !t.is_empty()).unwrap_or("出了一件事"),
+        "scene": 1,
+        "learns": [{ "character": who, "scene": 1 }, { "character": "不存在的人", "scene": 1 }],
+    }] })
+    .to_string()
 }

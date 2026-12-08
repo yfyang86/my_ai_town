@@ -19,6 +19,7 @@ import { createNavigator } from './navigator'
 import { createReport } from './report'
 import { createStage } from './stage'
 import { createStore, type Store } from './store'
+import { createThreads } from './threads'
 
 installPlatform()
 installFavicon()
@@ -111,8 +112,13 @@ function desk(store: Store) {
     exports[exportAs.value]?.()
     exportAs.selectedIndex = 0
   }
-  const report = createReport(store, () => showReport(false))
-  const reportButton = button('报表', () => showReport(middle.firstChild !== report.el))
+  const report = createReport(store, () => showView('script'))
+  const threads = createThreads(store, () => showView('script'))
+  const toggle = (view: 'report' | 'threads') => () =>
+    showView(middle.firstChild === { report, threads }[view].el ? 'script' : view)
+  const reportButton = button('报表', toggle('report'))
+  const threadsButton = button('脉络', toggle('threads'))
+  threadsButton.title = '时间线和关系图：谁在哪场戏、谁在哪一场知道了什么'
   // 手机上三栏一次只看一栏
   const panes = el('div', '', 'sp-panes')
   const PANES = { nav: '场次', script: '正文', side: '细目 · 排演' }
@@ -122,20 +128,22 @@ function desk(store: Store) {
   }
   for (const [pane, label] of Object.entries(PANES))
     panes.append(button(label, () => showPane(pane as keyof typeof PANES)))
-  bar.append(back, title, save, reportButton, exportAs)
+  bar.append(back, title, save, threadsButton, reportButton, exportAs)
   const main = el('div', '', 'sp-desk')
   const middle = el('div', '', 'sp-middle')
   middle.append(editor.el)
   main.append(navigator.el, middle, inspector.el)
   root.replaceChildren(bar, panes, main)
   showPane('script')
-  function showReport(on: boolean) {
-    middle.replaceChildren(on ? report.el : editor.el)
-    reportButton.classList.toggle('on', on)
-    if (on) {
-      showPane('script')
-      void report.show()
-    }
+  /** 中间那一栏看什么：正文、报表还是脉络 */
+  function showView(view: 'script' | 'report' | 'threads') {
+    middle.replaceChildren({ script: editor.el, report: report.el, threads: threads.el }[view])
+    reportButton.classList.toggle('on', view === 'report')
+    threadsButton.classList.toggle('on', view === 'threads')
+    if (view === 'script') return
+    showPane('script')
+    if (view === 'report') void report.show()
+    else threads.render()
   }
 
   function status() {
@@ -152,6 +160,7 @@ function desk(store: Store) {
     editor.render()
     inspector.render()
     if (middle.firstChild === report.el) report.render()
+    if (middle.firstChild === threads.el) threads.render()
   })
   editor.onSelection(() => {
     navigator.render()
