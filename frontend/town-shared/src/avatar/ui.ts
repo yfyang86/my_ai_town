@@ -7,6 +7,7 @@ import { actionButton, field, keycap } from './view'
 import { button, el } from '../dom'
 import { isTouch } from '../platform'
 import type { AvatarActions } from './ui-types'
+import { $t } from '../i18n.ts'
 
 /** 状态面板里常驻的形象表单：不随重绘重建，避免丢焦点 */
 function profileForm(choice: LookChoice, initial: string, execute: AvatarActions['execute']) {
@@ -15,13 +16,13 @@ function profileForm(choice: LookChoice, initial: string, execute: AvatarActions
   const profileName = el('input')
   profileName.maxLength = 24
   profileName.required = true
-  profileName.setAttribute('aria-label', '化身名字')
+  profileName.setAttribute('aria-label', $t('化身名字'))
   const profilePicker = choice.picker(initial, () => {})
-  const save = el('button', '保存形象')
+  const save = el('button', $t('保存形象'))
   save.type = 'submit'
   profile.append(
-    el('h4', '形象与名字'),
-    field('名字', profileName),
+    el('h4', $t('形象与名字')),
+    field($t('名字'), profileName),
     field(choice.caption, profilePicker.root),
     save
   )
@@ -42,7 +43,7 @@ function moreMenu(h: AvatarActions, profile: HTMLElement) {
     menu.hidden = !menu.hidden
   })
   moreBtn.classList.add('avatar-more')
-  moreBtn.setAttribute('aria-label', '更多')
+  moreBtn.setAttribute('aria-label', $t('更多'))
   moreBtn.setAttribute('aria-haspopup', 'menu')
   const menuItem = (text: string, action: () => void, className = '') => {
     const b = button(text, () => {
@@ -54,16 +55,16 @@ function moreMenu(h: AvatarActions, profile: HTMLElement) {
     menu.append(b)
     return b
   }
-  menuItem('交谈与邀请', () => h.openTab('chat'))
-  menuItem('完整交谈记录', () => {
+  menuItem($t('交谈与邀请'), () => h.openTab('chat'))
+  menuItem($t('完整交谈记录'), () => {
     h.stopMoving()
     h.showHistory()
   })
-  const profileMenu = menuItem('形象与名字', () => {
+  const profileMenu = menuItem($t('形象与名字'), () => {
     h.openTab('status')
     profile.scrollIntoView({ block: 'nearest' })
   })
-  const leaveMenu = menuItem('退出化身', () => void h.leave(), 'avatar-danger')
+  const leaveMenu = menuItem($t('退出化身'), () => void h.leave(), 'avatar-danger')
   return { menu, moreBtn, profileMenu, leaveMenu }
 }
 
@@ -84,27 +85,27 @@ function hudBar(h: AvatarActions, profile: HTMLElement, game: boolean) {
   const mid = el('div')
   mid.className = 'avatar-mid'
   const icon = (name: string) => (game ? gameIcon(name) : null)
-  const bagBtn = actionButton('背包', 'B', () => h.toggleTab('bag'), icon('bag'))
+  const bagBtn = actionButton($t('背包'), 'B', () => h.toggleTab('bag'), icon('bag'))
   // 触屏时背包钮在右下的动作区，操作条上不再放
   bagBtn.classList.add('avatar-bag-btn')
   const bagCount = el('small')
   bagBtn.append(bagCount)
-  const statusBtn = actionButton('状态', undefined, () => h.toggleTab('status'), icon('status'))
-  const releaseBtn = actionButton('交还 AI', undefined, () => void h.leave(), icon('eye'))
+  const statusBtn = actionButton($t('状态'), undefined, () => h.toggleTab('status'), icon('status'))
+  const releaseBtn = actionButton($t('交还 AI'), undefined, () => void h.leave(), icon('eye'))
   releaseBtn.hidden = true
   const { menu, moreBtn, profileMenu, leaveMenu } = moreMenu(h, profile)
-  const chatBtn = actionButton('交谈', 'E', () => h.toggleTab('chat'))
-  const cameraBtn = actionButton('镜头回正', 'V', h.resetCamera)
+  const chatBtn = actionButton($t('交谈'), 'E', () => h.toggleTab('chat'))
+  const cameraBtn = actionButton($t('镜头回正'), 'V', h.resetCamera)
   // 化身神力开着时才出现：点它（或按 F）对当前对象施展；触屏没有键盘，不画 F
   const miracleBtn = actionButton(
-    '神力',
+    $t('神力'),
     isTouch() ? undefined : 'F',
     () => h.miracleMenu(),
     gameIcon('spark', true)
   )
   miracleBtn.classList.add('avatar-miracle')
   miracleBtn.hidden = true
-  miracleBtn.title = '对身边的人复活、治愈、补满'
+  miracleBtn.title = $t('对身边的人复活、治愈、补满')
   // 神力的选项单：浮在操作条上方，选了就走过去施展
   const miracles = el('div')
   miracles.className = 'avatar-miracles'
@@ -118,9 +119,9 @@ function hudBar(h: AvatarActions, profile: HTMLElement, game: boolean) {
   if (game) {
     // 徽章挂到 root：hotbar 的 backdrop-filter 会把 fixed 定位拉进热栏里。
     // 徽章下方是「离开小镇」槽钮（与 Esc 同等）
-    const leaveSlot = actionButton('离开小镇', 'Esc', () => void h.leave())
+    const leaveSlot = actionButton($t('离开小镇'), 'Esc', () => void h.leave())
     leaveSlot.classList.add('avatar-leave')
-    leaveSlot.title = '离开小镇（Esc）'
+    leaveSlot.title = $t('离开小镇（Esc）')
     badge.push(me, leaveSlot)
     hud.append(mid, miracleBtn, chatBtn, bagBtn, statusBtn, cameraBtn, releaseBtn, moreBtn)
   } else {
@@ -159,9 +160,9 @@ function sidePanel(signal: AbortSignal, { closeTab, speak }: AvatarActions, game
   head.className = 'avatar-panel-head'
   const title = el('b'),
     meta = el('small')
-  const close = button('收起', () => closeTab())
+  const close = button($t('收起'), () => closeTab())
   close.className = 'avatar-panel-close'
-  if (game) iconLabel(close, 'back', '返回游戏 · Esc', true)
+  if (game) iconLabel(close, 'back', $t('返回游戏 · Esc'), true)
   else close.append(keycap('Esc'))
   head.append(title, meta, close)
   const body = el('div')
@@ -170,11 +171,11 @@ function sidePanel(signal: AbortSignal, { closeTab, speak }: AvatarActions, game
     draft = el('textarea')
   composer.className = 'avatar-composer'
   composer.hidden = true
-  draft.placeholder = '输入想说的话，打字时不会移动'
+  draft.placeholder = $t('输入想说的话，打字时不会移动')
   draft.maxLength = 600
   draft.rows = 2
-  draft.setAttribute('aria-label', '交谈内容')
-  const say = el('button', '发送')
+  draft.setAttribute('aria-label', $t('交谈内容'))
+  const say = el('button', $t('发送'))
   say.type = 'submit'
   say.className = 'avatar-send'
   say.append(keycap('⏎'))
@@ -239,7 +240,7 @@ export function createAvatarUI(
   const { toast, showToast, hideToast } = toastBar()
   // 拖动地图脱离跟随后，用它（或按 C）重新跟上化身；一开始走也会自动跟上
   const back = button('', () => actions.follow())
-  back.append(...(isTouch() ? [] : [keycap('C')]), el('span', '回到化身'))
+  back.append(...(isTouch() ? [] : [keycap('C')]), el('span', $t('回到化身')))
   back.className = 'avatar-return'
   root.append(...badge, hud.needsStrip, hud.hud, side.panel, toast, back, entry.backdrop)
   mapEl.append(root)

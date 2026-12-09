@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
+import * as i18n from '../../frontend/town-shared/src/i18n.ts'
 
 const require = createRequire(new URL('../../frontend/town-2d/package.json', import.meta.url))
 const ts = require('typescript')
@@ -30,7 +31,8 @@ export function walkingHarness(emit, enabled = () => true, navigationDeps) {
       HTMLElement: Element,
       performance,
       clearInterval() {},
-      require: (name) => load(name.replace('./', '')),
+      // 界面语言在测试里是中文，直接用真的那一份
+      require: (name) => (/\/i18n(\.ts)?$/.test(name) ? i18n : load(name.replace('./', ''))),
     }
     const source = fs.readFileSync(
       new URL(`../../frontend/town-shared/src/avatar/${name}.ts`, import.meta.url),

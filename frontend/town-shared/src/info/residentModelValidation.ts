@@ -1,3 +1,4 @@
+import { $t } from '../i18n.ts'
 interface ModelChoiceLike {
   provider: string
   model: string
@@ -13,9 +14,9 @@ export function residentModelProblem(
   configured: ProviderLike[],
   needsKey: boolean
 ) {
-  if (!choice.provider) return '尚未配置任何模型服务，请先到「模型服务」页配置'
-  if (!choice.model.trim()) return '模型名不能为空'
+  if (!choice.provider) return $t('尚未配置任何模型服务，请先到「模型服务」页配置')
+  if (!choice.model.trim()) return $t('模型名不能为空')
   const conf = configured.find((item) => item.id === choice.provider)
-  if (needsKey && !conf?.key_mask) return '这个模型服务还没有密钥，请先完成服务配置'
+  if (needsKey && !conf?.key_mask) return $t('这个模型服务还没有密钥，请先完成服务配置')
   return null
 }

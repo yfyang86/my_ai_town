@@ -4,6 +4,7 @@
 import type { ServerMsg } from 'town-shared/protocol'
 import type { Receipt } from 'town-shared/connection'
 import { createRosterState, parseSegment } from '../../../../scripts/replay/reel.mjs'
+import { $t } from 'town-shared/i18n'
 
 /** 连着世界时名册每 0.1 秒一份；录像里跟上一份一样的名册不写，重演时照这个节奏重发上一份 */
 const TICK_MS = 100
@@ -28,7 +29,7 @@ export type ReplaySource = ReturnType<typeof createReplaySource>
 /** segments：一卷里要重演的那几段原文（已解压），按先后排；每段开头都有完整名册 */
 export function createReplaySource(segments: string[], events: Events) {
   const lines: Line[] = segments.flatMap((text) => parseSegment(text) as Line[])
-  if (!lines.some((l) => l.k)) throw Error('录像里没有完整的名册，放不了')
+  if (!lines.some((l) => l.k)) throw Error($t('录像里没有完整的名册，放不了'))
   let rosters = createRosterState()
   let roster: ServerMsg | null = null
   let next = 0
@@ -89,7 +90,7 @@ export function createReplaySource(segments: string[], events: Events) {
         },
         send() {},
         save(_: unknown, receipt: Receipt) {
-          receipt(false, '这是录像，改不了世界')
+          receipt(false, $t('这是录像，改不了世界'))
         },
         resume() {},
         disconnect() {},

@@ -4,6 +4,7 @@ import type { ClientMsg, WorldHold } from '../protocol'
 import type { AvatarTarget } from './ui-types'
 import { createWalkingInput } from './input'
 import { createWalkTo } from './walkTo'
+import { $t } from '../i18n.ts'
 interface AvatarNavigationDeps {
   map: GameMap
   signal: AbortSignal
@@ -165,7 +166,7 @@ export function createAvatarNavigation(deps: AvatarNavigationDeps) {
       chasing = null
       if (reason === 'arrived' && object) runOnArrival(object, act)
       else if (reason === 'blocked')
-        showToast(object ? '走不过去，先靠近一点再点' : '走不过去，换个位置试试')
+        showToast(object ? $t('走不过去，先靠近一点再点') : $t('走不过去，换个位置试试'))
     },
   })
   /** 够得着、可以做了：要做的是主动作时对方还得有空，另有要做的事（施展神力）时够得着就行 */
@@ -178,10 +179,10 @@ export function createAvatarNavigation(deps: AvatarNavigationDeps) {
     else
       showToast(
         target?.approach
-          ? '还说不上话，换个不隔着东西的位置再试'
+          ? $t('还说不上话，换个不隔着东西的位置再试')
           : target
             ? target.prompt.label
-            : '走到了，但现在够不着'
+            : $t('走到了，但现在够不着')
       )
   }
   /** 要找的人或东西已经够得着：不必走到终点，停下就做 */
@@ -245,24 +246,26 @@ export function createAvatarNavigation(deps: AvatarNavigationDeps) {
       holds = getHolds()
     if (!owned()) return false
     if (!state?.speed) {
-      showToast(holds.length ? '世界因故暂停，请查看交谈面板中的原因' : '世界已暂停，请先继续运行')
+      showToast(
+        holds.length ? $t('世界因故暂停，请查看交谈面板中的原因') : $t('世界已暂停，请先继续运行')
+      )
       return false
     }
     if (state.actor?.busy) {
-      showToast(`正在${state.actor.activity}，停下来才能走动`, true)
+      showToast($t`正在${state.actor.activity}，停下来才能走动`, true)
       return false
     }
     if (!canWalk()) {
-      showToast('现在的身体状况走不动', true)
+      showToast($t('现在的身体状况走不动'), true)
       return false
     }
     if (!herePoint()) {
-      showToast('位置还没同步，请稍候再点', true)
+      showToast($t('位置还没同步，请稍候再点'), true)
       return false
     }
     const route = planRoute(target)
     if (!route?.length) {
-      showToast('找不到能走过去的路')
+      showToast($t('找不到能走过去的路'))
       return false
     }
     arriveAction = object

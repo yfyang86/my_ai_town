@@ -17,6 +17,7 @@ import { VILLAGER_SCALE } from '../villagerSprite'
 import type { GameModeLook } from '.'
 import { FLARE_BADGE, tideIcon } from './tideIcons'
 import './tide.css'
+import { $t } from 'town-shared/i18n'
 
 // 潮水圈：圈外的岛沉到水下。
 // 地面：圈外的像素不画，露出底下的海。海面按「离新水边多远」重新算水深：圈外原来的地离水边越远越深，
@@ -44,13 +45,13 @@ const NEWS_SHOWN = 5
 function flareWhere(flare: TideFlare, players: TidePlayer[]) {
   switch (flare.at) {
     case 'held':
-      return players.find((p) => p.id === flare.id)?.name ?? '谁身上'
+      return players.find((p) => p.id === flare.id)?.name ?? $t('谁身上')
     case 'case':
-      return '铁皮匣里'
+      return $t('铁皮匣里')
     case 'left':
       return flare.place
     case 'gone':
-      return '船边'
+      return $t('船边')
   }
 }
 
@@ -59,7 +60,7 @@ function clock(at: number) {
   const day = Math.floor(at / 1440) + 1
   const m = Math.floor(at % 1440)
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `第 ${day} 天 ${pad(Math.floor(m / 60))}:${pad(m % 60)}`
+  return $t`第 ${day} 天 ${pad(Math.floor(m / 60))}:${pad(m % 60)}`
 }
 
 const P = PIXEL.toFixed(1)
@@ -143,7 +144,7 @@ function shadeSurface(
       if (fragment.includes(SEA_DEPTH_HOOK)) fragment = fragment.replace(SEA_DEPTH_HOOK, SEA_DEPTH)
       else
         console.error(
-          '海面着色器里找不到留给玩法的位置（sea.ts 的 SEA_DEPTH_HOOK），潮水圈外不会画成海'
+          $t('海面着色器里找不到留给玩法的位置（sea.ts 的 SEA_DEPTH_HOOK），潮水圈外不会画成海')
         )
     }
     shader.fragmentShader =
@@ -275,7 +276,7 @@ export class TideLook implements GameModeLook {
   private lineup(v: TideView, players: TidePlayer[]) {
     const box = el('div', '', 'tide-lineup')
     const left = players.filter((p) => !p.fell && p.id !== v.winner).length
-    box.append(el('b', v.phase === 'over' ? '结束' : `剩 ${left} 人`))
+    box.append(el('b', v.phase === 'over' ? $t('结束') : $t`剩 ${left} 人`))
     const faces = el('div', '', 'tide-faces')
     const flare = v.phase === 'over' ? undefined : v.flare
     for (const p of players) {
@@ -284,14 +285,14 @@ export class TideLook implements GameModeLook {
       if (p.fell) face.classList.add('out')
       if (p.id === v.winner) face.classList.add('won')
       if (flare?.at === 'held' && flare.id === p.id) face.classList.add('flare')
-      face.title = p.fell ? `${p.name}：${p.fell}` : p.name
+      face.title = p.fell ? $t`${p.name}：${p.fell}` : p.name
       faces.append(face)
     }
     box.append(faces)
     if (flare && flare.at !== 'gone') {
       const where = flareWhere(flare, players)
       const chip = el('span', '', 'tide-flare')
-      chip.title = `信号弹在${where}`
+      chip.title = $t`信号弹在${where}`
       chip.append(tideIcon('flare', 1), el('span', where))
       box.append(chip)
     }
@@ -326,7 +327,7 @@ export class TideLook implements GameModeLook {
     const last = [...(v.news ?? [])].reverse().find((n) => n.kind === (winner ? 'boat' : 'fell'))
     box.append(
       tideIcon(winner ? 'boat' : 'fell', 4),
-      el('b', winner ? `${winner.name} 活着离开了荒岛` : '没有人等到船')
+      el('b', winner ? $t`${winner.name} 活着离开了荒岛` : $t('没有人等到船'))
     )
     if (last) box.append(el('small', last.text))
     return box

@@ -1,13 +1,14 @@
 import type { BodyView, FactKind, PlanView, ResidentAgentView } from '../protocol'
 import { clockNear, playerText } from '../format'
+import { $t } from '../i18n.ts'
 
 /** 等的那类事件来了会提前醒。动作和阅读结果等待时等不到（旧存档里可能还挂着），不写 */
 const wakeOn: Partial<Record<FactKind, string>> = {
-  presence: '有人来去就醒',
-  speech: '有人说话就醒',
-  interaction: '有邀约或回应就醒',
-  observation: '有新动静就醒',
-  notice: '有要紧事就醒',
+  presence: $t('有人来去就醒'),
+  speech: $t('有人说话就醒'),
+  interaction: $t('有邀约或回应就醒'),
+  observation: $t('有新动静就醒'),
+  notice: $t('有要紧事就醒'),
 }
 
 /** 身体闲着时世界层只会说「等待新计划」；Agent 在等、在想或在整理记忆时，改说他实际在做什么 */
@@ -19,11 +20,11 @@ function mind(plan: PlanView, agent: ResidentAgentView | undefined, now: number)
     const on = wait.event && wakeOn[wait.event]
     return {
       text: playerText(wait.reason),
-      wake: on ? `${on} · 最迟 ${at} 再想` : `到 ${at} 再想`,
+      wake: on ? $t`${on} · 最迟 ${at} 再想` : $t`到 ${at} 再想`,
     }
   }
-  if (state === 'thinking') return { text: '在想下一步' }
-  if (state === 'reflecting') return { text: '在整理记忆' }
+  if (state === 'thinking') return { text: $t('在想下一步') }
+  if (state === 'reflecting') return { text: $t('在整理记忆') }
   return null
 }
 
@@ -47,7 +48,7 @@ export function createPlanView(box: HTMLElement) {
 
     if (!plan) {
       box.className = 'dim'
-      box.textContent = '计划数据暂不可用'
+      box.textContent = $t('计划数据暂不可用')
       return
     }
 
@@ -56,7 +57,9 @@ export function createPlanView(box: HTMLElement) {
       if (minded.wake) box.appendChild(line('plan-wake', minded.wake))
     } else {
       box.appendChild(line('plan-current', playerText(plan.current)))
-      box.appendChild(line('plan-next-head', plan.upcoming.length ? '接下来' : '接下来 · 还没想好'))
+      box.appendChild(
+        line('plan-next-head', plan.upcoming.length ? $t('接下来') : $t('接下来 · 还没想好'))
+      )
       if (plan.upcoming.length) {
         const list = document.createElement('ol')
         list.className = 'plan-list'
@@ -70,7 +73,7 @@ export function createPlanView(box: HTMLElement) {
     }
 
     if (body && !body.can_decide)
-      box.appendChild(line('plan-note', '重新获得自主能力后，才会重新观察并安排活动。'))
+      box.appendChild(line('plan-note', $t('重新获得自主能力后，才会重新观察并安排活动。')))
   }
 
   return {
@@ -81,7 +84,7 @@ export function createPlanView(box: HTMLElement) {
     clear() {
       lastPlanKey = ''
       box.className = 'dim'
-      box.textContent = '计划数据暂不可用'
+      box.textContent = $t('计划数据暂不可用')
     },
   }
 }

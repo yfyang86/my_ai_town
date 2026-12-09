@@ -1,15 +1,16 @@
 import type { RosterMember, TriggerInfo } from './protocol'
+import { $t } from './i18n.ts'
 
 /** 标签只依赖明确的原因类型；纯文字来源直接显示原文。 */
 export function triggerLabel(info: TriggerInfo): string {
   switch (info.kind) {
     case 'queue_low':
-      return '接着安排'
+      return $t('接着安排')
     case 'activity_failed':
-      return `${info.action}失败`
+      return $t`${info.action}失败`
     default:
       // 旧存档里的想法来源写的是「Agent 决策」，玩家看不懂
-      return info.text === 'Agent 决策' ? '想法' : info.text
+      return info.text === 'Agent 决策' ? $t('想法') : info.text
   }
 }
 

@@ -12,93 +12,94 @@ import type {
   RequestStatus,
   TemplateStatus,
 } from './protocol'
+import { $t } from './i18n.ts'
 
 export const agentStateLabels: Record<AgentState, string> = {
-  dead: '已死亡',
-  fault: '故障暂停',
-  budget: '额度用尽',
-  stale: '回复过时',
-  rescue: '需要救助',
-  chatting: '交谈中',
-  interacting: '互动中',
-  reflecting: '整理记忆',
-  thinking: '思考中',
-  acting: '行动中',
-  waiting: '等待中',
-  undecided: '待决定',
-  manual: '附身中',
-  unconfigured: '待设置',
-  no_model: '等模型',
+  dead: $t('已死亡'),
+  fault: $t('故障暂停'),
+  budget: $t('额度用尽'),
+  stale: $t('回复过时'),
+  rescue: $t('需要救助'),
+  chatting: $t('交谈中'),
+  interacting: $t('互动中'),
+  reflecting: $t('整理记忆'),
+  thinking: $t('思考中'),
+  acting: $t('行动中'),
+  waiting: $t('等待中'),
+  undecided: $t('待决定'),
+  manual: $t('附身中'),
+  unconfigured: $t('待设置'),
+  no_model: $t('等模型'),
 }
 
 export const pauseKindLabels: Record<PauseKind, string> = {
-  fault: '故障暂停',
-  budget: '额度用尽',
-  stale: '回复过时',
-  no_model: '等模型',
+  fault: $t('故障暂停'),
+  budget: $t('额度用尽'),
+  stale: $t('回复过时'),
+  no_model: $t('等模型'),
 }
 
 export const requestKindLabels: Record<RequestKind, string> = {
-  life: '生活决策',
-  reflection: '记忆整理',
-  chat: '交谈发言',
+  life: $t('生活决策'),
+  reflection: $t('记忆整理'),
+  chat: $t('交谈发言'),
 }
 
 export const requestStatusLabels: Record<RequestStatus, string> = {
-  in_flight: '进行中',
-  adopted: '采纳',
-  format_retry: '格式重发',
-  outdated: '过时退回',
-  failed: '失败',
-  dropped: '重启丢弃',
-  controlled: '受控操作取消',
+  in_flight: $t('进行中'),
+  adopted: $t('采纳'),
+  format_retry: $t('格式重发'),
+  outdated: $t('过时退回'),
+  failed: $t('失败'),
+  dropped: $t('重启丢弃'),
+  controlled: $t('受控操作取消'),
 }
 
 export const templateStatusLabels: Record<TemplateStatus, string> = {
-  available: '可以请',
-  joined: '已住在镇上',
-  archived: '已收起',
+  available: $t('可以请'),
+  joined: $t('已住在镇上'),
+  archived: $t('已收起'),
 }
 
 export const goalStatusLabels: Record<GoalStatus, string> = {
-  active: '进行中',
-  paused: '已暂停',
-  completed: '已完成',
-  abandoned: '已放弃',
-  failed: '失败',
+  active: $t('进行中'),
+  paused: $t('已暂停'),
+  completed: $t('已完成'),
+  abandoned: $t('已放弃'),
+  failed: $t('失败'),
 }
 
 export const noteStatusLabels: Record<NoteStatus, string> = {
-  candidate: '暂时的判断',
-  supported: '有多次经历支持',
-  rejected: '已被新证据否定',
+  candidate: $t('暂时的判断'),
+  supported: $t('有多次经历支持'),
+  rejected: $t('已被新证据否定'),
 }
 
 export const memoryKindLabels: Record<MemoryKind, string> = {
-  episode: '经历',
-  recognition: '认识',
-  experience: '经验',
-  insight: '梦里想明白的',
+  episode: $t('经历'),
+  recognition: $t('认识'),
+  experience: $t('经验'),
+  insight: $t('梦里想明白的'),
 }
 
 export const memorySourceLabels: Record<EvidenceSource, string> = {
-  observed: '亲眼看到',
-  reported: '听别人说的',
-  inferred: '自己推测的',
+  observed: $t('亲眼看到'),
+  reported: $t('听别人说的'),
+  inferred: $t('自己推测的'),
 }
 
 export const memoryStatusLabels: Record<MemoryStatus, string> = {
-  active: '记着',
-  candidate: '还没确定',
-  superseded: '后来改了看法',
+  active: $t('记着'),
+  candidate: $t('还没确定'),
+  superseded: $t('后来改了看法'),
 }
 
 export const interactionStatusLabels: Record<InteractionStatus, string> = {
-  offered: '等待回应',
-  running: '进行中',
-  succeeded: '完成',
-  declined: '已拒绝',
-  cancelled: '已取消',
-  expired: '已过期',
-  interrupted: '已中断',
+  offered: $t('等待回应'),
+  running: $t('进行中'),
+  succeeded: $t('完成'),
+  declined: $t('已拒绝'),
+  cancelled: $t('已取消'),
+  expired: $t('已过期'),
+  interrupted: $t('已中断'),
 }

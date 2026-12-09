@@ -1,5 +1,6 @@
 /** 电脑上贴着地图的一栏（右边的角色卡、贴边的动态）怎么拖宽：拖靠地图那条边，双击还原，方向键微调，
  *  宽度记成本机偏好。最宽能到多少由调用方按「地图至少留 MIN_MAP_WIDTH」算，这里只管交互和记忆。 */
+import { $t } from '../i18n.ts'
 export const MIN_MAP_WIDTH = 480
 
 export interface ColumnWidthOptions {
@@ -42,7 +43,7 @@ export function installColumnWidth(options: ColumnWidthOptions) {
     resizer.setAttribute('aria-valuemin', String(min))
     resizer.setAttribute('aria-valuemax', String(Math.round(most)))
     resizer.setAttribute('aria-valuenow', String(value))
-    resizer.setAttribute('aria-valuetext', `${options.label}宽 ${value} 像素`)
+    resizer.setAttribute('aria-valuetext', $t`${options.label}宽 ${value} 像素`)
     rendered = value
     return value
   }
@@ -133,7 +134,7 @@ export function installPanelWidth(panel: HTMLElement, resizer: HTMLElement, obsM
     max: 680,
     room,
     edge: () => 'left',
-    label: '村民信息栏',
+    label: $t('村民信息栏'),
   })
   /** 改人设原文、捏长相时临时拉到最宽：不记成本机偏好，关掉回到原来的宽度 */
   let wide = false

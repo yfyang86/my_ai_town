@@ -11,6 +11,7 @@ import { button, el } from 'town-shared/dom'
 import type { GameModeLook } from '.'
 import { pixelIcon, type WerewolfIcon } from './werewolfIcons'
 import './werewolf.css'
+import { $t } from 'town-shared/i18n'
 
 // 狼人杀的画面：不改着色（白天黑夜本来就有），只在地图上画自己的一层界面，上帝视角：
 // 顶上一条横幅说法官此刻在做什么；左边一列座位（号码、名字、身份、出局了没有、轮到谁）；
@@ -18,19 +19,19 @@ import './werewolf.css'
 // 身份可以藏起来跟着猜（记在本机）。名册每来一拍整层重画，状态没变时场景不会叫它。
 
 const ROLE: Record<WerewolfRole, string> = {
-  wolf: '狼人',
-  seer: '预言家',
-  witch: '女巫',
-  hunter: '猎人',
-  guard: '守卫',
-  villager: '平民',
+  wolf: $t('狼人'),
+  seer: $t('预言家'),
+  witch: $t('女巫'),
+  hunter: $t('猎人'),
+  guard: $t('守卫'),
+  villager: $t('平民'),
 }
 const OUT: Record<WerewolfOut, string> = {
-  killed: '被刀',
-  poisoned: '被毒',
-  exiled: '放逐',
-  shot: '中枪',
-  died: '倒下',
+  killed: $t('被刀'),
+  poisoned: $t('被毒'),
+  exiled: $t('放逐'),
+  shot: $t('中枪'),
+  died: $t('倒下'),
 }
 const HIDE_KEY = 'town-2d:werewolf-hide-roles'
 
@@ -68,7 +69,7 @@ export class WerewolfLook implements GameModeLook {
   }
   private label(n: number | undefined) {
     const s = this.seat(n)
-    return s ? `${s.seat} 号 ${s.name}` : ''
+    return s ? $t`${s.seat} 号 ${s.name}` : ''
   }
   private roleIcon(role: WerewolfRole) {
     return this.hide ? null : pixelIcon(role)
@@ -103,13 +104,13 @@ export class WerewolfLook implements GameModeLook {
     box.append(pixelIcon(icon, 2), el('b', v.notice))
     const living = v.seats.filter((s) => !s.out).length
     let sub = ''
-    if (v.phase === 'speech' && v.turn) sub = `轮到：${this.label(v.turn)}`
-    else if (v.phase === 'vote' && !v.revealed) sub = `已投 ${v.ballots?.length ?? 0}/${living}`
-    else if (v.phase === 'last_words' && v.turn) sub = `${this.label(v.turn)} 留遗言`
-    else if (v.phase === 'shot' && v.turn) sub = `猎人 ${this.label(v.turn)} 要开枪`
-    else if (v.phase === 'night' && v.turn) sub = `狼人频道：${this.label(v.turn)}`
-    else if (v.phase === 'waiting') sub = '天亮开局'
-    else if (v.phase === 'over') sub = v.winner === 'good' ? '好人胜利' : '狼人胜利'
+    if (v.phase === 'speech' && v.turn) sub = $t`轮到：${this.label(v.turn)}`
+    else if (v.phase === 'vote' && !v.revealed) sub = $t`已投 ${v.ballots?.length ?? 0}/${living}`
+    else if (v.phase === 'last_words' && v.turn) sub = $t`${this.label(v.turn)} 留遗言`
+    else if (v.phase === 'shot' && v.turn) sub = $t`猎人 ${this.label(v.turn)} 要开枪`
+    else if (v.phase === 'night' && v.turn) sub = $t`狼人频道：${this.label(v.turn)}`
+    else if (v.phase === 'waiting') sub = $t('天亮开局')
+    else if (v.phase === 'over') sub = v.winner === 'good' ? $t('好人胜利') : $t('狼人胜利')
     if (sub) box.append(el('span', sub))
     return box
   }
@@ -129,10 +130,10 @@ export class WerewolfLook implements GameModeLook {
       if (icon) row.append(icon)
       row.append(el('b', s.name))
       if (s.out) row.append(el('small', OUT[s.out]))
-      else if (voting && voted.has(s.seat)) row.append(el('small', '已投', 'ok'))
+      else if (voting && voted.has(s.seat)) row.append(el('small', $t('已投'), 'ok'))
       box.append(row)
     }
-    const toggle = button(this.hide ? '显示身份' : '藏起身份', () => {
+    const toggle = button(this.hide ? $t('显示身份') : $t('藏起身份'), () => {
       this.hide = !this.hide
       try {
         localStorage.setItem(HIDE_KEY, this.hide ? '1' : '0')
@@ -171,18 +172,18 @@ export class WerewolfLook implements GameModeLook {
       const icon = s && this.roleIcon(s.role)
       if (icon) head.append(icon)
       head.append(el('b', s?.name ?? ''))
-      const tag = channel ? '狼人频道' : line.last ? '遗言' : line.away ? '没到场' : ''
+      const tag = channel ? $t('狼人频道') : line.last ? $t('遗言') : line.away ? $t('没到场') : ''
       if (tag) head.append(el('small', tag))
       card.append(head, el('p', line.text))
       if (line.reason && !this.hide) {
         const mind = el('div', '', 'ww-mind')
-        mind.append(el('b', '心里'), el('span', line.reason))
+        mind.append(el('b', $t('心里')), el('span', line.reason))
         card.append(mind)
       }
     }
     if (next) {
       const row = el('div', '', line ? 'ww-next' : 'ww-next alone')
-      row.append(el('span', '●●●', 'ww-dots'), `${this.label(next)} 正在想…`)
+      row.append(el('span', '●●●', 'ww-dots'), $t`${this.label(next)} 正在想…`)
       card.append(row)
     }
     return card
@@ -199,7 +200,7 @@ export class WerewolfLook implements GameModeLook {
 
   private tally(v: WerewolfView) {
     const box = el('div', '', 'ww-board')
-    box.append(el('h4', `第 ${v.day} 天 · 票型`))
+    box.append(el('h4', $t`第 ${v.day} 天 · 票型`))
     const groups = new Map<number, number[]>()
     const abstain: number[] = []
     for (const b of v.ballots ?? []) {
@@ -211,56 +212,62 @@ export class WerewolfLook implements GameModeLook {
     for (const [target, voters] of rows) {
       const row = el('div', '', 'ww-tally')
       if (voters.length === most) row.classList.add('top')
-      row.append(el('b', this.label(target)), el('span', `${voters.length} 票`))
-      row.append(el('small', `← ${voters.join('、')} 号`))
+      row.append(el('b', this.label(target)), el('span', $t`${voters.length} 票`))
+      row.append(el('small', $t`← ${voters.join($t('、'))} 号`))
       box.append(row)
     }
-    if (abstain.length) box.append(el('p', `弃票：${abstain.join('、')} 号`, 'ww-note'))
+    if (abstain.length) box.append(el('p', $t`弃票：${abstain.join($t('、'))} 号`, 'ww-note'))
     return box
   }
 
   private nightBoard(v: WerewolfView) {
     const n = v.night!
     const box = el('div', '', 'ww-board dark')
-    box.append(el('h4', `第 ${n.night} 夜 · 上帝视角`))
+    box.append(el('h4', $t`第 ${n.night} 夜 · 上帝视角`))
     const row = (icon: WerewolfIcon, title: string, text: string) => {
       const r = el('div', '', 'ww-act')
       r.append(pixelIcon(icon), el('b', title), el('span', text))
       box.append(r)
     }
-    row('wolf', '狼人', n.kill ? `刀 ${this.label(n.kill)}` : '还在商量')
+    row('wolf', $t('狼人'), n.kill ? $t`刀 ${this.label(n.kill)}` : $t('还在商量'))
     if (v.seats.some((s) => s.role === 'guard'))
-      row('guard', '守卫', n.guard ? `守 ${this.label(n.guard)}` : '还没选')
+      row('guard', $t('守卫'), n.guard ? $t`守 ${this.label(n.guard)}` : $t('还没选'))
     row(
       'seer',
-      '预言家',
-      n.check ? `验 ${this.label(n.check.seat)}：${n.check.wolf ? '狼人' : '好人'}` : '还没验'
+      $t('预言家'),
+      n.check
+        ? $t`验 ${this.label(n.check.seat)}：${n.check.wolf ? $t('狼人') : $t('好人')}`
+        : $t('还没验')
     )
-    row('witch', '女巫', n.save ? '用解药救人' : n.poison ? `毒 ${this.label(n.poison)}` : '没用药')
+    row(
+      'witch',
+      $t('女巫'),
+      n.save ? $t('用解药救人') : n.poison ? $t`毒 ${this.label(n.poison)}` : $t('没用药')
+    )
     return box
   }
 
   private dawnBoard(v: WerewolfView) {
     const box = el('div', '', 'ww-board')
-    box.append(el('h4', `第 ${v.day} 天 · 天亮了`))
+    box.append(el('h4', $t`第 ${v.day} 天 · 天亮了`))
     const dawn = v.dawn ?? []
-    if (!dawn.length) box.append(el('p', '昨晚是平安夜', 'ww-big'))
+    if (!dawn.length) box.append(el('p', $t('昨晚是平安夜'), 'ww-big'))
     else {
-      box.append(el('p', '昨晚倒下的是', 'ww-note'))
+      box.append(el('p', $t('昨晚倒下的是'), 'ww-note'))
       for (const n of dawn) {
         const s = this.seat(n)
         const r = el('div', '', 'ww-fallen')
         r.append(el('i', String(n)), el('b', s?.name ?? ''))
         box.append(r)
       }
-      box.append(el('p', '不说死因，不翻牌', 'ww-note'))
+      box.append(el('p', $t('不说死因，不翻牌'), 'ww-note'))
     }
     return box
   }
 
   private finale(v: WerewolfView) {
     const box = el('div', '', 'ww-board finale')
-    box.append(el('h4', v.winner === 'good' ? '好人胜利' : '狼人胜利'))
+    box.append(el('h4', v.winner === 'good' ? $t('好人胜利') : $t('狼人胜利')))
     for (const s of v.seats) {
       const r = el('div', '', 'ww-reveal')
       if (s.role === 'wolf') r.classList.add('wolf')
@@ -272,8 +279,8 @@ export class WerewolfLook implements GameModeLook {
         el('span', ROLE[s.role])
       )
       const night = s.out === 'killed' || s.out === 'poisoned'
-      const when = s.out_day ? `第 ${s.out_day} ${night ? '夜' : '天'}` : ''
-      r.append(el('small', s.out ? `${when}${OUT[s.out]}` : '存活'))
+      const when = s.out_day ? $t`第 ${s.out_day} ${night ? $t('夜') : $t('天')}` : ''
+      r.append(el('small', s.out ? `${when}${OUT[s.out]}` : $t('存活')))
       box.append(r)
     }
     return box

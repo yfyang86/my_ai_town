@@ -1,4 +1,5 @@
 import type { ThoughtView } from '../protocol'
+import { $t } from '../i18n.ts'
 
 export function createThoughtView(box: HTMLElement) {
   let lastThoughtKey: string | null = ''
@@ -10,9 +11,9 @@ export function createThoughtView(box: HTMLElement) {
       b = Math.floor(nowMinutes)
     if (!Number.isFinite(a) || !Number.isFinite(b)) return ''
     const d = Math.max(0, b - a)
-    if (d < 1) return '刚刚'
-    if (d < 60) return `${Math.floor(d)} 分钟前`
-    return `${(d / 60).toFixed(d < 600 ? 1 : 0)} 小时前`
+    if (d < 1) return $t('刚刚')
+    if (d < 60) return $t`${Math.floor(d)} 分钟前`
+    return $t`${(d / 60).toFixed(d < 600 ? 1 : 0)} 小时前`
   }
 
   function renderThought(t: ThoughtView | undefined, nowMinutes: number) {
@@ -31,7 +32,7 @@ export function createThoughtView(box: HTMLElement) {
 
     const text = document.createElement('div')
     text.className = 'thought-text'
-    text.textContent = `「${t.text}」`
+    text.textContent = $t`「${t.text}」`
     const foot = document.createElement('div')
     foot.className = 'thought-foot'
     foot.textContent = ageText(t.sim_minutes, nowMinutes)

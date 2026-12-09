@@ -24,6 +24,7 @@ import { $, el } from '../dom'
 import type { HoldFix } from '../holds'
 import { keycap, runningTalk } from './view'
 import './style.css'
+import { $t } from '../i18n.ts'
 
 export interface AvatarDeps {
   send: (message: ClientMsg) => void
@@ -235,7 +236,7 @@ class AvatarController {
     this.bulletin = createBulletinComposer({
       send: deps.send,
       world: () => this.world,
-      author: () => this.state?.actor?.name ?? '旅人',
+      author: () => this.state?.actor?.name ?? $t('旅人'),
       localeName: deps.localeName,
       showToast: ui.showToast,
     })
@@ -327,12 +328,14 @@ class AvatarController {
     if (focused?.instant) return focused.run()
     if (!this.state?.speed) {
       this.ui.showToast(
-        this.holds.length ? '世界因故暂停，请查看交谈面板中的原因' : '世界已暂停，请先继续运行'
+        this.holds.length
+          ? $t('世界因故暂停，请查看交谈面板中的原因')
+          : $t('世界已暂停，请先继续运行')
       )
       return
     }
     const current = this.targets().find((t) => t.prompt.focused)
-    if (!current) this.ui.showToast('附近没有可以互动的，走近人或东西再试')
+    if (!current) this.ui.showToast($t('附近没有可以互动的，走近人或东西再试'))
     else if (current.prompt.key) this.navigation.primary()
     else this.ui.showToast(current.prompt.label)
   }
@@ -345,7 +348,9 @@ class AvatarController {
       if (id.startsWith('person:')) this.openTab('chat')
       else
         this.ui.showToast(
-          this.holds.length ? '世界因故暂停，请查看交谈面板中的原因' : '世界已暂停，请先继续运行'
+          this.holds.length
+            ? $t('世界因故暂停，请查看交谈面板中的原因')
+            : $t('世界已暂停，请先继续运行')
         )
       return
     }
@@ -488,11 +493,11 @@ class AvatarController {
   async possess(resident: string) {
     const { ui, state } = this
     if (!this.map.avatarSupported) {
-      ui.showToast('当前地图尚未支持接管', true)
+      ui.showToast($t('当前地图尚未支持接管'), true)
       return false
     }
     if (state && !state.supported) {
-      ui.showToast('后端尚未开放这张地图的接管能力', true)
+      ui.showToast($t('后端尚未开放这张地图的接管能力'), true)
       return false
     }
     if (this.state?.controlled && !(await this.leave())) return false
@@ -563,7 +568,7 @@ class AvatarController {
     this.focusedTarget = `person:${resident}`
     if (this.navigation.reachFor('person', resident, () => void this.cast(resident, kind)))
       return true
-    this.ui.showToast('看不到这个人在哪，先走近一点')
+    this.ui.showToast($t('看不到这个人在哪，先走近一点'))
     return false
   }
 
@@ -602,10 +607,10 @@ class AvatarController {
     const id = current?.prompt.kind === 'person' ? current.prompt.target : null
     const m = id ? this.members.get(id) : undefined
     if (!id || !m) {
-      ui.showToast('走近一个人，再施展神力')
+      ui.showToast($t('走近一个人，再施展神力'))
       return
     }
-    const head = el('p', `✦ 神力 · ${m.name}`, 'avatar-miracles-head')
+    const head = el('p', $t`✦ 神力 · ${m.name}`, 'avatar-miracles-head')
     const rows = miracleOptions(m).map((o) => {
       const b = el('button')
       b.type = 'button'
@@ -615,7 +620,7 @@ class AvatarController {
       b.onclick = () => void this.castAt(id, o.kind)
       return b
     })
-    const foot = el('p', '够不着就先走过去；在场的人会看到', 'avatar-miracles-foot')
+    const foot = el('p', $t('够不着就先走过去；在场的人会看到'), 'avatar-miracles-foot')
     ui.miracles.replaceChildren(head, ...rows, foot)
     ui.miracles.hidden = false
     rows.find((b) => !b.disabled)?.focus()
@@ -703,13 +708,13 @@ class AvatarController {
     const possessing = state?.mode === 'possession'
     // 退出化身常驻在操作条上（原来藏在「⋯」里）；游戏界面另有「离开小镇」槽钮
     ui.releaseBtn.hidden = !controlling || (!possessing && this.deps.game)
-    const releaseLabel = possessing ? '交还 AI' : '退出化身'
+    const releaseLabel = possessing ? $t('交还 AI') : $t('退出化身')
     if (ui.releaseBtn.textContent !== (isTouch() ? '' : 'Esc') + releaseLabel)
       ui.releaseBtn.replaceChildren(...(isTouch() ? [] : [keycap('Esc')]), el('span', releaseLabel))
     ui.profileMenu.hidden = possessing
-    ui.leaveMenu.textContent = possessing ? '交还 AI' : '退出化身'
+    ui.leaveMenu.textContent = possessing ? $t('交还 AI') : $t('退出化身')
     const flag = document.getElementById('avatar-flag')
-    if (flag) flag.textContent = possessing && a ? `正在附身 · ${a.name}` : '化身在场'
+    if (flag) flag.textContent = possessing && a ? $t`正在附身 · ${a.name}` : $t('化身在场')
     const controlled = controlling
     map.setAvatarState?.(state ? { ...state, controlled } : null)
     map.setAvatarActive?.(controlling)
@@ -800,8 +805,8 @@ class AvatarController {
     // 触屏上提示条在顶上压着地图，写短一点、早点收：摇杆和右下的按钮自己就看得出用法
     this.ui.showToast(
       isTouch()
-        ? '摇杆或点地图走路，靠近人和东西点右下的按钮'
-        : '点地图走过去，点人或东西走过去并互动；WASD 也能走，E 互动，B 打开背包',
+        ? $t('摇杆或点地图走路，靠近人和东西点右下的按钮')
+        : $t('点地图走过去，点人或东西走过去并互动；WASD 也能走，E 互动，B 打开背包'),
       false,
       isTouch() ? 4000 : 6000
     )

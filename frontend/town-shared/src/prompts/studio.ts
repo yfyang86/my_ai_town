@@ -18,6 +18,7 @@ import {
   type PromptPreset,
 } from './presets'
 import './studio.css'
+import { $t } from '../i18n.ts'
 
 type Target = 'story' | 'character'
 type Mode = 'default' | 'style' | 'pro'
@@ -49,28 +50,28 @@ export function setPromptStoryOptions(load: () => Promise<StoryOptions>) {
 const TARGETS: { value: Target; label: string; what: string; input: string }[] = [
   {
     value: 'story',
-    label: '写故事',
-    what: '选择小镇页「写一个故事」时，把故事或提纲排成角色、节拍和里程碑用的提示词。',
-    input: '一段故事、一个提纲，或者只是一句设定',
+    label: $t('写故事'),
+    what: $t('选择小镇页「写一个故事」时，把故事或提纲排成角色、节拍和里程碑用的提示词。'),
+    input: $t('一段故事、一个提纲，或者只是一句设定'),
   },
   {
     value: 'character',
-    label: '生成人物',
-    what: '村民库里「用模型生成」时，把一句话描述写成一位村民用的提示词。',
-    input: '一句话描述这个人，比如：退休的灯塔看守，话少，养了一只独眼猫',
+    label: $t('生成人物'),
+    what: $t('村民库里「用模型生成」时，把一句话描述写成一位村民用的提示词。'),
+    input: $t('一句话描述这个人，比如：退休的灯塔看守，话少，养了一只独眼猫'),
   },
 ]
 const MODES: { value: Mode; label: string; what: string }[] = [
-  { value: 'default', label: '默认', what: '用随应用带的提示词，什么都不用管。' },
+  { value: 'default', label: $t('默认'), what: $t('用随应用带的提示词，什么都不用管。') },
   {
     value: 'style',
-    label: '风格模式',
-    what: '挑一套风格，再逐段改。只调味道，模型交回来的格式不变，不会排不出来。',
+    label: $t('风格模式'),
+    what: $t('挑一套风格，再逐段改。只调味道，模型交回来的格式不变，不会排不出来。'),
   },
   {
     value: 'pro',
-    label: '专业模式',
-    what: '整份提示词自己写，连输出格式在内。改坏了格式模型的回复可能用不了，随时能恢复默认。',
+    label: $t('专业模式'),
+    what: $t('整份提示词自己写，连输出格式在内。改坏了格式模型的回复可能用不了，随时能恢复默认。'),
   },
 ]
 
@@ -88,7 +89,7 @@ async function call<T>(path: string, body?: unknown, timeout = 30000): Promise<T
     signal: AbortSignal.timeout(timeout),
   })
   const data = await response.json().catch(() => null)
-  if (!response.ok) throw Error(data?.error ?? `小镇服务返回 ${response.status}`)
+  if (!response.ok) throw Error(data?.error ?? $t`小镇服务返回 ${response.status}`)
   return data as T
 }
 
@@ -111,10 +112,10 @@ export function openPromptStudio() {
   const head = el('header', '', 'ps-head')
   const back = button('', () => close(), 'ps-back')
   back.append(gameIcon('back', true))
-  back.setAttribute('aria-label', '返回')
-  const title = el('h1', '提示词')
+  back.setAttribute('aria-label', $t('返回'))
+  const title = el('h1', $t('提示词'))
   title.id = 'prompt-studio-title'
-  const targetSeg = segmented('调哪一处', TARGETS, (v) => {
+  const targetSeg = segmented($t('调哪一处'), TARGETS, (v) => {
     target = v as Target
     render()
   })
@@ -122,10 +123,10 @@ export function openPromptStudio() {
   mark.append(pixelIcon('scroll'))
   head.append(back, mark, title, targetSeg.el)
   const tabSeg = segmented(
-    '做什么',
+    $t('做什么'),
     [
-      { value: 'tune', label: '调提示词' },
-      { value: 'compare', label: '试一试 · 比一比' },
+      { value: 'tune', label: $t('调提示词') },
+      { value: 'compare', label: $t('试一试 · 比一比') },
     ],
     (v) => {
       tab = v as typeof tab
@@ -140,7 +141,7 @@ export function openPromptStudio() {
 
   const dirty = () => !!view && !!draft && JSON.stringify(view.settings) !== JSON.stringify(draft)
   function close() {
-    if (dirty() && !confirm('提示词改了还没保存，放弃这些修改吗？')) return
+    if (dirty() && !confirm($t('提示词改了还没保存，放弃这些修改吗？'))) return
     root.close()
   }
   root.addEventListener('cancel', (event) => {
@@ -153,31 +154,31 @@ export function openPromptStudio() {
   })
 
   async function load() {
-    status = '正在读取…'
+    status = $t('正在读取…')
     render()
     try {
       view = await call<View>('/prompts')
       draft = copy(view.settings)
       status = ''
     } catch (error) {
-      status = `读不了提示词设置：${errorText(error)}`
+      status = $t`读不了提示词设置：${errorText(error)}`
     }
     render()
   }
   async function save() {
     if (!draft) return
     busy = true
-    status = '正在保存…'
+    status = $t('正在保存…')
     render()
     try {
       view = await call<View>('/prompts', { settings: draft })
       draft = copy(view.settings)
       const warnings = view.defaults[target].warnings
       status = warnings.length
-        ? `已保存。留意：${warnings.join('；')}`
-        : '已保存，下一次生成就用它。'
+        ? $t`已保存。留意：${warnings.join($t('；'))}`
+        : $t('已保存，下一次生成就用它。')
     } catch (error) {
-      status = `没保存成：${errorText(error)}`
+      status = $t`没保存成：${errorText(error)}`
     }
     busy = false
     render()
@@ -204,13 +205,13 @@ export function openPromptStudio() {
   }
 
   /** 拼好的整份模板：点开才向管理服务要 */
-  function composed(tuning: () => Tuning, label = '看拼好的整份提示词') {
+  function composed(tuning: () => Tuning, label = $t('看拼好的整份提示词')) {
     const box = el('details', '', 'ps-fold')
     const pre = el('pre', '', 'ps-pre')
     box.append(el('summary', label), pre)
     box.ontoggle = async () => {
       if (!box.open) return
-      pre.textContent = '正在拼…'
+      pre.textContent = $t('正在拼…')
       try {
         const reply = await call<{ template: string }>('/prompts/preview', {
           target,
@@ -220,7 +221,7 @@ export function openPromptStudio() {
           reply.template +
           (target === 'story' ? '\n提纲：\n（你写的故事或提纲）' : '描述：（你写的一句话）')
       } catch (error) {
-        pre.textContent = `拼不出来：${errorText(error)}`
+        pre.textContent = $t`拼不出来：${errorText(error)}`
       }
     }
     return box
@@ -230,7 +231,7 @@ export function openPromptStudio() {
     const t = d[target]
     const about = TARGETS.find((x) => x.value === target)!
     const intro = el('section', '', 'ps-card')
-    const modeSeg = segmented('用哪一种', MODES, (m) => {
+    const modeSeg = segmented($t('用哪一种'), MODES, (m) => {
       t.mode = m as Mode
       // 头一次进专业模式：把此刻拼好的那一份放进来当起点
       if (t.mode === 'pro' && !t.pro.trim()) t.pro = v.defaults[target].template.trimEnd()
@@ -247,12 +248,14 @@ export function openPromptStudio() {
     if (t.mode === 'default') {
       const fold = el('details', '', 'ps-fold')
       const pre = el('pre', v.defaults[target].template, 'ps-pre')
-      fold.append(el('summary', '看默认的提示词'), pre)
+      fold.append(el('summary', $t('看默认的提示词')), pre)
       if (target === 'story')
         parts.push(
           el(
             'p',
-            '默认已经带着「讲究一点」那几段：人物写具体的习惯和物件，目标要相撞，节拍逼人当场做选择。这些是对模型的要求，不保证每次都做到。',
+            $t(
+              '默认已经带着「讲究一点」那几段：人物写具体的习惯和物件，目标要相撞，节拍逼人当场做选择。这些是对模型的要求，不保证每次都做到。'
+            ),
             'ps-hint'
           )
         )
@@ -278,15 +281,15 @@ export function openPromptStudio() {
       })
       blank.className = 'ps-preset'
       blank.setAttribute('aria-pressed', String(!t.preset))
-      blank.append(el('b', '自己写'), el('small', '从空白开始'))
+      blank.append(el('b', $t('自己写')), el('small', $t('从空白开始')))
       chips.append(blank)
       pick.append(
-        el('h3', '从哪一套开始'),
-        el('p', '选一套会换掉下面六段，之后可以逐段改。', 'ps-hint'),
+        el('h3', $t('从哪一套开始')),
+        el('p', $t('选一套会换掉下面六段，之后可以逐段改。'), 'ps-hint'),
         chips
       )
       const modules = el('section', '', 'ps-card')
-      modules.append(el('h3', '逐段调'))
+      modules.append(el('h3', $t('逐段调')))
       for (const f of MODULE_FIELDS) {
         const field = el('label', '', 'ps-field')
         const name = el('span', '', 'ps-field-name')
@@ -306,7 +309,7 @@ export function openPromptStudio() {
     } else {
       const pro = el('section', '', 'ps-card')
       const marks = el('p', '', 'ps-marks')
-      marks.append('占位符（原样写在模板里，发出去时换成实际的内容）：')
+      marks.append($t('占位符（原样写在模板里，发出去时换成实际的内容）：'))
       for (const p of v.defaults[target].placeholders) {
         const chip = el('span', '', 'ui-chip')
         chip.append(el('code', p.mark), ` ${p.means}`)
@@ -315,11 +318,11 @@ export function openPromptStudio() {
       const a = area(t.pro, 22, v.limits.pro, (text) => (t.pro = text), true)
       const tools = el('div', '', 'ps-tools')
       tools.append(
-        button('恢复成默认的那一份', () => {
+        button($t('恢复成默认的那一份'), () => {
           t.pro = v.defaults[target].template.trimEnd()
           render()
         }),
-        button('用风格模式拼好的那一份', async () => {
+        button($t('用风格模式拼好的那一份'), async () => {
           try {
             const reply = await call<{ template: string }>('/prompts/preview', {
               target,
@@ -328,18 +331,18 @@ export function openPromptStudio() {
             t.pro = reply.template.trimEnd()
             render()
           } catch (error) {
-            status = `拼不出来：${errorText(error)}`
+            status = $t`拼不出来：${errorText(error)}`
             renderFoot()
           }
         })
       )
       pro.append(
-        el('h3', '整份模板'),
+        el('h3', $t('整份模板')),
         el(
           'p',
           target === 'story'
-            ? '模板写到提纲之前为止：提纲（开着第五版规则时还有规则那一段）会接在后面。'
-            : '模板写到「描述：」之前为止：那一句话会接在后面。',
+            ? $t('模板写到提纲之前为止：提纲（开着第五版规则时还有规则那一段）会接在后面。')
+            : $t('模板写到「描述：」之前为止：那一句话会接在后面。'),
           'ps-hint'
         ),
         marks,
@@ -366,16 +369,16 @@ export function openPromptStudio() {
     const list: { id: string; label: string; tuning: Tuning }[] = [
       {
         id: 'default',
-        label: '默认',
+        label: $t('默认'),
         tuning: { mode: 'default', modules: copy(EMPTY_MODULES), pro: '', preset: '' },
       },
-      { id: 'editing', label: '正在改的这一份', tuning: d[target] },
-      { id: 'saved', label: '已保存的那一份', tuning: v.settings[target] },
+      { id: 'editing', label: $t('正在改的这一份'), tuning: d[target] },
+      { id: 'saved', label: $t('已保存的那一份'), tuning: v.settings[target] },
     ]
     for (const p of presetsOf(target) as PromptPreset[])
       list.push({
         id: `preset:${p.id}`,
-        label: `风格：${p.name}`,
+        label: $t`风格：${p.name}`,
         tuning: { mode: 'style', modules: copy(p.modules), pro: '', preset: p.id },
       })
     return list
@@ -417,16 +420,16 @@ export function openPromptStudio() {
   }
   function storyResult(draft: Record<string, any>) {
     const out: HTMLElement[] = [
-      el('h4', draft.title ?? '（没有名字）'),
+      el('h4', draft.title ?? $t('（没有名字）')),
       el('p', draft.premise ?? '', 'ps-premise'),
     ]
     const cast = el('ol', '', 'ps-cast')
     for (const c of draft.cast ?? []) {
       const item = el('li')
       item.append(el('b', `${c.name} · ${c.role}`), el('span', c.intro ?? ''))
-      item.append(line('想要', c.goal))
-      if (c.secret) item.append(line('秘密', c.secret))
-      if (c.speech) item.append(line('说话', c.speech))
+      item.append(line($t('想要'), c.goal))
+      if (c.secret) item.append(line($t('秘密'), c.secret))
+      if (c.speech) item.append(line($t('说话'), c.speech))
       cast.append(item)
     }
     const beats = el('ol', '', 'ps-beats')
@@ -434,12 +437,14 @@ export function openPromptStudio() {
       const clock = `${String(Math.floor(b.minute / 60)).padStart(2, '0')}:${String(b.minute % 60).padStart(2, '0')}`
       const item = el('li')
       item.append(
-        el('b', `${draft.ends_day > 1 ? `第 ${b.day} 天 ` : ''}${clock} ${b.title}`),
+        el('b', `${draft.ends_day > 1 ? $t`第 ${b.day} 天 ` : ''}${clock} ${b.title}`),
         el('span', b.announce ?? '')
       )
       if (b.checks?.length)
-        item.append(line('检定', b.checks.map((c: any) => `${c.title}（难度 ${c.dc}）`).join('、')))
-      if (b.encounter) item.append(line('遭遇战', b.encounter.title))
+        item.append(
+          line($t('检定'), b.checks.map((c: any) => $t`${c.title}（难度 ${c.dc}）`).join($t('、')))
+        )
+      if (b.encounter) item.append(line($t('遭遇战'), b.encounter.title))
       beats.append(item)
     }
     const marks = el('ul', '', 'ps-marks-list')
@@ -449,13 +454,13 @@ export function openPromptStudio() {
       marks.append(item)
     }
     out.push(
-      el('h5', `角色（${draft.cast?.length ?? 0}）`),
+      el('h5', $t`角色（${draft.cast?.length ?? 0}）`),
       cast,
-      el('h5', `节拍（${draft.beats?.length ?? 0}）`),
+      el('h5', $t`节拍（${draft.beats?.length ?? 0}）`),
       beats
     )
-    out.push(el('h5', `里程碑（${draft.milestones?.length ?? 0}）`), marks)
-    if (draft.epilogue) out.push(line('收场', draft.epilogue))
+    out.push(el('h5', $t`里程碑（${draft.milestones?.length ?? 0}）`), marks)
+    if (draft.epilogue) out.push(line($t('收场'), draft.epilogue))
     for (const note of draft.notes ?? []) out.push(el('p', `· ${note}`, 'ps-hint'))
     return out
   }
@@ -466,11 +471,11 @@ export function openPromptStudio() {
       el('h4', `${f.name ?? ''} · ${[f.age, f.gender, f.occupation].filter(Boolean).join(' · ')}`),
       el('p', f.intro ?? '', 'ps-premise'),
       tags,
-      line('性格', f.personality),
-      line('说话', f.speech),
-      line('来历', f.background),
-      line('想要', f.drives),
-      line('喜好', f.interests),
+      line($t('性格'), f.personality),
+      line($t('说话'), f.speech),
+      line($t('来历'), f.background),
+      line($t('想要'), f.drives),
+      line($t('喜好'), f.interests),
     ]
   }
 
@@ -488,7 +493,7 @@ export function openPromptStudio() {
       }
     )
     text.input.placeholder = about.input
-    input.append(el('h2', '拿什么来试'), text.box)
+    input.append(el('h2', $t('拿什么来试')), text.box)
     if (target === 'story') {
       const row = el('div', '', 'ps-row')
       const pick = (
@@ -515,10 +520,16 @@ export function openPromptStudio() {
       check.type = 'checkbox'
       check.checked = rules
       check.onchange = () => (rules = check.checked)
-      withRules.append(check, '带第五版规则')
+      withRules.append(check, $t('带第五版规则'))
       row.append(
-        pick('角色', people, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '个', (n) => (people = n)),
-        pick('历时', days, [1, 2, 3], '天', (n) => (days = n)),
+        pick(
+          $t('角色'),
+          people,
+          [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+          $t('个'),
+          (n) => (people = n)
+        ),
+        pick($t('历时'), days, [1, 2, 3], $t('天'), (n) => (days = n)),
         withRules
       )
       input.append(row)
@@ -535,12 +546,12 @@ export function openPromptStudio() {
       sides[i] = select.value
       select.onchange = () => (sides[i] = select.value)
       const box = el('label', '', 'ps-pick')
-      box.append(el('span', i === 0 ? '左边用' : '右边用'), select)
+      box.append(el('span', i === 0 ? $t('左边用') : $t('右边用')), select)
       versus.append(box)
-      if (i === 0) versus.append(el('i', '对', 'ps-vs'))
+      if (i === 0) versus.append(el('i', $t('对'), 'ps-vs'))
     })
     const go = button(
-      running ? '两边正在各跑一次…' : '各跑一次，并排看',
+      running ? $t('两边正在各跑一次…') : $t('各跑一次，并排看'),
       () => void run(),
       'primary'
     )
@@ -550,8 +561,8 @@ export function openPromptStudio() {
       el(
         'p',
         target === 'story'
-          ? '两边各调一次模型，同时跑；排一个故事要一两分钟。结果只是看看，不建小镇。'
-          : '两边各调一次模型，同时跑。结果只是看看，不存进村民库。',
+          ? $t('两边各调一次模型，同时跑；排一个故事要一两分钟。结果只是看看，不建小镇。')
+          : $t('两边各调一次模型，同时跑。结果只是看看，不存进村民库。'),
         'ps-hint'
       ),
       go
@@ -570,15 +581,15 @@ export function openPromptStudio() {
       const card = el('section', '', 'ps-result')
       const top = el('header')
       const label = r?.label ?? list.find((c) => c.id === sides[i])?.label ?? ''
-      top.append(el('b', `${i === 0 ? '左' : '右'} · ${label}`))
+      top.append(el('b', `${i === 0 ? $t('左') : $t('右')} · ${label}`))
       if (r)
         top.append(
-          el('small', `${r.seconds} 秒${r.data?.model ? ` · ${r.data.model as string}` : ''}`)
+          el('small', $t`${r.seconds} 秒${r.data?.model ? ` · ${r.data.model as string}` : ''}`)
         )
       card.append(top)
-      if (running) card.append(el('p', '模型正在写…', 'ps-wait'))
-      else if (!r) card.append(el('p', '还没跑过。', 'ps-wait'))
-      else if (r.error) card.append(el('p', `没排成：${r.error}`, 'ps-error'))
+      if (running) card.append(el('p', $t('模型正在写…'), 'ps-wait'))
+      else if (!r) card.append(el('p', $t('还没跑过。'), 'ps-wait'))
+      else if (r.error) card.append(el('p', $t`没排成：${r.error}`, 'ps-error'))
       else if (r.data) {
         card.append(
           ...(target === 'story'
@@ -588,10 +599,10 @@ export function openPromptStudio() {
         const id = sides[i]
         const picked = list.find((c) => c.id === id)
         if (picked && id !== 'editing') {
-          const adopt = button('就用这一份', () => {
+          const adopt = button($t('就用这一份'), () => {
             d[target] = copy(picked.tuning)
             tab = 'tune'
-            status = '已换成这一份，记得保存。'
+            status = $t('已换成这一份，记得保存。')
             render()
           })
           adopt.className = 'ps-adopt'
@@ -607,21 +618,21 @@ export function openPromptStudio() {
 
   function renderFoot() {
     const changed = dirty()
-    const note = el('p', status || (changed ? '有没保存的修改。' : ''), 'ps-status')
+    const note = el('p', status || (changed ? $t('有没保存的修改。') : ''), 'ps-status')
     note.setAttribute('role', 'status')
-    const discard = button('放弃修改', () => {
+    const discard = button($t('放弃修改'), () => {
       if (view) draft = copy(view.settings)
       status = ''
       render()
     })
-    const keep = button(busy ? '正在保存…' : '保存', () => void save(), 'primary')
+    const keep = button(busy ? $t('正在保存…') : $t('保存'), () => void save(), 'primary')
     discard.disabled = keep.disabled = busy || !changed
     foot.replaceChildren(note, discard, keep)
   }
   function render() {
     targetSeg.set(target)
     tabSeg.set(tab)
-    if (!view || !draft) body.replaceChildren(el('p', status || '正在读取…', 'ps-wait'))
+    if (!view || !draft) body.replaceChildren(el('p', status || $t('正在读取…'), 'ps-wait'))
     else
       body.replaceChildren(...(tab === 'tune' ? tuneView(view, draft) : compareView(view, draft)))
     renderFoot()

@@ -14,90 +14,91 @@ import type {
   VillagerLook,
 } from '../protocol'
 import './look.css'
+import { $t } from '../i18n.ts'
 
 const WHITE = '#f4f6f4'
 const CREAM = '#ece4d2'
 
 const HAIRS: [HairStyle, string][] = [
-  ['short', '短发'],
-  ['spiky', '刺头'],
-  ['split', '中分'],
-  ['crop', '寸头'],
-  ['bob', '齐耳'],
-  ['long', '长发'],
-  ['parted', '中分长'],
-  ['bun', '丸子'],
-  ['ponytail', '马尾'],
-  ['twintail', '双马尾'],
-  ['afro', '爆炸头'],
-  ['mohawk', '莫西干'],
-  ['bald', '光头'],
-  ['twin_buns', '双髻'],
-  ['curls', '螺发'],
-  ['scallion', '大葱头'],
-  ['m_bangs', 'M刘海'],
-  ['m_long', 'M刘海长发'],
+  ['short', $t('短发')],
+  ['spiky', $t('刺头')],
+  ['split', $t('中分')],
+  ['crop', $t('寸头')],
+  ['bob', $t('齐耳')],
+  ['long', $t('长发')],
+  ['parted', $t('中分长')],
+  ['bun', $t('丸子')],
+  ['ponytail', $t('马尾')],
+  ['twintail', $t('双马尾')],
+  ['afro', $t('爆炸头')],
+  ['mohawk', $t('莫西干')],
+  ['bald', $t('光头')],
+  ['twin_buns', $t('双髻')],
+  ['curls', $t('螺发')],
+  ['scallion', $t('大葱头')],
+  ['m_bangs', $t('M刘海')],
+  ['m_long', $t('M刘海长发')],
 ]
 /** 随机一套只从日常的发型里挑 */
 const ODD_HAIRS: HairStyle[] = ['afro', 'mohawk', 'bald', 'twin_buns', 'curls', 'scallion']
 const OUTFITS: [Outfit, string][] = [
-  ['jacket', '夹克'],
-  ['coat', '大衣'],
-  ['suit', '西装'],
-  ['overalls', '背带裤'],
-  ['tee', '短袖'],
-  ['hoodie', '卫衣'],
-  ['cardigan', '开衫裙'],
-  ['dress', '连衣裙'],
-  ['apron', '围裙'],
-  ['book', '抱书'],
-  ['bikini', '比基尼'],
-  ['swim_trunks', '泳裤'],
+  ['jacket', $t('夹克')],
+  ['coat', $t('大衣')],
+  ['suit', $t('西装')],
+  ['overalls', $t('背带裤')],
+  ['tee', $t('短袖')],
+  ['hoodie', $t('卫衣')],
+  ['cardigan', $t('开衫裙')],
+  ['dress', $t('连衣裙')],
+  ['apron', $t('围裙')],
+  ['book', $t('抱书')],
+  ['bikini', $t('比基尼')],
+  ['swim_trunks', $t('泳裤')],
 ]
 /** 随机一套不挑泳装 */
 const SWIMWEAR: Outfit[] = ['bikini', 'swim_trunks']
 const COSTUMES: [Outfit, string][] = [
-  ['robe', '长袍'],
-  ['clown', '小丑服'],
-  ['space', '宇航服'],
-  ['armor', '盔甲'],
-  ['skeleton', '骷髅服'],
-  ['tiger_skirt', '虎皮裙'],
-  ['bellyband', '肚兜'],
-  ['kasaya', '袈裟'],
-  ['general', '将军甲'],
+  ['robe', $t('长袍')],
+  ['clown', $t('小丑服')],
+  ['space', $t('宇航服')],
+  ['armor', $t('盔甲')],
+  ['skeleton', $t('骷髅服')],
+  ['tiger_skirt', $t('虎皮裙')],
+  ['bellyband', $t('肚兜')],
+  ['kasaya', $t('袈裟')],
+  ['general', $t('将军甲')],
 ]
 /** 头上戴的：草帽是单独的开关，和其余几样只能戴一样 */
 type HeadChoice = 'none' | 'straw' | Headwear
 const HEADWEARS: [HeadChoice, string][] = [
-  ['none', '不戴'],
-  ['straw', '草帽'],
-  ['top_hat', '礼帽'],
-  ['wizard_hat', '巫师帽'],
-  ['chef_hat', '厨师帽'],
-  ['crown', '王冠'],
-  ['halo', '光环'],
-  ['cat_ears', '猫耳'],
-  ['bunny_ears', '兔耳'],
-  ['horns', '恶魔角'],
-  ['antennae', '触角'],
-  ['circlet', '紧箍'],
-  ['pig_ears', '猪耳朵'],
-  ['aureole', '佛光'],
-  ['scholar_cap', '纶巾'],
-  ['topknot_crown', '束发冠'],
-  ['feather_crown', '翎冠'],
-  ['official_hat', '官帽'],
+  ['none', $t('不戴')],
+  ['straw', $t('草帽')],
+  ['top_hat', $t('礼帽')],
+  ['wizard_hat', $t('巫师帽')],
+  ['chef_hat', $t('厨师帽')],
+  ['crown', $t('王冠')],
+  ['halo', $t('光环')],
+  ['cat_ears', $t('猫耳')],
+  ['bunny_ears', $t('兔耳')],
+  ['horns', $t('恶魔角')],
+  ['antennae', $t('触角')],
+  ['circlet', $t('紧箍')],
+  ['pig_ears', $t('猪耳朵')],
+  ['aureole', $t('佛光')],
+  ['scholar_cap', $t('纶巾')],
+  ['topknot_crown', $t('束发冠')],
+  ['feather_crown', $t('翎冠')],
+  ['official_hat', $t('官帽')],
 ]
 const FACES: ['none' | FaceGear, string][] = [
-  ['none', '不戴'],
-  ['glasses', '眼镜'],
-  ['sunglasses', '墨镜'],
-  ['eye_patch', '眼罩'],
-  ['clown_nose', '红鼻子'],
-  ['monkey_face', '猴脸'],
-  ['pig_snout', '猪鼻子'],
-  ['forehead_dot', '眉心红点'],
+  ['none', $t('不戴')],
+  ['glasses', $t('眼镜')],
+  ['sunglasses', $t('墨镜')],
+  ['eye_patch', $t('眼罩')],
+  ['clown_nose', $t('红鼻子')],
+  ['monkey_face', $t('猴脸')],
+  ['pig_snout', $t('猪鼻子')],
+  ['forehead_dot', $t('眉心红点')],
 ]
 const headOf = (look: VillagerLook): HeadChoice => (look.hat ? 'straw' : (look.headwear ?? 'none'))
 function withHead(look: VillagerLook, head: HeadChoice): VillagerLook {
@@ -111,11 +112,11 @@ function withHead(look: VillagerLook, head: HeadChoice): VillagerLook {
 /** 胡子：络腮胡是单独的开关，和其余几种只能留一样 */
 type BeardChoice = 'none' | 'full' | BeardStyle
 const BEARDS: [BeardChoice, string][] = [
-  ['none', '不留'],
-  ['full', '络腮胡'],
-  ['long', '长须'],
-  ['bushy', '虬髯'],
-  ['goatee', '山羊胡'],
+  ['none', $t('不留')],
+  ['full', $t('络腮胡')],
+  ['long', $t('长须')],
+  ['bushy', $t('虬髯')],
+  ['goatee', $t('山羊胡')],
 ]
 const beardOf = (look: VillagerLook): BeardChoice =>
   look.beard ? 'full' : (look.beard_style ?? 'none')
@@ -128,14 +129,14 @@ function withBeard(look: VillagerLook, beard: BeardChoice): VillagerLook {
   return next
 }
 const HELD: ['none' | HeldItem, string][] = [
-  ['none', '空手'],
-  ['fan', '羽扇'],
-  ['guandao', '偃月刀'],
-  ['snake_spear', '蛇矛'],
-  ['spear', '长枪'],
-  ['halberd', '画戟'],
-  ['golden_staff', '金箍棒'],
-  ['rake', '钉耙'],
+  ['none', $t('空手')],
+  ['fan', $t('羽扇')],
+  ['guandao', $t('偃月刀')],
+  ['snake_spear', $t('蛇矛')],
+  ['spear', $t('长枪')],
+  ['halberd', $t('画戟')],
+  ['golden_staff', $t('金箍棒')],
+  ['rake', $t('钉耙')],
 ]
 function withHeld(look: VillagerLook, held: 'none' | HeldItem): VillagerLook {
   const next = { ...look }
@@ -160,152 +161,152 @@ interface ColorRow {
   outfit?: Outfit
 }
 const HAIR_COLORS: [string, string][] = [
-  ['#2a2626', '黑'],
-  ['#3e3a4c', '紫黑'],
-  ['#5a3626', '深棕'],
-  ['#7a4a2e', '栗色'],
-  ['#9a5e34', '棕'],
-  ['#c89060', '浅棕'],
-  ['#d8a040', '金'],
-  ['#c0bab0', '灰白'],
-  ['#eeece6', '雪白'],
-  ['#c8463a', '红'],
-  ['#e890b0', '粉'],
-  ['#4a7ad8', '蓝'],
-  ['#4aa86a', '绿'],
-  ['#8a5ac8', '紫'],
+  ['#2a2626', $t('黑')],
+  ['#3e3a4c', $t('紫黑')],
+  ['#5a3626', $t('深棕')],
+  ['#7a4a2e', $t('栗色')],
+  ['#9a5e34', $t('棕')],
+  ['#c89060', $t('浅棕')],
+  ['#d8a040', $t('金')],
+  ['#c0bab0', $t('灰白')],
+  ['#eeece6', $t('雪白')],
+  ['#c8463a', $t('红')],
+  ['#e890b0', $t('粉')],
+  ['#4a7ad8', $t('蓝')],
+  ['#4aa86a', $t('绿')],
+  ['#8a5ac8', $t('紫')],
 ]
 /** 发梢渐变的「不渐变」：色块写「无」，选了就去掉 hair_tip */
 const NO_TIP = ''
 const COLOR_ROWS: ColorRow[] = [
-  { key: 'hair_color', label: '发色', colors: HAIR_COLORS },
-  { key: 'hair_tip', label: '发梢渐变', colors: [[NO_TIP, '不渐变'], ...HAIR_COLORS] },
+  { key: 'hair_color', label: $t('发色'), colors: HAIR_COLORS },
+  { key: 'hair_tip', label: $t('发梢渐变'), colors: [[NO_TIP, $t('不渐变')], ...HAIR_COLORS] },
   {
     key: 'eye_color',
-    label: '眼睛',
+    label: $t('眼睛'),
     colors: [
-      ['#4c77da', '蓝'],
-      ['#c07a30', '琥珀'],
-      ['#4c9a6a', '绿'],
-      ['#8a70b0', '紫'],
-      ['#6a4a2a', '棕'],
-      ['#e0c050', '金'],
-      ['#d83a3a', '红'],
+      ['#4c77da', $t('蓝')],
+      ['#c07a30', $t('琥珀')],
+      ['#4c9a6a', $t('绿')],
+      ['#8a70b0', $t('紫')],
+      ['#6a4a2a', $t('棕')],
+      ['#e0c050', $t('金')],
+      ['#d83a3a', $t('红')],
     ],
   },
   {
     key: 'skin',
-    label: '肤色',
+    label: $t('肤色'),
     colors: [
-      ['#f6ece0', '白皙'],
-      ['#ecd4bc', '小麦'],
-      ['#d9a77c', '健康'],
-      ['#a8714d', '深色'],
-      ['#fbfaf6', '雪白'],
-      ['#9fd68a', '绿'],
-      ['#9cc4ec', '蓝'],
-      ['#c4a8e0', '紫'],
-      ['#b4b8bc', '灰'],
-      ['#f2bfb2', '粉'],
-      ['#e6c068', '金'],
-      ['#c0503e', '枣红'],
-      ['#8a6250', '黝黑'],
+      ['#f6ece0', $t('白皙')],
+      ['#ecd4bc', $t('小麦')],
+      ['#d9a77c', $t('健康')],
+      ['#a8714d', $t('深色')],
+      ['#fbfaf6', $t('雪白')],
+      ['#9fd68a', $t('绿')],
+      ['#9cc4ec', $t('蓝')],
+      ['#c4a8e0', $t('紫')],
+      ['#b4b8bc', $t('灰')],
+      ['#f2bfb2', $t('粉')],
+      ['#e6c068', $t('金')],
+      ['#c0503e', $t('枣红')],
+      ['#8a6250', $t('黝黑')],
     ],
   },
   {
     key: 'top',
-    label: '上衣',
+    label: $t('上衣'),
     colors: [
-      ['#3c4a7a', '藏青'],
-      ['#58b078', '草绿'],
-      ['#52b8aa', '青绿'],
-      ['#d8883a', '橙'],
-      ['#c88a8e', '粉'],
-      ['#8a70b0', '紫'],
-      ['#b07a5a', '棕'],
-      ['#86826e', '灰绿'],
-      ['#e8c070', '鹅黄'],
-      [WHITE, '白'],
-      ['#d84a3a', '红'],
-      ['#2e2e36', '黑'],
-      ['#aab2ba', '银灰'],
+      ['#3c4a7a', $t('藏青')],
+      ['#58b078', $t('草绿')],
+      ['#52b8aa', $t('青绿')],
+      ['#d8883a', $t('橙')],
+      ['#c88a8e', $t('粉')],
+      ['#8a70b0', $t('紫')],
+      ['#b07a5a', $t('棕')],
+      ['#86826e', $t('灰绿')],
+      ['#e8c070', $t('鹅黄')],
+      [WHITE, $t('白')],
+      ['#d84a3a', $t('红')],
+      ['#2e2e36', $t('黑')],
+      ['#aab2ba', $t('银灰')],
     ],
   },
   {
     key: 'apron',
-    label: '围裙',
+    label: $t('围裙'),
     outfit: 'apron',
     colors: [
-      [CREAM, '米白'],
-      ['#58b078', '绿'],
-      ['#d8883a', '橙'],
-      ['#7aa09a', '灰青'],
-      ['#c8a868', '卡其'],
-      ['#8a6a48', '棕'],
-      ['#aaa2b6', '灰紫'],
+      [CREAM, $t('米白')],
+      ['#58b078', $t('绿')],
+      ['#d8883a', $t('橙')],
+      ['#7aa09a', $t('灰青')],
+      ['#c8a868', $t('卡其')],
+      ['#8a6a48', $t('棕')],
+      ['#aaa2b6', $t('灰紫')],
     ],
   },
   {
     key: 'bottom',
-    label: '下装',
+    label: $t('下装'),
     colors: [
-      ['#4a4a50', '深灰'],
-      ['#3c4a7a', '藏青'],
-      ['#5a4a3a', '棕'],
-      ['#6a5a40', '土黄'],
-      ['#3a3a44', '黑'],
-      ['#7a8a7c', '灰绿'],
-      ['#e8e6e0', '白'],
-      ['#b8403a', '红'],
-      ['#d0a848', '黄'],
+      ['#4a4a50', $t('深灰')],
+      ['#3c4a7a', $t('藏青')],
+      ['#5a4a3a', $t('棕')],
+      ['#6a5a40', $t('土黄')],
+      ['#3a3a44', $t('黑')],
+      ['#7a8a7c', $t('灰绿')],
+      ['#e8e6e0', $t('白')],
+      ['#b8403a', $t('红')],
+      ['#d0a848', $t('黄')],
     ],
   },
   {
     key: 'accent',
-    label: '点缀',
+    label: $t('点缀'),
     colors: [
-      ['#e44a4e', '红'],
-      ['#e8c070', '黄'],
-      ['#58b078', '绿'],
-      ['#4c77da', '蓝'],
-      ['#8a70b0', '紫'],
-      [WHITE, '白'],
-      ['#2e2e36', '黑'],
+      ['#e44a4e', $t('红')],
+      ['#e8c070', $t('黄')],
+      ['#58b078', $t('绿')],
+      ['#4c77da', $t('蓝')],
+      ['#8a70b0', $t('紫')],
+      [WHITE, $t('白')],
+      ['#2e2e36', $t('黑')],
     ],
   },
 ]
 
 type Accessory = 'ahoge' | 'clip' | 'headband'
 const ACCESSORIES: [Accessory, string][] = [
-  ['ahoge', '呆毛'],
-  ['clip', '发卡'],
-  ['headband', '头巾'],
+  ['ahoge', $t('呆毛')],
+  ['clip', $t('发卡')],
+  ['headband', $t('头巾')],
 ]
 
 const PATTERN_PRESETS: [string, string[]][] = [
-  ['无', ['....', '....', '....', '....']],
-  ['横条', ['####', '....', '####', '....']],
-  ['竖条', ['#.#.', '#.#.', '#.#.', '#.#.']],
-  ['格子', ['#.#.', '.#.#', '#.#.', '.#.#']],
-  ['圆点', ['#...', '....', '..#.', '....']],
-  ['小心形', ['#.#.', '###.', '.#..', '....']],
+  [$t('无'), ['....', '....', '....', '....']],
+  [$t('横条'), ['####', '....', '####', '....']],
+  [$t('竖条'), ['#.#.', '#.#.', '#.#.', '#.#.']],
+  [$t('格子'), ['#.#.', '.#.#', '#.#.', '.#.#']],
+  [$t('圆点'), ['#...', '....', '..#.', '....']],
+  [$t('小心形'), ['#.#.', '###.', '.#..', '....']],
 ]
 const PATTERN_COLORS: [string, string][] = [
-  [WHITE, '白'],
-  [CREAM, '米白'],
-  ['#e44a4e', '红'],
-  ['#e8c070', '黄'],
-  ['#4c77da', '蓝'],
-  ['#2e2e36', '黑'],
-  ['#58b078', '绿'],
+  [WHITE, $t('白')],
+  [CREAM, $t('米白')],
+  ['#e44a4e', $t('红')],
+  ['#e8c070', $t('黄')],
+  ['#4c77da', $t('蓝')],
+  ['#2e2e36', $t('黑')],
+  ['#58b078', $t('绿')],
 ]
 const EMPTY_ROWS = PATTERN_PRESETS[0][1]
 
 const FACINGS: [Facing, string][] = [
-  ['down', '正面'],
-  ['right', '侧面'],
-  ['up', '背面'],
-  ['left', '另一侧'],
+  ['down', $t('正面')],
+  ['right', $t('侧面')],
+  ['up', $t('背面')],
+  ['left', $t('另一侧')],
 ]
 /** 预览走路：每帧这么多毫秒 */
 const STEP_MS = 180
@@ -314,33 +315,33 @@ const STRIPES = ['####', '....', '####', '....']
 /** 一键换上的整套奇特形象；颜色都在色板里 */
 // prettier-ignore
 const PRESETS: [string, VillagerLook][] = [
-  ['小丑', { hair: 'afro', outfit: 'clown', hair_color: '#c8463a', eye_color: '#4c77da', skin: '#fbfaf6', top: '#d84a3a', bottom: '#d0a848', accent: '#4c77da', face: 'clown_nose' }],
-  ['外星人', { hair: 'bald', outfit: 'space', hair_color: '#2a2626', eye_color: '#d83a3a', skin: '#9fd68a', top: WHITE, bottom: '#e8e6e0', accent: '#e44a4e', headwear: 'antennae' }],
-  ['机器人', { hair: 'bald', outfit: 'armor', hair_color: '#2a2626', eye_color: '#4c77da', skin: '#b4b8bc', top: '#aab2ba', bottom: '#4a4a50', accent: '#e8c070', headwear: 'antennae', face: 'sunglasses' }],
-  ['巫师', { hair: 'short', outfit: 'robe', hair_color: '#c0bab0', eye_color: '#8a70b0', skin: '#f6ece0', top: '#8a70b0', bottom: '#3a3a44', accent: '#e8c070', headwear: 'wizard_hat', beard: true }],
-  ['海盗', { hair: 'short', outfit: 'jacket', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#d9a77c', top: WHITE, bottom: '#3a3a44', accent: '#e44a4e', headband: '#e44a4e', beard: true, face: 'eye_patch', pattern: { on: 'top', color: '#e44a4e', rows: STRIPES } }],
-  ['天使', { hair: 'long', outfit: 'robe', hair_color: '#d8a040', eye_color: '#4c77da', skin: '#f6ece0', top: WHITE, bottom: '#e8e6e0', accent: '#e8c070', headwear: 'halo' }],
-  ['恶魔', { hair: 'spiky', outfit: 'suit', hair_color: '#2a2626', eye_color: '#d83a3a', skin: '#c4a8e0', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', headwear: 'horns' }],
-  ['国王', { hair: 'short', outfit: 'robe', hair_color: '#d8a040', eye_color: '#4c77da', skin: '#f6ece0', top: '#d84a3a', bottom: '#d0a848', accent: '#4c77da', headwear: 'crown', beard: true }],
-  ['骑士', { hair: 'crop', outfit: 'armor', hair_color: '#5a3626', eye_color: '#4c77da', skin: '#ecd4bc', top: '#aab2ba', bottom: '#4a4a50', accent: '#e44a4e' }],
-  ['宇航员', { hair: 'short', outfit: 'space', hair_color: '#3e3a4c', eye_color: '#4c77da', skin: '#f6ece0', top: WHITE, bottom: '#e8e6e0', accent: '#e44a4e' }],
-  ['骷髅', { hair: 'bald', outfit: 'skeleton', hair_color: '#2a2626', eye_color: '#d83a3a', skin: '#fbfaf6', top: '#2e2e36', bottom: '#3a3a44', accent: WHITE }],
-  ['朋克', { hair: 'mohawk', outfit: 'jacket', hair_color: '#e890b0', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', face: 'sunglasses' }],
-  ['厨师', { hair: 'short', outfit: 'apron', hair_color: '#5a3626', eye_color: '#6a4a2a', skin: '#ecd4bc', top: WHITE, bottom: '#4a4a50', accent: '#e44a4e', apron: CREAM, headwear: 'chef_hat', beard: true }],
-  ['猫耳娘', { hair: 'twintail', outfit: 'dress', hair_color: '#e890b0', eye_color: '#e0c050', skin: '#f6ece0', top: '#c88a8e', bottom: '#3a3a44', accent: WHITE, headwear: 'cat_ears' }],
-  ['孙悟空', { hair: 'spiky', outfit: 'tiger_skirt', hair_color: '#9a5e34', eye_color: '#e0c050', skin: '#f2bfb2', top: '#e8c070', bottom: '#3a3a44', accent: '#e44a4e', headwear: 'circlet', face: 'monkey_face', held: 'golden_staff' }],
-  ['猪八戒', { hair: 'crop', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f2bfb2', top: '#2e2e36', bottom: '#3c4a7a', accent: '#e44a4e', headwear: 'pig_ears', face: 'pig_snout', held: 'rake' }],
-  ['哪吒', { hair: 'twin_buns', outfit: 'bellyband', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#d84a3a', bottom: '#e8e6e0', accent: '#e44a4e', face: 'forehead_dot' }],
-  ['如来佛', { hair: 'curls', outfit: 'kasaya', hair_color: '#4a7ad8', eye_color: '#6a4a2a', skin: '#e6c068', top: '#d84a3a', bottom: '#d0a848', accent: '#e8c070', headwear: 'aureole', face: 'forehead_dot' }],
-  ['唐僧', { hair: 'bald', outfit: 'kasaya', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#d84a3a', bottom: '#d0a848', accent: '#e8c070' }],
-  ['诸葛亮', { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: WHITE, bottom: '#3a3a44', accent: '#2e2e36', collar: '#2e2e36', headwear: 'scholar_cap', beard_style: 'long', held: 'fan' }],
-  ['关羽', { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#c0503e', top: '#58b078', bottom: '#3a3a44', accent: '#58b078', headwear: 'scholar_cap', beard_style: 'long', held: 'guandao' }],
-  ['张飞', { hair: 'spiky', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#8a6250', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', beard_style: 'bushy', held: 'snake_spear' }],
-  ['刘备', { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#e8c070', bottom: '#d0a848', accent: '#e44a4e', headwear: 'official_hat', beard_style: 'long' }],
-  ['曹操', { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#fbfaf6', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', headwear: 'official_hat', beard_style: 'goatee' }],
-  ['周瑜', { hair: 'short', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#aab2ba', bottom: '#4a4a50', accent: '#e44a4e', headwear: 'topknot_crown' }],
-  ['赵云', { hair: 'short', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: WHITE, bottom: '#e8e6e0', accent: WHITE, headwear: 'topknot_crown', held: 'spear' }],
-  ['吕布', { hair: 'short', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#e8c070', bottom: '#4a4a50', accent: '#e44a4e', headwear: 'feather_crown', held: 'halberd' }],
+  [$t('小丑'), { hair: 'afro', outfit: 'clown', hair_color: '#c8463a', eye_color: '#4c77da', skin: '#fbfaf6', top: '#d84a3a', bottom: '#d0a848', accent: '#4c77da', face: 'clown_nose' }],
+  [$t('外星人'), { hair: 'bald', outfit: 'space', hair_color: '#2a2626', eye_color: '#d83a3a', skin: '#9fd68a', top: WHITE, bottom: '#e8e6e0', accent: '#e44a4e', headwear: 'antennae' }],
+  [$t('机器人'), { hair: 'bald', outfit: 'armor', hair_color: '#2a2626', eye_color: '#4c77da', skin: '#b4b8bc', top: '#aab2ba', bottom: '#4a4a50', accent: '#e8c070', headwear: 'antennae', face: 'sunglasses' }],
+  [$t('巫师'), { hair: 'short', outfit: 'robe', hair_color: '#c0bab0', eye_color: '#8a70b0', skin: '#f6ece0', top: '#8a70b0', bottom: '#3a3a44', accent: '#e8c070', headwear: 'wizard_hat', beard: true }],
+  [$t('海盗'), { hair: 'short', outfit: 'jacket', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#d9a77c', top: WHITE, bottom: '#3a3a44', accent: '#e44a4e', headband: '#e44a4e', beard: true, face: 'eye_patch', pattern: { on: 'top', color: '#e44a4e', rows: STRIPES } }],
+  [$t('天使'), { hair: 'long', outfit: 'robe', hair_color: '#d8a040', eye_color: '#4c77da', skin: '#f6ece0', top: WHITE, bottom: '#e8e6e0', accent: '#e8c070', headwear: 'halo' }],
+  [$t('恶魔'), { hair: 'spiky', outfit: 'suit', hair_color: '#2a2626', eye_color: '#d83a3a', skin: '#c4a8e0', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', headwear: 'horns' }],
+  [$t('国王'), { hair: 'short', outfit: 'robe', hair_color: '#d8a040', eye_color: '#4c77da', skin: '#f6ece0', top: '#d84a3a', bottom: '#d0a848', accent: '#4c77da', headwear: 'crown', beard: true }],
+  [$t('骑士'), { hair: 'crop', outfit: 'armor', hair_color: '#5a3626', eye_color: '#4c77da', skin: '#ecd4bc', top: '#aab2ba', bottom: '#4a4a50', accent: '#e44a4e' }],
+  [$t('宇航员'), { hair: 'short', outfit: 'space', hair_color: '#3e3a4c', eye_color: '#4c77da', skin: '#f6ece0', top: WHITE, bottom: '#e8e6e0', accent: '#e44a4e' }],
+  [$t('骷髅'), { hair: 'bald', outfit: 'skeleton', hair_color: '#2a2626', eye_color: '#d83a3a', skin: '#fbfaf6', top: '#2e2e36', bottom: '#3a3a44', accent: WHITE }],
+  [$t('朋克'), { hair: 'mohawk', outfit: 'jacket', hair_color: '#e890b0', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', face: 'sunglasses' }],
+  [$t('厨师'), { hair: 'short', outfit: 'apron', hair_color: '#5a3626', eye_color: '#6a4a2a', skin: '#ecd4bc', top: WHITE, bottom: '#4a4a50', accent: '#e44a4e', apron: CREAM, headwear: 'chef_hat', beard: true }],
+  [$t('猫耳娘'), { hair: 'twintail', outfit: 'dress', hair_color: '#e890b0', eye_color: '#e0c050', skin: '#f6ece0', top: '#c88a8e', bottom: '#3a3a44', accent: WHITE, headwear: 'cat_ears' }],
+  [$t('孙悟空'), { hair: 'spiky', outfit: 'tiger_skirt', hair_color: '#9a5e34', eye_color: '#e0c050', skin: '#f2bfb2', top: '#e8c070', bottom: '#3a3a44', accent: '#e44a4e', headwear: 'circlet', face: 'monkey_face', held: 'golden_staff' }],
+  [$t('猪八戒'), { hair: 'crop', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f2bfb2', top: '#2e2e36', bottom: '#3c4a7a', accent: '#e44a4e', headwear: 'pig_ears', face: 'pig_snout', held: 'rake' }],
+  [$t('哪吒'), { hair: 'twin_buns', outfit: 'bellyband', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#d84a3a', bottom: '#e8e6e0', accent: '#e44a4e', face: 'forehead_dot' }],
+  [$t('如来佛'), { hair: 'curls', outfit: 'kasaya', hair_color: '#4a7ad8', eye_color: '#6a4a2a', skin: '#e6c068', top: '#d84a3a', bottom: '#d0a848', accent: '#e8c070', headwear: 'aureole', face: 'forehead_dot' }],
+  [$t('唐僧'), { hair: 'bald', outfit: 'kasaya', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#d84a3a', bottom: '#d0a848', accent: '#e8c070' }],
+  [$t('诸葛亮'), { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: WHITE, bottom: '#3a3a44', accent: '#2e2e36', collar: '#2e2e36', headwear: 'scholar_cap', beard_style: 'long', held: 'fan' }],
+  [$t('关羽'), { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#c0503e', top: '#58b078', bottom: '#3a3a44', accent: '#58b078', headwear: 'scholar_cap', beard_style: 'long', held: 'guandao' }],
+  [$t('张飞'), { hair: 'spiky', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#8a6250', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', beard_style: 'bushy', held: 'snake_spear' }],
+  [$t('刘备'), { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#e8c070', bottom: '#d0a848', accent: '#e44a4e', headwear: 'official_hat', beard_style: 'long' }],
+  [$t('曹操'), { hair: 'short', outfit: 'robe', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#fbfaf6', top: '#2e2e36', bottom: '#3a3a44', accent: '#e44a4e', headwear: 'official_hat', beard_style: 'goatee' }],
+  [$t('周瑜'), { hair: 'short', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#aab2ba', bottom: '#4a4a50', accent: '#e44a4e', headwear: 'topknot_crown' }],
+  [$t('赵云'), { hair: 'short', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: WHITE, bottom: '#e8e6e0', accent: WHITE, headwear: 'topknot_crown', held: 'spear' }],
+  [$t('吕布'), { hair: 'short', outfit: 'general', hair_color: '#2a2626', eye_color: '#6a4a2a', skin: '#f6ece0', top: '#e8c070', bottom: '#4a4a50', accent: '#e44a4e', headwear: 'feather_crown', held: 'halberd' }],
 ]
 
 const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]
@@ -427,7 +428,7 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
   let original: VillagerLook = structuredClone(initial)
   const root = el('div', '', 'look-editor')
   if (!art) {
-    root.append(el('p', '地图加载后才能捏人', 'dim'))
+    root.append(el('p', $t('地图加载后才能捏人'), 'dim'))
     return { root, value: () => structuredClone(look), set: (next) => (look = next), wake() {} }
   }
   const [W, H] = art.frame
@@ -446,7 +447,7 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
     stage.append(fig)
     return { facing, c }
   })
-  const random = button('随机一套', () => change(() => (look = randomLook(look))))
+  const random = button($t('随机一套'), () => change(() => (look = randomLook(look))))
   random.className = 'look-random'
 
   // ---- 发型、衣服：缩略图按当前颜色画 ----
@@ -531,7 +532,7 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
       } else look[key] = color
     })
   const swatch = (key: ColorKey, color: string, name: string) => {
-    const b = button(color === NO_TIP ? '无' : '', () => setColor(key, color))
+    const b = button(color === NO_TIP ? $t('无') : '', () => setColor(key, color))
     b.className = color === NO_TIP ? 'look-swatch none' : 'look-swatch'
     if (color !== NO_TIP) b.style.background = color
     b.title = name
@@ -550,8 +551,8 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
             : (original[row.key] as string)
       const known = row.colors.some(([c]) => c.toLowerCase() === start.toLowerCase())
       swatches.replaceChildren(
-        ...(known ? [] : [swatch(row.key, start, `${row.label}：原来的颜色`)]),
-        ...row.colors.map(([c, name]) => swatch(row.key, c, `${row.label}：${name}`))
+        ...(known ? [] : [swatch(row.key, start, $t`${row.label}：原来的颜色`)]),
+        ...row.colors.map(([c, name]) => swatch(row.key, c, $t`${row.label}：${name}`))
       )
     }
   }
@@ -582,7 +583,7 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
   }
   const grid = el('div', '', 'look-grid')
   grid.setAttribute('role', 'group')
-  grid.setAttribute('aria-label', '4×4 花纹，点格子画')
+  grid.setAttribute('aria-label', $t('4×4 花纹，点格子画'))
   const cells: { b: HTMLButtonElement; x: number; y: number }[] = []
   for (let y = 0; y < 4; y++)
     for (let x = 0; x < 4; x++) {
@@ -595,7 +596,7 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
           setPattern(rows)
         })
       )
-      b.setAttribute('aria-label', `第 ${y + 1} 行第 ${x + 1} 格`)
+      b.setAttribute('aria-label', $t`第 ${y + 1} 行第 ${x + 1} 格`)
       cells.push({ b, x, y })
       grid.append(b)
     }
@@ -612,13 +613,13 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
     b.className = 'look-swatch'
     b.style.background = color
     b.title = name
-    b.setAttribute('aria-label', `花纹色：${name}`)
+    b.setAttribute('aria-label', $t`花纹色：${name}`)
     return { color, b }
   })
   const targetButtons = (
     [
-      ['top', '画在上衣'],
-      ['bottom', '画在下装'],
+      ['top', $t('画在上衣')],
+      ['bottom', $t('画在下装')],
     ] as const
   ).map(([on, label]) => ({
     on,
@@ -659,7 +660,7 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
   presets.append(...presetButtons)
   const patternColors = el('div', '', 'look-swatches')
   patternColors.setAttribute('role', 'group')
-  patternColors.setAttribute('aria-label', '花纹色')
+  patternColors.setAttribute('aria-label', $t('花纹色'))
   patternColors.append(...patternSwatches.map((s) => s.b))
   const targets = el('div', '', 'look-toggles')
   targets.append(...targetButtons.map((t) => t.b))
@@ -671,17 +672,17 @@ export function createLookEditor(initial: VillagerLook, onChange: () => void): L
   head.append(stage, random)
   root.append(
     head,
-    section('整套形象（一键换上，再接着改）', presetRow),
-    section('发型', hairGrid),
-    section('衣服', outfitGrid),
-    section('奇装异服', costumeGrid),
-    section('颜色', colors),
-    section('头上', headGrid),
-    section('脸上', faceGrid),
-    section('胡子', beardGrid),
-    section('手里', heldGrid),
-    section('配饰', toggles),
-    section('花纹（点格子画，跟着衣服走）', pattern)
+    section($t('整套形象（一键换上，再接着改）'), presetRow),
+    section($t('发型'), hairGrid),
+    section($t('衣服'), outfitGrid),
+    section($t('奇装异服'), costumeGrid),
+    section($t('颜色'), colors),
+    section($t('头上'), headGrid),
+    section($t('脸上'), faceGrid),
+    section($t('胡子'), beardGrid),
+    section($t('手里'), heldGrid),
+    section($t('配饰'), toggles),
+    section($t('花纹（点格子画，跟着衣服走）'), pattern)
   )
 
   function render() {

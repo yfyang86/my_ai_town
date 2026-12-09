@@ -24,7 +24,7 @@ import {
   type DepthBlur,
   type QualityChoice,
 } from '../quality'
-import { $t } from '../i18n.ts'
+import { $t, langSwitch } from '../i18n.ts'
 
 // 显示：全屏 / 界面动画 / 文字大小 / 地图俯角 / 失焦模糊 / 画质，全部存本机 localStorage、即时生效，不走后端。
 // 与原「游戏设置」对话框（gamePreferences）同一份存储键；入口已合并进设定中心。
@@ -63,6 +63,7 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
   const root = el('section', '', 'spage')
   root.append(el('h2', $t('显示')))
   const rows = el('div', '', 'set-rows')
+  rows.append(settingRow('语言 · Language', $t('换了以后这一页会重新载入'), langSwitch()))
   const status = el('p', '', 'page-status')
   status.setAttribute('role', 'status')
 

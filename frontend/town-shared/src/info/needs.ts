@@ -2,6 +2,7 @@ import type { NeedKind, NeedStateView, NeedsTuning, PhysiologySwitches } from '.
 
 import { NEED_BANDS } from '../needsRules'
 import { gameIcon } from '../game/icons'
+import { $t } from '../i18n.ts'
 const BAND_CLASS: Record<string, string> = Object.fromEntries(
   Object.entries(NEED_BANDS).map(([id, band]) => [id, band.class])
 )
@@ -15,10 +16,10 @@ const BAND_SEVERITY: Record<string, number> = Object.fromEntries(
 export const NEED_ORDER: NeedKind[] = ['fullness', 'energy', 'water', 'health']
 /** 关掉的项没有后端数据，灰条上写的名字 */
 const NEED_NAMES: Record<NeedKind, string> = {
-  fullness: '饱腹',
-  energy: '精力',
-  water: '水分',
-  health: '健康',
+  fullness: $t('饱腹'),
+  energy: $t('精力'),
+  water: $t('水分'),
+  health: $t('健康'),
 }
 export const NEED_ICONS: Record<NeedKind, string> = {
   fullness: 'food',
@@ -99,7 +100,7 @@ export function createNeedsView(
     // 三个分界：撑不住(collapse) / 重新考虑(ring) / 出现不适(voiced)
     const marks =
       els.kind === 'health' ? healthMarks : [tuning.collapse, tuning.ring, tuning.voiced]
-    els.marks = `分界线：${marks.join(' / ')}`
+    els.marks = $t`分界线：${marks.join(' / ')}`
   }
 
   function row(n: NeedStateView) {
@@ -121,8 +122,8 @@ export function createNeedsView(
     const els = row({ kind, need: name, value: 0, band: 'steady', text: '' })
     els.root.className = 'need need-off'
     for (const pip of els.pips) pip.classList.remove('on')
-    els.state.textContent = '已关闭'
-    els.root.title = `${name}已在世界设定中关闭，数值保留，不参与生活与决策`
+    els.state.textContent = $t('已关闭')
+    els.root.title = $t`${name}已在世界设定中关闭，数值保留，不参与生活与决策`
     els.track.removeAttribute('aria-valuenow')
     lastBand.delete(kind)
     lastText.delete(kind)
@@ -148,7 +149,7 @@ export function createNeedsView(
     els.state.textContent = word
     els.root.title = `${n.need} · ${value} · ${n.text || BAND_LABEL[n.band] || n.band}${els.marks ? '\n' + els.marks : ''}`
     els.track.setAttribute('role', 'meter')
-    els.track.setAttribute('aria-label', word ? `${n.need}，${word}` : n.need)
+    els.track.setAttribute('aria-label', word ? $t`${n.need}，${word}` : n.need)
     els.track.setAttribute('aria-valuemin', '0')
     els.track.setAttribute('aria-valuemax', '100')
     els.track.setAttribute('aria-valuenow', String(value))
@@ -161,7 +162,7 @@ export function createNeedsView(
       els.root.classList.add('flash')
       const worse = (BAND_SEVERITY[n.band] ?? 0) > (BAND_SEVERITY[prev] ?? 0)
       onChange(
-        `${residentName}${n.need} ${value}：${lastText.get(n.kind) ?? prev} → ${n.text || BAND_LABEL[n.band] || n.band}`,
+        $t`${residentName}${n.need} ${value}：${lastText.get(n.kind) ?? prev} → ${n.text || BAND_LABEL[n.band] || n.band}`,
         worse
       )
     }

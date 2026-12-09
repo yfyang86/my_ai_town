@@ -4,6 +4,7 @@ import type { LookChoice } from './looks'
 import { field, keycap, markerSvg } from './view'
 import { isTouch } from '../platform'
 import { button, el } from '../dom'
+import { $t } from '../i18n.ts'
 
 type Actor = NonNullable<AvatarState['actor']>
 
@@ -27,7 +28,7 @@ function entryPill(openDialog: () => void) {
   return { pill, dot, text }
 }
 // 「化身」这个词新手不认识：悬停时说清是什么
-const ENTRY_TITLE = '用一个自己的角色进镇走走；走到村民身边就能和他们说话'
+const ENTRY_TITLE = $t('用一个自己的角色进镇走走；走到村民身边就能和他们说话')
 
 /** 进入对话框：实时预览、预设色（或外观）、说明出现地点与键位 */
 function entryDialog(
@@ -41,22 +42,25 @@ function entryDialog(
   const dialog = el('form')
   dialog.className = 'avatar-dialog'
   dialog.setAttribute('role', 'dialog')
-  dialog.setAttribute('aria-label', '进入小镇')
-  const title = el('h3', '进入小镇')
+  dialog.setAttribute('aria-label', $t('进入小镇'))
+  const title = el('h3', $t('进入小镇'))
   const preview = el('div'),
     previewMark = el('span')
   preview.className = 'avatar-preview'
   previewMark.className = 'avatar-preview-mark'
-  if (choice.hasLooks) preview.append(el('p', '选一个样子。村民会记住这个名字，改名不换人。'))
+  if (choice.hasLooks) preview.append(el('p', $t('选一个样子。村民会记住这个名字，改名不换人。')))
   else
-    preview.append(previewMark, el('p', '这是你在地图上的样子。村民会记住这个名字，改名不换人。'))
+    preview.append(
+      previewMark,
+      el('p', $t('这是你在地图上的样子。村民会记住这个名字，改名不换人。'))
+    )
   preview.classList.toggle('avatar-preview-text', choice.hasLooks)
   const name = el('input')
-  name.placeholder = '你的名字'
+  name.placeholder = $t('你的名字')
   name.maxLength = 24
-  name.value = '旅人'
+  name.value = $t('旅人')
   name.required = true
-  name.setAttribute('aria-label', '化身名字')
+  name.setAttribute('aria-label', $t('化身名字'))
   const refreshPreview = () => {
     if (!choice.hasLooks) previewMark.replaceChildren(markerSvg(picker.value, 56))
   }
@@ -64,15 +68,15 @@ function entryDialog(
   refreshPreview()
   const hint = el('p')
   hint.className = 'avatar-hint'
-  const enter = el('button', '进入小镇')
+  const enter = el('button', $t('进入小镇'))
   enter.type = 'submit'
   enter.className = 'avatar-primary'
-  const cancel = button('取消', () => closeDialog())
+  const cancel = button($t('取消'), () => closeDialog())
   cancel.className = 'avatar-ghost'
   const actions = el('div')
   actions.className = 'avatar-dialog-actions'
   actions.append(cancel, enter)
-  const nameField = field('名字', name),
+  const nameField = field($t('名字'), name),
     lookField = field(choice.caption, picker.root)
   const fields = choice.hasLooks ? [lookField, nameField] : [nameField, lookField]
   dialog.append(title, preview, ...fields, hint, actions)
@@ -86,27 +90,27 @@ function entryDialog(
 
 /** 对话框里的说明：从哪里出现、怎样走动和互动。 */
 function showHint(hint: HTMLElement, returning: boolean) {
-  const where = returning ? '你会回到上次离开的位置。' : '你会从小镇入口出现。'
+  const where = returning ? $t('你会回到上次离开的位置。') : $t('你会从小镇入口出现。')
   // 触屏没有键盘：说摇杆和右下的按钮
   if (isTouch()) {
     hint.replaceChildren(
       where,
-      ' 点地图走过去，或者拖左下的摇杆；靠近人或东西时，点右下的按钮和他们互动。'
+      $t(' 点地图走过去，或者拖左下的摇杆；靠近人或东西时，点右下的按钮和他们互动。')
     )
     return
   }
   hint.replaceChildren(
     where,
-    ' 点地图走过去，点人或东西走过去并互动；也可以用 ',
+    $t(' 点地图走过去，点人或东西走过去并互动；也可以用 '),
     keycap('W'),
     keycap('A'),
     keycap('S'),
     keycap('D'),
-    ' 移动，',
+    $t(' 移动，'),
     keycap('E'),
-    ' 和身边的东西互动，',
+    $t(' 和身边的东西互动，'),
     keycap('B'),
-    ' 打开背包。'
+    $t(' 打开背包。')
   )
 }
 
@@ -143,8 +147,8 @@ export function createAvatarEntry(
         picker.set(actor.appearance.color)
         dialog.refreshPreview()
       }
-      dialog.title.textContent = actor ? '回到小镇' : '进入小镇'
-      dialog.enter.textContent = actor ? '回到上次的位置' : '进入小镇'
+      dialog.title.textContent = actor ? $t('回到小镇') : $t('进入小镇')
+      dialog.enter.textContent = actor ? $t('回到上次的位置') : $t('进入小镇')
       showHint(dialog.hint, !!actor)
       backdrop.hidden = false
       pill.pill.hidden = true
@@ -168,15 +172,15 @@ export function createAvatarEntry(
       pill.pill.hidden = !view.supported || view.controlling || !backdrop.hidden
       pill.pill.disabled = !view.online || view.occupied
       pill.text.textContent = !view.online
-        ? '等小镇连上…'
+        ? $t('等小镇连上…')
         : view.occupied
-          ? '已有页面控制人物'
+          ? $t('已有页面控制人物')
           : view.actor
-            ? '继续化身'
-            : '进入化身'
+            ? $t('继续化身')
+            : $t('进入化身')
       pill.pill.title =
         view.actor && view.online && !view.occupied
-          ? `回到小镇，继续扮演${view.actor.name}`
+          ? $t`回到小镇，继续扮演${view.actor.name}`
           : ENTRY_TITLE
       const next = view.supported && !pill.pill.disabled
       if (next !== available) {

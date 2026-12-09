@@ -10,6 +10,7 @@ import { createMiraclesSwitch, createPhysiologySwitches, physiologySummary } fro
 import { createRecordingSection } from './recording'
 import { createResetSection } from './reset'
 import './panel.css'
+import { $t } from '../i18n.ts'
 
 export function createTownPanel(deps: {
   world: WorldSettingsController
@@ -24,10 +25,10 @@ export function createTownPanel(deps: {
   const title = el('h2', deps.townName)
   title.id = 'town-panel-title'
   const titles = el('div', '', 'town-panel-titles')
-  titles.append(title, el('small', '这一局的设定 · 跟着存档走'))
+  titles.append(title, el('small', $t('这一局的设定 · 跟着存档走')))
   const close = button('', () => tryClose(), 'town-panel-close')
   close.append(gameIcon('close', true))
-  close.setAttribute('aria-label', '关闭')
+  close.setAttribute('aria-label', $t('关闭'))
   const head = el('header', '', 'town-panel-head')
   head.append(titles, close)
 
@@ -36,12 +37,12 @@ export function createTownPanel(deps: {
   const physiology = createPhysiologySwitches(deps.world, { idPrefix: 'town-physiology' })
   const physiologyState = el('span', '', 'town-physiology-state')
   const physiologyHead = el('summary')
-  physiologyHead.append(el('b', '村民生理'), physiologyState)
+  physiologyHead.append(el('b', $t('村民生理')), physiologyState)
   const physiologyBox = el('details', '', 'town-physiology')
   physiologyBox.append(physiologyHead, physiology.el)
   const rules = el('section', '', 'town-section town-rules')
   rules.append(
-    el('h3', '规则'),
+    el('h3', $t('规则')),
     deps.world.strangersSwitch(),
     physiologyBox,
     createMiraclesSwitch(deps.world)
@@ -87,7 +88,7 @@ export function createTownPanel(deps: {
   function tryClose() {
     if (
       dirty() &&
-      !confirm('世界观或规则里有没保存的修改。\n「确定」放弃修改并关上；「取消」继续编辑。')
+      !confirm($t('世界观或规则里有没保存的修改。\n「确定」放弃修改并关上；「取消」继续编辑。'))
     )
       return
     discardAll()

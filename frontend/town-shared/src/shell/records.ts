@@ -6,6 +6,7 @@ import { button, el } from '../dom'
 import { clock as clockOf } from '../format'
 import { errorText } from '../format'
 import './records.css'
+import { $t } from '../i18n.ts'
 
 type Kind = 'chat' | 'thought' | 'event' | 'trace'
 type Format = 'json' | 'jsonl' | 'text'
@@ -16,19 +17,19 @@ export type RecordLine = { kind: Kind; at: number; world: string; minutes?: numb
 >
 
 const KINDS: { kind: Kind; label: string; hint: string }[] = [
-  { kind: 'chat', label: '对话', hint: '私聊里的每一句、玩法里的发言' },
-  { kind: 'thought', label: '想法', hint: '每次做决定时心里想的和来由' },
-  { kind: 'event', label: '世界日志', hint: '走动、活动、检定、战斗这些发生过的事' },
+  { kind: 'chat', label: $t('对话'), hint: $t('私聊里的每一句、玩法里的发言') },
+  { kind: 'thought', label: $t('想法'), hint: $t('每次做决定时心里想的和来由') },
+  { kind: 'event', label: $t('世界日志'), hint: $t('走动、活动、检定、战斗这些发生过的事') },
   {
     kind: 'trace',
-    label: '模型轨迹',
-    hint: '发给模型的请求、回复、工具调用和结果，很大；记不记完整题面看设定里的「日志」',
+    label: $t('模型轨迹'),
+    hint: $t('发给模型的请求、回复、工具调用和结果，很大；记不记完整题面看设定里的「日志」'),
   },
 ]
 const FORMATS: { format: Format; label: string; ext: string; mime: string }[] = [
   { format: 'json', label: 'JSON', ext: 'json', mime: 'application/json' },
-  { format: 'jsonl', label: 'JSONL（一行一条）', ext: 'jsonl', mime: 'application/x-ndjson' },
-  { format: 'text', label: '文字（给人读）', ext: 'md', mime: 'text/markdown' },
+  { format: 'jsonl', label: $t('JSONL（一行一条）'), ext: 'jsonl', mime: 'application/x-ndjson' },
+  { format: 'text', label: $t('文字（给人读）'), ext: 'md', mime: 'text/markdown' },
 ]
 
 /** 管理服务给的原文（每种一段，每行一条 JSON）拆成条目，按世界里的先后排；写到一半的最后一行不要 */
@@ -54,7 +55,7 @@ export function parseRecords(kinds: Partial<Record<Kind, string>>): RecordLine[]
     (best, l) => (l.world && (!best || l.at > best.at) ? l : best),
     null
   )
-  for (const l of lines) if (!l.world) l.world = latest?.world ?? '（只有轨迹）'
+  for (const l of lines) if (!l.world) l.world = latest?.world ?? $t('（只有轨迹）')
   // 同一个世界里按世界分钟排；不同的世界（重置过）按现实时间分先后
   const born = new Map<string, number>()
   for (const l of lines) born.set(l.world, Math.min(born.get(l.world) ?? Infinity, l.at))
@@ -80,13 +81,13 @@ function lineText(l: RecordLine): string {
   const when = typeof l.clock === 'string' && l.clock ? l.clock : clockOf(l.minutes ?? 0)
   const name = typeof l.name === 'string' ? l.name : ''
   if (l.kind === 'chat') {
-    const withWhom = Array.isArray(l.with) ? (l.with as string[]).join('、') : ''
-    const where = l.occasion ? `（${l.occasion as string}）` : withWhom ? ` → ${withWhom}` : ''
-    return `[${when}] 【对话】${name}${where}：${l.text as string}`
+    const withWhom = Array.isArray(l.with) ? (l.with as string[]).join($t('、')) : ''
+    const where = l.occasion ? $t`（${l.occasion as string}）` : withWhom ? ` → ${withWhom}` : ''
+    return $t`[${when}] 【对话】${name}${where}：${l.text as string}`
   }
   if (l.kind === 'thought') {
     const trigger = (l.trigger as { text?: string } | undefined)?.text
-    return `[${when}] 【想法】${name}${trigger ? `（${trigger}）` : ''}：${l.text as string}`
+    return $t`[${when}] 【想法】${name}${trigger ? $t`（${trigger}）` : ''}：${l.text as string}`
   }
   if (l.kind === 'event') return `[${when}] ${l.text as string}`
   const t = (l.trace ?? {}) as {
@@ -96,7 +97,7 @@ function lineText(l: RecordLine): string {
     data?: unknown
   }
   const model = (l.model_snapshot as { model?: string } | null)?.model
-  return `[${when}] 【轨迹】${t.actor_id ?? ''} ${t.event ?? ''}${t.request_id ? ` #${t.request_id}` : ''}${model ? `（${model}）` : ''} ${brief(t.data, 400)}`
+  return $t`[${when}] 【轨迹】${t.actor_id ?? ''} ${t.event ?? ''}${t.request_id ? ` #${t.request_id}` : ''}${model ? $t`（${model}）` : ''} ${brief(t.data, 400)}`
 }
 
 /** 拼成要下载的文件内容 */
@@ -114,12 +115,12 @@ export function renderRecords(
       null,
       1
     )
-  const out = [`# ${town.name} · 记录`, '']
+  const out = [$t`# ${town.name} · 记录`, '']
   let world = ''
   for (const l of lines) {
     if (l.world !== world) {
       world = l.world
-      out.push('', `## 世界 ${world}（${new Date(l.at).toLocaleString()} 起）`, '')
+      out.push('', $t`## 世界 ${world}（${new Date(l.at).toLocaleString()} 起）`, '')
     }
     out.push(lineText(l))
   }
@@ -151,7 +152,7 @@ export function openRecords(town: { id: string; name: string }) {
   let format: Format = 'json'
   const status = el(
     'p',
-    '记录一直在记，随时能下载；世界开着时下载到的是到此刻为止的。',
+    $t('记录一直在记，随时能下载；世界开着时下载到的是到此刻为止的。'),
     'records-status'
   )
   const kinds = el('div', '', 'records-kinds')
@@ -175,24 +176,24 @@ export function openRecords(town: { id: string; name: string }) {
     row.append(radio, f.label)
     formats.append(row)
   }
-  const go = button('下载', () => void download(), 'primary')
+  const go = button($t('下载'), () => void download(), 'primary')
   async function download() {
     if (!chosen.size) {
-      status.textContent = '先勾上要下载的种类。'
+      status.textContent = $t('先勾上要下载的种类。')
       return
     }
     go.disabled = true
-    status.textContent = '正在取记录…'
+    status.textContent = $t('正在取记录…')
     try {
       const response = await fetch(
         `/api/towns/${encodeURIComponent(town.id)}/transcript?kinds=${[...chosen].join(',')}`,
         { headers: { 'X-Town-Client': '1' } }
       )
       const data = await response.json().catch(() => null)
-      if (!response.ok) throw Error(data?.error ?? `小镇服务返回 ${response.status}`)
+      if (!response.ok) throw Error(data?.error ?? $t`小镇服务返回 ${response.status}`)
       const lines = parseRecords(data.kinds ?? {})
       if (!lines.length) {
-        status.textContent = '还没有记下东西：让世界跑一阵再来。'
+        status.textContent = $t('还没有记下东西：让世界跑一阵再来。')
         return
       }
       const f = FORMATS.find((x) => x.format === format) ?? FORMATS[0]
@@ -201,22 +202,22 @@ export function openRecords(town: { id: string; name: string }) {
       const content = renderRecords(lines, format, town)
       const bytes = save(`records-${town.id.slice(0, 18)}-${stamp}.${f.ext}`, f.mime, content)
       const parts = KINDS.filter((k) => chosen.has(k.kind))
-        .map((k) => `${k.label} ${lines.filter((l) => l.kind === k.kind).length} 条`)
-        .join('，')
-      status.textContent = `已下载：${parts}（${(bytes / 1024 / 1024).toFixed(1)} MB）。`
+        .map((k) => $t`${k.label} ${lines.filter((l) => l.kind === k.kind).length} 条`)
+        .join($t('，'))
+      status.textContent = $t`已下载：${parts}（${(bytes / 1024 / 1024).toFixed(1)} MB）。`
     } catch (error) {
-      status.textContent = `没下载成：${errorText(error)}`
+      status.textContent = $t`没下载成：${errorText(error)}`
     } finally {
       go.disabled = false
     }
   }
   const head = el('header')
   head.append(
-    el('strong', '记录'),
-    button('关闭', () => dialog.close())
+    el('strong', $t('记录')),
+    button($t('关闭'), () => dialog.close())
   )
   const body = el('div', '', 'records-body')
-  body.append(el('h4', '要哪几种'), kinds, el('h4', '格式'), formats, status)
+  body.append(el('h4', $t('要哪几种')), kinds, el('h4', $t('格式')), formats, status)
   const foot = el('footer')
   foot.append(go)
   dialog.append(head, body, foot)

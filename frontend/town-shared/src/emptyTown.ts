@@ -8,6 +8,7 @@ import { portraitFor, templateKey } from './portraits'
 import type { PopulationView, TemplateCard } from './protocol'
 import { modelLine } from './residents/modelLine'
 import { peopleCount, PICKS, recommended, recommendReason, roomLeft } from './residents/recommend'
+import { $t } from './i18n.ts'
 
 export function installEmptyTown(
   map: HTMLElement,
@@ -43,8 +44,8 @@ export function installEmptyTown(
     const picks = cards ? recommended(cards, Math.min(PICKS.length, room)) : []
     const actions = el('div', '', 'empty-town-actions')
     const body: HTMLElement[] = [
-      el('h2', '小镇里还没有村民'),
-      el('p', '请几位村民搬进来，他们会按自己的性格过日子。'),
+      el('h2', $t('小镇里还没有村民')),
+      el('p', $t('请几位村民搬进来，他们会按自己的性格过日子。')),
     ]
     if (picks.length) {
       const faces = el('div', '', 'empty-faces')
@@ -59,14 +60,14 @@ export function installEmptyTown(
       }
       const words = el('div', '', 'empty-rec-words')
       words.append(
-        el('b', `推荐先请：${picks.map((c) => c.name).join('、')}`),
-        el('span', `${recommendReason(picks)}人选和人数都能改。`)
+        el('b', $t`推荐先请：${picks.map((c) => c.name).join($t('、'))}`),
+        el('span', $t`${recommendReason(picks)}人选和人数都能改。`)
       )
       const rec = el('div', '', 'empty-rec')
       rec.append(faces, words)
       body.push(rec)
       const go = button(
-        inviting ? '正在请…' : `请他们${peopleCount(picks.length)}住进来`,
+        inviting ? $t('正在请…') : $t`请他们${peopleCount(picks.length)}住进来`,
         () => {
           inviting = true
           render()
@@ -80,7 +81,7 @@ export function installEmptyTown(
       go.disabled = inviting
       actions.append(
         go,
-        button('自己挑', () => deps.library())
+        button($t('自己挑'), () => deps.library())
       )
       body.push(
         actions,
@@ -97,8 +98,8 @@ export function installEmptyTown(
     } else {
       // 村民库还没读到，或者库里的人都住进来了：照旧新建或去库里挑
       actions.append(
-        button('＋ 新建村民', () => deps.create(), 'primary'),
-        button('从村民库挑选', () => deps.library())
+        button($t('＋ 新建村民'), () => deps.create(), 'primary'),
+        button($t('从村民库挑选'), () => deps.library())
       )
       body.push(actions)
     }

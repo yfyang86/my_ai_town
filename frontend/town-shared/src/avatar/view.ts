@@ -1,5 +1,6 @@
 import type { AvatarInteraction, AvatarState } from './types'
 import { button, el } from '../dom'
+import { $t } from '../i18n.ts'
 // 化身界面的小部件：面板按钮、按键提示、标记预览、色板，以及查交谈的几个函数。三个面板与控制器共用。
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -63,7 +64,7 @@ export function colorPicker(initial: string, onChange: (color: string) => void) 
   const custom = el('input')
   custom.type = 'color'
   custom.value = initial
-  custom.setAttribute('aria-label', '自定义颜色')
+  custom.setAttribute('aria-label', $t('自定义颜色'))
   let value = initial
   const swatches: HTMLButtonElement[] = []
   const mark = () => {
@@ -81,7 +82,7 @@ export function colorPicker(initial: string, onChange: (color: string) => void) 
     s.type = 'button'
     s.dataset.color = color
     s.style.setProperty('--swatch', color)
-    s.setAttribute('aria-label', `颜色 ${color}`)
+    s.setAttribute('aria-label', $t`颜色 ${color}`)
     s.onclick = () => set(color, true)
     swatches.push(s)
     root.append(s)
@@ -134,15 +135,15 @@ export function pendingTalk(state: AvatarState, other: string): AvatarInteractio
 export function partnerNames(state: AvatarState, talk: AvatarInteraction) {
   const me = state.actor?.id
   const ids = (talk.members ?? [talk.initiator, talk.partner]).filter((id) => id !== me)
-  return ids.map((id) => personName(state, talk, id)).join('、') || '对方'
+  return ids.map((id) => personName(state, talk, id)).join($t('、')) || $t('对方')
 }
 /** 一个人的名字：附近的人或交谈记录里有就用，否则叫「对方」；是自己时为「你」 */
 export function personName(state: AvatarState, talk: AvatarInteraction | undefined, id: string) {
-  if (id === state.actor?.id) return '你'
+  if (id === state.actor?.id) return $t('你')
   return (
     state.nearby?.find((n) => n.id === id)?.name ??
     talk?.entries?.find((e) => e.actor === id)?.name ??
     state.interactions?.flatMap((i) => i.entries ?? []).find((e) => e.actor === id)?.name ??
-    '对方'
+    $t('对方')
   )
 }

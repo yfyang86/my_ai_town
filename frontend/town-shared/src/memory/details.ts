@@ -3,6 +3,7 @@ import { goalStatusLabels, noteStatusLabels } from '../labels'
 import { button, el } from '../dom'
 import { clock } from '../format'
 import type { NotebookDetail, NotebookEntry, NotebookSection } from './protocol'
+import { $t } from '../i18n.ts'
 
 type Load = (
   entry: NotebookEntry,
@@ -34,14 +35,14 @@ export function createDetails(load: Load) {
     const current = generation
     const request = load(entry, section, offset)
       .then((result) => {
-        if (current !== generation) throw new Error('页面已切换')
+        if (current !== generation) throw new Error($t('页面已切换'))
         if (
           result.key !== entry.key ||
           result.version !== entry.version ||
           result.section !== section ||
           result.offset !== offset
         )
-          throw new Error('记录已变化，请重新打开这一页')
+          throw new Error($t('记录已变化，请重新打开这一页'))
         const next: Cached = {
           text: (value?.text ?? (section === 'text' ? entry.text : '')) + result.text,
           entries: [...(value?.entries ?? []), ...result.entries],
@@ -65,15 +66,15 @@ export function createDetails(load: Load) {
       box.replaceChildren(prose(value?.text ?? entry.text, small ? 'nb-source-prose' : 'nb-prose'))
       if (value ? value.next !== null : Array.from(entry.text).length < entry.text_chars) {
         const more = button(
-          value ? '继续读取正文' : '展开全文',
+          value ? $t('继续读取正文') : $t('展开全文'),
           () => {
             more.disabled = true
-            more.textContent = '正在读取…'
+            more.textContent = $t('正在读取…')
             get(entry, 'text', true)
               .then(draw)
               .catch((error) => {
                 more.disabled = false
-                more.textContent = `${error.message} · 重试`
+                more.textContent = $t`${error.message} · 重试`
               })
           },
           'nb-text-button'
@@ -90,15 +91,17 @@ export function createDetails(load: Load) {
     details.dataset.detailKey = key
     const label =
       section === 'sources'
-        ? `查看依据 · ${entry.source_count} 条来源记录`
-        : `查看以前的记录 · ${entry.history_count} 次更新`
+        ? $t`查看依据 · ${entry.source_count} 条来源记录`
+        : $t`查看以前的记录 · ${entry.history_count} 次更新`
     details.append(el('summary', label))
     const contents = el('div', '', 'nb-source-list')
     details.append(contents)
     function draw(value: Cached) {
       contents.replaceChildren()
       if (section === 'history')
-        contents.append(el('p', '下面保留修改前的原文；现在的认识见上方正文。', 'nb-history-note'))
+        contents.append(
+          el('p', $t('下面保留修改前的原文；现在的认识见上方正文。'), 'nb-history-note')
+        )
       for (const source of value.entries) {
         const row = el('article', '', 'nb-source-item')
         row.dataset.entryKey = source.key
@@ -115,11 +118,11 @@ export function createDetails(load: Load) {
         if (section === 'history' && source.source_count) row.append(disclosure(source, 'sources'))
         contents.append(row)
       }
-      if (!value.entries.length) contents.append(el('p', '没有可读取的来源记录。', 'nb-note'))
+      if (!value.entries.length) contents.append(el('p', $t('没有可读取的来源记录。'), 'nb-note'))
       if (value.next !== null)
         contents.append(
           button(
-            `继续读取（已显示 ${value.entries.length}/${value.total}）`,
+            $t`继续读取（已显示 ${value.entries.length}/${value.total}）`,
             () => fill(true),
             'nb-text-button'
           )
@@ -131,14 +134,14 @@ export function createDetails(load: Load) {
         draw(value)
         return
       }
-      const status = el('p', '正在读取…', 'nb-note')
+      const status = el('p', $t('正在读取…'), 'nb-note')
       if (!more) contents.replaceChildren(status)
       else contents.append(status)
       get(entry, section, more)
         .then(draw)
         .catch((error) => {
           status.textContent = error.message
-          contents.append(button('重试', () => fill(more), 'nb-text-button'))
+          contents.append(button($t('重试'), () => fill(more), 'nb-text-button'))
         })
     }
     details.addEventListener('toggle', () => {

@@ -19,6 +19,7 @@ import {
   type ViewHandle,
 } from './residents/state'
 import type { RosterFrame } from './shell/panel'
+import { $t } from './i18n.ts'
 
 export type { ResidentsDeps } from './residents/state'
 
@@ -46,7 +47,7 @@ function noticeBar(ctx: ResidentsContext) {
   if (ctx.game)
     bar.append(
       gameIcon(notice.warning ? 'status' : 'check'),
-      el('span', notice.residentId ? '已入住小镇' : notice.text)
+      el('span', notice.residentId ? $t('已入住小镇') : notice.text)
     )
   else bar.append(el('span', notice.text))
   if (notice.residentId) bar.append(ctx.locateButton(notice.residentId))
@@ -74,7 +75,7 @@ export function initResidentsPage(deps: ResidentsDeps) {
         const i = waiters.indexOf(waiter)
         if (i < 0) return
         waiters.splice(i, 1)
-        reject(Error('小镇没有及时回应，请检查连接后重试'))
+        reject(Error($t('小镇没有及时回应，请检查连接后重试')))
       }, ms)
     })
   }
@@ -102,7 +103,7 @@ export function initResidentsPage(deps: ResidentsDeps) {
         await waitFor((m) => (m.type === 'population' ? m.population : undefined))
       }
       const population = state.population as PopulationView | null
-      if (!population) throw Error('还没读到小镇的居民登记')
+      if (!population) throw Error($t('还没读到小镇的居民登记'))
       for (const id of ids) {
         const name = state.cards.find((c) => c.template_id === id)?.name ?? id
         try {
@@ -110,7 +111,7 @@ export function initResidentsPage(deps: ResidentsDeps) {
           const preview: JoinPreview = await waitFor((m) =>
             m.type === 'join_preview' && m.preview.template_id === id ? m.preview : undefined
           )
-          if (!preview.ok) throw Error(preview.problems.join('；') || '现在不能加入')
+          if (!preview.ok) throw Error(preview.problems.join($t('；')) || $t('现在不能加入'))
           const op_id = newId()
           deps.send({
             type: 'join_resident',
@@ -133,7 +134,7 @@ export function initResidentsPage(deps: ResidentsDeps) {
           joined.push(outcome)
           done.add(id)
         } catch (error) {
-          failed.push(`${name}：${error instanceof Error ? error.message : String(error)}`)
+          failed.push($t`${name}：${error instanceof Error ? error.message : String(error)}`)
         }
       }
     } catch (error) {
@@ -182,7 +183,7 @@ export function initResidentsPage(deps: ResidentsDeps) {
       lifecycle.close()
     },
     locateButton: (id) =>
-      button(game ? '查看居民' : '在地图上看', () => {
+      button(game ? $t('查看居民') : $t('在地图上看'), () => {
         lifecycle.close()
         if (game) deps.onLocate(id)
         else deps.onFollow(id)
@@ -217,14 +218,14 @@ export function initResidentsPage(deps: ResidentsDeps) {
       setTab(tab === 'library' ? tab : 'roster')
     }
   $('residents-back').onclick = ctx.close
-  if (game) iconLabel($('residents-back'), 'close', '关闭')
+  if (game) iconLabel($('residents-back'), 'close', $t('关闭'))
 
   /** 原型村民库：标题栏放「＋ 新建人物」primary 按钮（仅库 tab 显示） */
   function syncHeaderNew() {
     if (!game) return
     if (!headNew) {
       headNew = button(
-        '＋ 新建人物',
+        $t('＋ 新建人物'),
         () => {
           state.view = { kind: 'editor' }
           render()
@@ -347,7 +348,7 @@ function handleResidentsMsg(
       // 加入命令失败：结束等待并写明原因。
       if (msg.request_id !== undefined && state.pending?.op_id === msg.request_id) {
         state.pending = null
-        state.notice = { text: `未加入：${msg.message}`, warning: true }
+        state.notice = { text: $t`未加入：${msg.message}`, warning: true }
         ctx.render()
         return true
       }
@@ -357,7 +358,7 @@ function handleResidentsMsg(
       else if (state.pending?.op_id === msg.op_id) {
         // 服务器从未提交这次操作：可以放心重新点选，不会产生第二个人
         state.pending = null
-        state.notice = { text: '上次加入没有提交到服务器，请重新确认', warning: true }
+        state.notice = { text: $t('上次加入没有提交到服务器，请重新确认'), warning: true }
         ctx.render()
       }
       return true

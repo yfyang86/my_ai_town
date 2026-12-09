@@ -11,6 +11,7 @@ import type {
   NotebookSection,
   NotebookView,
 } from './protocol'
+import { $t } from '../i18n.ts'
 
 interface Actions {
   navigate(category: NotebookCategory, offset?: number, focus?: string, paging?: boolean): void
@@ -39,9 +40,9 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
   const layout = el('div', '', 'nb-layout')
   const side = el('aside', '', 'nb-sidebar')
   const nav = el('nav', '', 'nb-nav')
-  nav.setAttribute('aria-label', '记忆分类')
+  nav.setAttribute('aria-label', $t('记忆分类'))
   const progress = el('div', '', 'nb-progress')
-  side.append(el('p', '记住了什么', 'nb-nav-label'), nav, progress)
+  side.append(el('p', $t('记住了什么'), 'nb-nav-label'), nav, progress)
   const content = el('section', '', 'nb-content')
   const heading = el('div', '', 'nb-heading')
   const intro = el('div')
@@ -89,23 +90,23 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
     const box = el('div', '', 'nb-empty')
     const eventCount = view.counts.find((c) => c.category === 'events')?.count ?? 0
     let label = category.empty,
-      reason = '先保留已经发生的经历；有了实际整理出的内容，再放到这个分类里。'
+      reason = $t('先保留已经发生的经历；有了实际整理出的内容，再放到这个分类里。')
     if (query.category === 'recent') {
-      label = eventCount ? category.empty : '还没有记忆记录'
+      label = eventCount ? category.empty : $t('还没有记忆记录')
       reason = eventCount
-        ? `已有 ${eventCount} 条原始记录，尚未形成每日摘要。`
-        : '之后发生的经历会先记录下来，再由居民整理成摘要和认识。'
+        ? $t`已有 ${eventCount} 条原始记录，尚未形成每日摘要。`
+        : $t('之后发生的经历会先记录下来，再由居民整理成摘要和认识。')
     }
-    if (query.category === 'goals') reason = '之后记下的目标和承诺，会在这里保留。'
-    if (query.category === 'events') reason = '还没有可追溯的经历。'
+    if (query.category === 'goals') reason = $t('之后记下的目标和承诺，会在这里保留。')
+    if (query.category === 'events') reason = $t('还没有可追溯的经历。')
     if (query.search.trim()) {
-      label = '没有找到相关记录'
-      reason = '试试人物、地点或具体事情的关键词。'
+      label = $t('没有找到相关记录')
+      reason = $t('试试人物、地点或具体事情的关键词。')
     }
     box.append(icon(category.icon), el('h3', label), el('p', reason))
-    if (query.search.trim()) box.append(button('清除搜索', actions.clearSearch, 'nb-primary'))
+    if (query.search.trim()) box.append(button($t('清除搜索'), actions.clearSearch, 'nb-primary'))
     else if (eventCount && query.category !== 'events')
-      box.append(button('查看已记录的经历', () => actions.navigate('events'), 'nb-primary'))
+      box.append(button($t('查看已记录的经历'), () => actions.navigate('events'), 'nb-primary'))
     return box
   }
   function card(entry: NotebookEntry) {
@@ -114,26 +115,30 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
     const meta = el('div', '', 'nb-card-top')
     if (entry.category === 'recent')
       meta.append(
-        el('span', entry.day === null ? '经历摘要' : `第 ${entry.day} 天`, 'nb-day'),
-        el('span', '经历摘要')
+        el('span', entry.day === null ? $t('经历摘要') : $t`第 ${entry.day} 天`, 'nb-day'),
+        el('span', $t('经历摘要'))
       )
     else if (entry.goal_status)
       meta.append(el('span', goalStatusLabels[entry.goal_status], `nb-tag ${entry.goal_status}`))
     else if (entry.note_status)
       meta.append(el('span', noteStatusLabels[entry.note_status], `nb-tag ${entry.note_status}`))
     if (entry.history_count && entry.category !== 'recent')
-      meta.append(el('span', '有过修正', 'nb-tag'))
-    if (entry.pending) meta.append(el('span', '尚未整理', 'nb-tag'))
+      meta.append(el('span', $t('有过修正'), 'nb-tag'))
+    if (entry.pending) meta.append(el('span', $t('尚未整理'), 'nb-tag'))
     meta.append(
-      el('span', `${clock(entry.at)}${entry.category === 'events' ? '' : ' 更新'}`, 'nb-updated')
+      el(
+        'span',
+        `${clock(entry.at)}${entry.category === 'events' ? '' : $t(' 更新')}`,
+        'nb-updated'
+      )
     )
     article.append(meta, el('h3', playerText(entry.title)), details.readable(entry))
     if (entry.reason) article.append(el('p', playerText(entry.reason), 'nb-reason'))
     if (entry.next_steps.length)
-      article.append(el('p', `下一步：${playerText(entry.next_steps.join('；'))}`, 'nb-next'))
+      article.append(el('p', $t`下一步：${playerText(entry.next_steps.join($t('；')))}`, 'nb-next'))
     if (entry.related.length) {
       const related = el('div', '', 'nb-related')
-      related.append(el('span', '相关认识', 'nb-tag'))
+      related.append(el('span', $t('相关认识'), 'nb-tag'))
       for (const link of entry.related)
         related.append(
           button(link.title, () => actions.navigate(link.category, 0, link.key), 'nb-text-button')
@@ -146,7 +151,7 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
   }
   function recent(view: NotebookView) {
     if (view.recent_updates.length) {
-      body.append(el('h3', '最近更新的认识', 'nb-section-title'))
+      body.append(el('h3', $t('最近更新的认识'), 'nb-section-title'))
       for (const link of view.recent_updates) {
         const category = categoryOf(link.category)
         const b = button('', () => actions.navigate(link.category, 0, link.key), 'nb-update-row')
@@ -163,8 +168,8 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
       const row = el('div', '', 'nb-waiting')
       row.append(
         icon('clock'),
-        el('p', `还有 ${view.pending_events} 条新记录尚未整理，保留在原始经历里。`),
-        button('查看原始经历', () => actions.navigate('events'), 'nb-text-button')
+        el('p', $t`还有 ${view.pending_events} 条新记录尚未整理，保留在原始经历里。`),
+        button($t('查看原始经历'), () => actions.navigate('events'), 'nb-text-button')
       )
       body.append(row)
     }
@@ -172,9 +177,9 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
   /** 标题、说明、时钟：每次都写，不看签名 */
   function writeHeading(view: NotebookView, query: NotebookQuery) {
     const category = categoryOf(query.category)
-    title.textContent = query.search.trim() ? '搜索结果' : category.label
+    title.textContent = query.search.trim() ? $t('搜索结果') : category.label
     description.textContent = query.search.trim()
-      ? `“${query.search}” · 共 ${view.total} 条记录`
+      ? $t`“${query.search}” · 共 ${view.total} 条记录`
       : category.description
     now.textContent = clock(view.sim_minutes)
   }
@@ -184,36 +189,36 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
       el(
         'strong',
         view.last_reflection_at === null
-          ? '还没有整理过记忆'
-          : `上次整理：${clock(view.last_reflection_at)}`
+          ? $t('还没有整理过记忆')
+          : $t`上次整理：${clock(view.last_reflection_at)}`
       )
     )
-    if (view.reflecting) progress.append(el('p', '正在整理新增经历…'))
+    if (view.reflecting) progress.append(el('p', $t('正在整理新增经历…')))
     else if (view.retry_after !== null)
       progress.append(
         el(
           'p',
           view.retry_after > view.sim_minutes
-            ? `整理暂缓，${clock(view.retry_after)} 后重试`
-            : '等待重新整理'
+            ? $t`整理暂缓，${clock(view.retry_after)} 后重试`
+            : $t('等待重新整理')
         )
       )
     progress.append(
-      el('p', `${view.pending_events} 条新记录尚未整理`),
-      el('p', '认识和摘要来自居民自己的整理。')
+      el('p', $t`${view.pending_events} 条新记录尚未整理`),
+      el('p', $t('认识和摘要来自居民自己的整理。'))
     )
   }
   function pager(view: NotebookView, query: NotebookQuery) {
     const box = el('nav', '', 'nb-pager')
-    box.setAttribute('aria-label', '记忆分页')
+    box.setAttribute('aria-label', $t('记忆分页'))
     const previous = button(
-      '上一页',
+      $t('上一页'),
       () => actions.navigate(query.category, Math.max(0, view.offset - 12), undefined, true),
       'nb-page-button'
     )
     previous.disabled = view.offset === 0
     const next = button(
-      '下一页',
+      $t('下一页'),
       () => {
         if (view.next_offset !== null)
           actions.navigate(query.category, view.next_offset, undefined, true)
@@ -251,7 +256,7 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
     if (!query.search.trim() && query.category === 'recent' && view.offset === 0) recent(view)
     if (query.category === 'self_knowledge' && !query.search.trim())
       body.append(
-        el('p', '这里展示经历之后形成的自我认识；最初的人设仍在居民设定中查看。', 'nb-note')
+        el('p', $t('这里展示经历之后形成的自我认识；最初的人设仍在居民设定中查看。'), 'nb-note')
       )
     page.scrollTop = scroll
   }
@@ -260,8 +265,8 @@ export function createNotebookView(page: HTMLElement, actions: Actions) {
     loading(query: NotebookQuery) {
       mount()
       navigation(query)
-      title.textContent = query.search.trim() ? '搜索结果' : categoryOf(query.category).label
-      description.textContent = '正在读取记忆…'
+      title.textContent = query.search.trim() ? $t('搜索结果') : categoryOf(query.category).label
+      description.textContent = $t('正在读取记忆…')
       bodyKey = ''
       body.replaceChildren()
       page.scrollTop = 0

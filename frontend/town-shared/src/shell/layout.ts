@@ -4,6 +4,7 @@ import plainParts from './plain.html?raw'
 import { decorateIcons } from '../game/icons'
 import { decoratePixels } from '../game/pixel'
 import { $ } from '../dom'
+import { translateTree } from '../i18n'
 import './hud.css'
 
 export function installLayout() {
@@ -15,6 +16,7 @@ export function installLayout() {
     )
     if (!template) return null
     const fragment = document.importNode(template.content, true)
+    translateTree(fragment)
     decorateIcons(fragment)
     decoratePixels(fragment)
     return fragment

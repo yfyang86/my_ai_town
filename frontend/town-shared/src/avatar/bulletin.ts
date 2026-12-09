@@ -6,6 +6,7 @@ import type { AvatarProp } from './types'
 import { button, el } from '../dom'
 import { newId } from '../ids'
 import { isTouch } from '../platform'
+import { $t } from '../i18n.ts'
 
 /** 跟前的公告栏：编号、名字和所在地点（公告必须和公告栏在同一地点） */
 export interface BulletinBoard {
@@ -21,7 +22,7 @@ export interface BulletinSpots {
   posts: Set<string>
 }
 
-const POST_LABEL = '张贴公告'
+const POST_LABEL = $t('张贴公告')
 
 /** 化身所在处所里的公告栏和张贴处；道具目录还没到时退回化身够得着的道具 */
 export function bulletinSpots(
@@ -61,26 +62,26 @@ export function createBulletinComposer(deps: {
 }) {
   const dialog = el('dialog', '', 'avatar-bulletin')
   const form = el('form')
-  const heading = el('h2', '张贴公告')
+  const heading = el('h2', $t('张贴公告'))
   // 打开时焦点落在标题上：showModal 默认聚焦第一个输入框，手机上会立刻弹出键盘挡住半屏
   heading.tabIndex = -1
   heading.autofocus = true
   const byline = el('p', '', 'avatar-bulletin-by')
   const title = el('input')
   title.maxLength = 80
-  title.placeholder = '标题'
-  title.setAttribute('aria-label', '公告标题')
+  title.placeholder = $t('标题')
+  title.setAttribute('aria-label', $t('公告标题'))
   const body = el('textarea')
   body.maxLength = MAX_TEXT
   body.rows = 7
-  body.placeholder = '想告诉大家的事'
-  body.setAttribute('aria-label', '公告正文')
-  const counter = el('small', `0 / ${MAX_TEXT} 字`, 'avatar-bulletin-count')
+  body.placeholder = $t('想告诉大家的事')
+  body.setAttribute('aria-label', $t('公告正文'))
+  const counter = el('small', $t`0 / ${MAX_TEXT} 字`, 'avatar-bulletin-count')
   const notice = el('p', '', 'avatar-bulletin-notice')
-  const post = button('贴上去', () => submit(), 'primary')
+  const post = button($t('贴上去'), () => submit(), 'primary')
   const actions = el('div', '', 'avatar-bulletin-actions')
   actions.append(
-    button('取消', () => dialog.close()),
+    button($t('取消'), () => dialog.close()),
     post
   )
   form.append(heading, byline, title, body, counter, notice, actions)
@@ -90,7 +91,7 @@ export function createBulletinComposer(deps: {
   }
   dialog.append(form)
   document.body.append(dialog)
-  const count = () => (counter.textContent = `${[...body.value].length} / ${MAX_TEXT} 字`)
+  const count = () => (counter.textContent = $t`${[...body.value].length} / ${MAX_TEXT} 字`)
   body.oninput = count
 
   let board: BulletinBoard | null = null
@@ -105,11 +106,11 @@ export function createBulletinComposer(deps: {
     if (!board || pending) return
     const heading = title.value.trim(),
       text = body.value.trim()
-    if (!heading || !text) return say('写上标题和正文再贴', true)
+    if (!heading || !text) return say($t('写上标题和正文再贴'), true)
     const request = newId()
     pending = request
     post.disabled = true
-    say('正在张贴…')
+    say($t('正在张贴…'))
     deps.send({
       type: 'content',
       request_id: request,
@@ -125,7 +126,7 @@ export function createBulletinComposer(deps: {
       },
     })
     timer = window.setTimeout(() => {
-      if (pending === request) settle(false, '没有收到结果，请检查连接后再贴一次')
+      if (pending === request) settle(false, $t('没有收到结果，请检查连接后再贴一次'))
     }, REPLY_MS)
   }
 
@@ -138,15 +139,15 @@ export function createBulletinComposer(deps: {
       body.value = ''
       count()
       dialog.close()
-      deps.showToast(`已贴到${board ? deps.localeName(board.locale) : ''}的公告栏`)
-    } else if (dialog.open) say(message || '没贴上，请再试一次', true)
-    else deps.showToast(message || '公告没贴上', true)
+      deps.showToast($t`已贴到${board ? deps.localeName(board.locale) : ''}的公告栏`)
+    } else if (dialog.open) say(message || $t('没贴上，请再试一次'), true)
+    else deps.showToast(message || $t('公告没贴上'), true)
   }
 
   return {
     open(next: BulletinBoard) {
       board = next
-      byline.textContent = `贴在${deps.localeName(next.locale)}的公告栏 · 署名：${deps.author()}`
+      byline.textContent = $t`贴在${deps.localeName(next.locale)}的公告栏 · 署名：${deps.author()}`
       say('')
       if (!dialog.open) dialog.showModal()
       // 触屏上一打开就聚焦会弹出键盘挡住半屏，等玩家自己点输入框

@@ -20,6 +20,7 @@ import type { NeedStateView, RosterMember } from '../protocol'
 import type { RosterFrame, ShellPanel } from '../shell/panel'
 import { NEED_ICONS, NEED_ORDER, worstNeed } from './needs'
 import './strip.css'
+import { $t } from '../i18n.ts'
 
 /** 超过这么多人收成只有头像的小格 */
 const MANY = 8
@@ -27,7 +28,7 @@ const MANY = 8
 const FOLD_KEY = 'town-resident-strip-folded'
 /** 地图顶部正中的提示：和头像条左右叠上时往下让 */
 const HINTS = '.pause-hint, .fast-hint, .model-wait, .town-notices, .avatar-toast, .place-hint'
-const CONDITIONS = { injury: '受伤', illness: '患病', poison: '中毒' } as const
+const CONDITIONS = { injury: $t('受伤'), illness: $t('患病'), poison: $t('中毒') } as const
 
 type Tone = 'ok' | 'busy' | 'danger' | 'off'
 interface Status {
@@ -43,7 +44,7 @@ const needShort = (n: NeedStateView) => (n.text || n.need).split(/[，,]/)[0]
 
 /** 此刻好不好：去世 > 需要救助、需求告急 > 自己停下、等模型 > 被附身、在聊 */
 function statusOf(m: RosterMember): Status {
-  if (m.body?.life === 'dead') return { tone: 'off', badge: null, issue: '已去世' }
+  if (m.body?.life === 'dead') return { tone: 'off', badge: null, issue: $t('已去世') }
   const state = m.resident_agent?.state
   if (state === 'rescue') return { tone: 'danger', badge: 'heart', issue: agentStateLabels.rescue }
   const need = worstNeed(m.needs ?? [])
@@ -99,19 +100,19 @@ export function createResidentStrip(deps: StripDeps) {
   const { signal } = listeners
   const root = el('div', '', 'resident-strip')
   root.setAttribute('role', 'toolbar')
-  root.setAttribute('aria-label', '村民')
+  root.setAttribute('aria-label', $t('村民'))
   root.hidden = true
   // 和头像同一种格子，虚线框里一个加号：看得出是空位，不是一位村民
   const add = button('', () => deps.invite(), 'strip-tile strip-add')
   const addFace = el('span', '', 'strip-face')
   addFace.append(gameIcon('plus', true))
-  add.append(addFace, el('span', '邀请', 'strip-name'))
-  add.title = '邀请村民：新建，或从村民库挑选'
-  add.setAttribute('aria-label', '邀请村民')
+  add.append(addFace, el('span', $t('邀请'), 'strip-name'))
+  add.title = $t('邀请村民：新建，或从村民库挑选')
+  add.setAttribute('aria-label', $t('邀请村民'))
   const fold = button('', () => setFolded(true), 'strip-fold')
   fold.append(gameIcon('chevron', true))
-  fold.title = '收起头像条'
-  fold.setAttribute('aria-label', '收起头像条')
+  fold.title = $t('收起头像条')
+  fold.setAttribute('aria-label', $t('收起头像条'))
   const count = el('span')
   const alerts = el('span', '', 'strip-alerts')
   const unfold = button('', () => setFolded(false), 'strip-unfold')
@@ -207,7 +208,7 @@ export function createResidentStrip(deps: StripDeps) {
     tile.root.dataset.tone = status.tone
     tile.root.classList.toggle('dead', m.body?.life === 'dead')
     const word = status.issue || state
-    tile.root.setAttribute('aria-label', word ? `${m.name}，${word}` : m.name)
+    tile.root.setAttribute('aria-label', word ? $t`${m.name}，${word}` : m.name)
     tile.name.textContent = m.name
     tile.badge.hidden = !status.badge
     tile.badge.replaceChildren(...(status.badge ? [gameIcon(status.badge, true)] : []))
@@ -241,12 +242,12 @@ export function createResidentStrip(deps: StripDeps) {
       fold.hidden = !order.length
       root.classList.toggle('folded', folded && order.length > 0)
       root.classList.toggle('many', order.length > MANY)
-      count.textContent = `村民 ${order.length}`
+      count.textContent = $t`村民 ${order.length}`
       alerts.hidden = !attention
       alerts.textContent = String(attention)
       unfold.setAttribute(
         'aria-label',
-        `展开头像条：村民 ${order.length} 人${attention ? `，${attention} 人要留意` : ''}`
+        $t`展开头像条：村民 ${order.length} 人${attention ? $t`，${attention} 人要留意` : ''}`
       )
     }
     mark()
@@ -331,9 +332,13 @@ export function createResidentStrip(deps: StripDeps) {
     if (m.body?.life === 'dead') return place
     const at = m.at
     if (at.kind === 'transit')
-      return `在路上，去${deps.localeName(at.toward)}（还要约 ${Math.max(1, Math.round(at.total - at.elapsed))} 分钟）`
+      return $t`在路上，去${deps.localeName(at.toward)}（还要约 ${Math.max(1, Math.round(at.total - at.elapsed))} 分钟）`
     const others = m.chat?.participants.filter((name) => name !== m.name) ?? []
-    const doing = m.chat ? (others.length ? `和${others.join('、')}交谈` : '在交谈') : m.verb
+    const doing = m.chat
+      ? others.length
+        ? $t`和${others.join($t('、'))}交谈`
+        : $t('在交谈')
+      : m.verb
     return doing ? `${place} · ${doing}` : place
   }
 
@@ -382,12 +387,12 @@ export function createResidentStrip(deps: StripDeps) {
     if (state && state !== status.issue) head.append(el('span', state, 'peek-state'))
     const lines = [head, el('div', whereOf(entry), 'peek-where')]
     if (agent?.reason && agentStopped(m))
-      lines.push(el('div', `停下了：${playerText(agent.reason)}`, 'peek-note'))
+      lines.push(el('div', $t`停下了：${playerText(agent.reason)}`, 'peek-note'))
     const ill = [...new Set((m.body?.conditions ?? []).map((c) => CONDITIONS[c.kind]))]
     if (ill.length && !dead) lines.push(el('div', ill.join(' · '), 'peek-note'))
-    if (m.thought?.line && !dead) lines.push(el('div', `「${m.thought.line}」`, 'peek-thought'))
+    if (m.thought?.line && !dead) lines.push(el('div', $t`「${m.thought.line}」`, 'peek-thought'))
     if (!dead) lines.push(...needBars(m.needs ?? []))
-    const tip = el('div', '单击：镜头过去，打开资料', 'peek-tip')
+    const tip = el('div', $t('单击：镜头过去，打开资料'), 'peek-tip')
     const index = order.indexOf(m.id)
     if (index >= 0 && index < 9 && !isTouch()) tip.append(el('kbd', String(index + 1)))
     lines.push(tip)

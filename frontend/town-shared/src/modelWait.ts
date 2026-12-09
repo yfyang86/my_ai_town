@@ -20,6 +20,7 @@ import { BUILTIN } from './providers'
 import type { ModelOption, createModelSession } from './models/session'
 import type { ModelChoice, PopulationView, RosterMember } from './protocol'
 import type { ShellPanel } from './shell/panel'
+import { $t } from './i18n.ts'
 
 type Models = ReturnType<typeof createModelSession>
 /** 提示条上写什么、按钮做什么；meter 是下载进度（0–1） */
@@ -77,10 +78,10 @@ export function installModelWait(
   const modelOf = (id: string) => population?.residents.find((r) => r.id === id)?.model
   function connect(provider?: string) {
     void models.connect({
-      title: '连接一个模型',
-      text: '居民靠大模型思考。连上以后，他们马上开始行动。',
-      dismiss: '先不连接',
-      confirm: '测试并保存',
+      title: $t('连接一个模型'),
+      text: $t('居民靠大模型思考。连上以后，他们马上开始行动。'),
+      dismiss: $t('先不连接'),
+      confirm: $t('测试并保存'),
       provider,
     })
   }
@@ -94,80 +95,80 @@ export function installModelWait(
     if (builtinReady()) {
       refreshBuiltinSoon()
       return {
-        head: '内置模型准备好了',
-        body: `${who}马上开始行动。`,
-        flag: '内置模型准备好了',
+        head: $t('内置模型准备好了'),
+        body: $t`${who}马上开始行动。`,
+        flag: $t('内置模型准备好了'),
         label: '',
         run: () => {},
       }
     }
     if (builtinWaitingWifi())
       return {
-        head: '内置模型等连上 Wi-Fi 再下载',
-        body: `${who}用的是内置模型，下完就开始行动。`,
-        flag: '等内置模型下载',
-        label: '用流量下载',
+        head: $t('内置模型等连上 Wi-Fi 再下载'),
+        body: $t`${who}用的是内置模型，下完就开始行动。`,
+        flag: $t('等内置模型下载'),
+        label: $t('用流量下载'),
         run: () => void downloadBuiltinNow(),
       }
     switch (d?.state) {
       case 'running':
         return {
-          head: `内置模型下载中 ${percent(d)}%`,
-          body: `${bytesText(d)}。下完${who}就开始行动。`,
-          flag: `内置模型下载中 ${percent(d)}%`,
+          head: $t`内置模型下载中 ${percent(d)}%`,
+          body: $t`${bytesText(d)}。下完${who}就开始行动。`,
+          flag: $t`内置模型下载中 ${percent(d)}%`,
           label: '',
           run: () => {},
           meter: d.size ? d.done / d.size : 0,
         }
       case 'verifying':
         return {
-          head: '内置模型下好了',
-          body: '正在检查文件…',
-          flag: '内置模型检查文件',
+          head: $t('内置模型下好了'),
+          body: $t('正在检查文件…'),
+          flag: $t('内置模型检查文件'),
           label: '',
           run: () => {},
           meter: 1,
         }
       case 'paused':
         return {
-          head: '内置模型下载暂停了',
-          body: `下了 ${percent(d)}%，${who}在等它。`,
-          flag: '内置模型下载暂停了',
-          label: '继续',
+          head: $t('内置模型下载暂停了'),
+          body: $t`下了 ${percent(d)}%，${who}在等它。`,
+          flag: $t('内置模型下载暂停了'),
+          label: $t('继续'),
           run: retry,
           meter: d.size ? d.done / d.size : 0,
         }
       case 'error-net':
         return {
-          head: '内置模型没下完：网断了',
-          body: '连上网后自动接着下。',
-          flag: '内置模型没下完',
-          label: '重试',
+          head: $t('内置模型没下完：网断了'),
+          body: $t('连上网后自动接着下。'),
+          flag: $t('内置模型没下完'),
+          label: $t('重试'),
           run: retry,
         }
       case 'error-space':
         return {
-          head: '空间不够，内置模型没法下载',
-          body: `还需要 ${megabytes(d.need)}，这台设备只剩 ${megabytes(d.free)}。`,
-          flag: '空间不够',
-          label: '重试',
+          head: $t('空间不够，内置模型没法下载'),
+          body: $t`还需要 ${megabytes(d.need)}，这台设备只剩 ${megabytes(d.free)}。`,
+          flag: $t('空间不够'),
+          label: $t('重试'),
           run: retry,
         }
       case 'error-file':
         return {
-          head: '内置模型没下好',
-          body: '下载的文件对不上，已经删掉了。',
-          flag: '内置模型没下好',
-          label: '重试',
+          head: $t('内置模型没下好'),
+          body: $t('下载的文件对不上，已经删掉了。'),
+          flag: $t('内置模型没下好'),
+          label: $t('重试'),
           run: retry,
         }
     }
     const size = s?.latest ? ` ${megabytes(s.latest.size)} ` : ''
     return {
-      head: '内置模型还没下载',
-      body: `${who}用的是内置模型，下载${size}后就开始行动。`,
-      flag: '等内置模型下载',
-      label: '下载',
+      head: $t('内置模型还没下载'),
+      body: $t`${who}用的是内置模型，下载${size}后就开始行动。`,
+      flag: $t('等内置模型下载'),
+      label: $t('下载'),
       run: retry,
     }
   }
@@ -178,19 +179,19 @@ export function installModelWait(
     const option = models.options()[0]
     if (!option)
       return {
-        head: '村民还不会思考',
-        body: '连上模型后他们就会开始行动，时间也从那时开始走。现在可以先用化身四处逛逛。',
-        flag: '等你连接模型',
-        label: '连接模型',
+        head: $t('村民还不会思考'),
+        body: $t('连上模型后他们就会开始行动，时间也从那时开始走。现在可以先用化身四处逛逛。'),
+        flag: $t('等你连接模型'),
+        label: $t('连接模型'),
         run: () => connect(),
       }
     const unbound = waiting.filter((m) => !modelOf(m.id))
     if (unbound.length)
       return {
-        head: `${namesOf(unbound.map((m) => m.name))}还没选模型`,
-        body: '选好后就会开始行动。',
-        flag: `${unbound.length} 位村民还没选模型`,
-        label: `都用 ${option.name}`,
+        head: $t`${namesOf(unbound.map((m) => m.name))}还没选模型`,
+        body: $t('选好后就会开始行动。'),
+        flag: $t`${unbound.length} 位村民还没选模型`,
+        label: $t`都用 ${option.name}`,
         run: () => void models.bindUnbound(option),
       }
     const provider = modelOf(waiting[0].id)?.provider
@@ -198,12 +199,12 @@ export function installModelWait(
       return builtinPlan(
         waiting.filter((m) => modelOf(m.id)?.provider === BUILTIN).map((m) => m.name)
       )
-    const name = provider ? models.providerName(provider) : '模型服务'
+    const name = provider ? models.providerName(provider) : $t('模型服务')
     return {
-      head: `${name} 还没连上`,
-      body: `${namesOf(names)}用的是 ${name}，填好密钥后就会开始行动。`,
-      flag: `等 ${name} 连上`,
-      label: '连接模型',
+      head: $t`${name} 还没连上`,
+      body: $t`${namesOf(names)}用的是 ${name}，填好密钥后就会开始行动。`,
+      flag: $t`等 ${name} 连上`,
+      label: $t('连接模型'),
       run: () => connect(provider),
     }
   }
@@ -222,7 +223,7 @@ export function installModelWait(
     meter.hidden = p.meter === undefined
     fill.style.setProperty('--v', String(p.meter ?? 0))
     flag.textContent = p.flag
-    flag.title = `${p.head}：${p.body}`
+    flag.title = $t`${p.head}：${p.body}`
     flag.hidden = false
     // 世界停着时地图上方是「点开始」的提示，点开始时再问
     banner.hidden = !running
@@ -249,26 +250,26 @@ export function installModelWait(
     const actions = el('div', '', 'start-ask-actions')
     actions.append(
       button(
-        `都用 ${models.providerName(used.provider)} 并开始`,
+        $t`都用 ${models.providerName(used.provider)} 并开始`,
         () => {
           closeAsk()
           void models.bindUnbound(used).finally(go)
         },
         'primary'
       ),
-      button('先开始', () => {
+      button($t('先开始'), () => {
         closeAsk()
         startUnbound = true
         go()
       })
     )
     box.append(
-      el('b', all ? '村民都还没选模型' : `${names}还没有选模型`),
+      el('b', all ? $t('村民都还没选模型') : $t`${names}还没有选模型`),
       el(
         'span',
         all
-          ? '选好模型他们才会开始行动。'
-          : `其他人用的是 ${models.providerName(used.provider)} · ${used.model}。不选的话，开始后${names}会原地等着。`
+          ? $t('选好模型他们才会开始行动。')
+          : $t`其他人用的是 ${models.providerName(used.provider)} · ${used.model}。不选的话，开始后${names}会原地等着。`
       ),
       actions
     )
@@ -325,24 +326,24 @@ export function installModelWait(
       const model = modelOf(m.id)
       if (!option)
         return {
-          text: `${m.name}在等你连接模型，连上后就会开始行动。`,
-          label: '连接模型',
+          text: $t`${m.name}在等你连接模型，连上后就会开始行动。`,
+          label: $t('连接模型'),
           run: () => connect(),
         }
       if (!model)
         return {
-          text: `${m.name}还没选模型，选好后就会开始行动。`,
-          label: `用 ${option.name}`,
+          text: $t`${m.name}还没选模型，选好后就会开始行动。`,
+          label: $t`用 ${option.name}`,
           run: () => void models.bindResident(m.id, option),
         }
       if (model.provider === BUILTIN && builtinStatus()?.supported) {
         const p = builtinPlan([m.name])
-        return { text: `${p.head}。${p.body}`, label: p.label, run: p.run }
+        return { text: $t`${p.head}。${p.body}`, label: p.label, run: p.run }
       }
       const name = models.providerName(model.provider)
       return {
-        text: `${m.name}用的 ${name} 还没连上，填好密钥后就会开始行动。`,
-        label: '连接模型',
+        text: $t`${m.name}用的 ${name} 还没连上，填好密钥后就会开始行动。`,
+        label: $t('连接模型'),
         run: () => connect(model.provider),
       }
     },
@@ -353,10 +354,12 @@ export function installModelWait(
         if (startWithout) return false
         void models
           .connect({
-            title: '开始前先连接一个模型',
-            text: '居民靠大模型思考。不连接也能先进去，用化身逛逛；村民会原地等着，时间也先停着。',
-            dismiss: '先不连接',
-            confirm: '测试并开始',
+            title: $t('开始前先连接一个模型'),
+            text: $t(
+              '居民靠大模型思考。不连接也能先进去，用化身逛逛；村民会原地等着，时间也先停着。'
+            ),
+            dismiss: $t('先不连接'),
+            confirm: $t('测试并开始'),
           })
           .then((result) => {
             if (result === 'skipped') startWithout = true

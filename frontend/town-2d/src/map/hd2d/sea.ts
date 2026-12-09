@@ -5,6 +5,7 @@ import { hashNoise } from './glsl'
 import { addHaze, type HazeUniforms } from './horizon'
 import type { MapTheme } from '../themes/types'
 import { REFLECTION_SAMPLE, type Reflection } from './reflection'
+import { $t } from 'town-shared/i18n'
 
 // 海面：一整块平面垫在地面下面，地面贴图上水的像素是透明的，露出海。
 // 颜色按离岸像素数分档（近岸浅青、远处深蓝），档与档之间按有序抖动交错；外海有大片深浅不一的色斑和几处浅滩。
@@ -451,7 +452,7 @@ export function outerMaterial(
     uPathFade: { value: 1000 },
   }
   const surface = theme.ground.seaSurface
-  if (theme.outer === 'sea' && !surface) throw Error('外圈是海的风格包要给 ground.seaSurface')
+  if (theme.outer === 'sea' && !surface) throw Error($t('外圈是海的风格包要给 ground.seaSurface'))
   // 海的颜色按 0～255 交给着色器，在着色器里换算成线性值
   const raw = (hex: string) => {
     const n = parseInt(hex.slice(1), 16)

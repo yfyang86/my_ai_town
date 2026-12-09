@@ -9,6 +9,7 @@ import {
   memorySourceLabels,
   memoryStatusLabels,
 } from '../labels'
+import { $t } from '../i18n.ts'
 
 type Goal = ResidentDetailView['goals'][number]
 type Result = ResidentDetailView['results'][number]
@@ -16,10 +17,10 @@ type Interaction = ResidentDetailView['interactions'][number]
 type Memory = ResidentDetailView['memories'][number]
 
 const resultStatusLabels = {
-  succeeded: '完成',
-  failed: '失败',
-  interrupted: '中断',
-  cancelled: '取消',
+  succeeded: $t('完成'),
+  failed: $t('失败'),
+  interrupted: $t('中断'),
+  cancelled: $t('取消'),
 }
 
 /** 状态和原因；调用次数、token 这些在「消耗」页里 */
@@ -27,7 +28,7 @@ function header(view: ResidentAgentView): HTMLElement[] {
   return [
     text('strong', agentStateLabels[view.state]),
     text('p', playerText(view.reason), 'dim'),
-    text('p', 'AI 用了多少、花了多少，在「消耗」里看', 'agent-meter'),
+    text('p', $t('AI 用了多少、花了多少，在「消耗」里看'), 'agent-meter'),
   ]
 }
 
@@ -45,10 +46,12 @@ function goalRow(goal: Goal) {
   row.append(text('strong', `${goal.title} · ${goalStatusLabels[goal.status]}`))
   const ongoing = goal.status === 'active' || goal.status === 'paused'
   if (goal.commitment)
-    row.append(text('p', `${ongoing ? '记着的事' : '当时的约定'}：${playerText(goal.commitment)}`))
+    row.append(
+      text('p', $t`${ongoing ? $t('记着的事') : $t('当时的约定')}：${playerText(goal.commitment)}`)
+    )
   if (goal.reason) row.append(text('p', playerText(goal.reason), 'dim'))
   if (ongoing && goal.next_steps.length)
-    row.append(text('p', `接下来：${playerText(goal.next_steps.join('；'))}`))
+    row.append(text('p', $t`接下来：${playerText(goal.next_steps.join($t('；')))}`))
   return row
 }
 
@@ -58,7 +61,7 @@ function resultRow(result: Result) {
     text('strong', `${result.verb} · ${resultStatusLabels[result.status]}`),
     text(
       'p',
-      `${clock(result.ended_at)} · ${playerText(result.changes.join('；')) || '没有新的世界变化'}`,
+      `${clock(result.ended_at)} · ${playerText(result.changes.join($t('；'))) || $t('没有新的世界变化')}`,
       'dim'
     )
   )
@@ -71,7 +74,7 @@ function interactionRow(interaction: Interaction) {
   row.dataset.interactionId = interaction.id
   row.append(
     text('strong', `${interaction.title} · ${interactionStatusLabels[interaction.status]}`),
-    text('p', interaction.participants.join('、')),
+    text('p', interaction.participants.join($t('、'))),
     text('p', playerText(interaction.result), 'dim')
   )
   return row
@@ -98,9 +101,9 @@ function memoryRow(memory: Memory, opened: Set<string | undefined>) {
   const details = document.createElement('details')
   details.dataset.memoryId = String(memory.memory_id)
   details.open = opened.has(details.dataset.memoryId)
-  details.append(text('summary', `查看来源 · ${clock(memory.at)}`))
+  details.append(text('summary', $t`查看来源 · ${clock(memory.at)}`))
   if (memory.replaces.length)
-    details.append(text('p', `修正了之前的 ${memory.replaces.length} 条记忆`))
+    details.append(text('p', $t`修正了之前的 ${memory.replaces.length} 条记忆`))
   for (const event of memory.events)
     details.append(text('p', `${clock(event.at)}\n${playerText(event.text)}`, 'agent-source'))
   row.append(details)
@@ -120,7 +123,7 @@ export function createAgentView(box: HTMLElement, recorded = false) {
   function clear() {
     drawn = ''
     lists.replaceChildren()
-    box.replaceChildren(text('p', '该村民没有 Agent 会话', 'dim'))
+    box.replaceChildren(text('p', $t('该村民没有 Agent 会话'), 'dim'))
   }
   function render(view?: ResidentAgentView) {
     if (!view) {
@@ -132,7 +135,7 @@ export function createAgentView(box: HTMLElement, recorded = false) {
     if (!drawn) {
       box.replaceChildren(head, lists)
       // 重演时只有名册：说清这一截为什么空着
-      if (recorded) lists.replaceChildren(text('p', '重演录像时不显示目标与记忆', 'dim'))
+      if (recorded) lists.replaceChildren(text('p', $t('重演录像时不显示目标与记忆'), 'dim'))
     }
     drawn = key
     head.replaceChildren(...header(view))
@@ -147,31 +150,33 @@ export function createAgentView(box: HTMLElement, recorded = false) {
     )
     const fragment = document.createDocumentFragment()
     fragment.append(
-      ...section('持续目标', view.goals, '还没有记录目标', goalRow),
-      ...section('最近动作结果', view.results, '还没有动作结果', resultRow)
+      ...section($t('持续目标'), view.goals, $t('还没有记录目标'), goalRow),
+      ...section($t('最近动作结果'), view.results, $t('还没有动作结果'), resultRow)
     )
     if (view.interactions.length)
-      fragment.append(text('h4', '互动与聊天'), ...view.interactions.map(interactionRow))
+      fragment.append(text('h4', $t('互动与聊天')), ...view.interactions.map(interactionRow))
     fragment.append(
-      ...section('记着的事', view.memories, '还没有记下什么', (memory) => memoryRow(memory, opened))
+      ...section($t('记着的事'), view.memories, $t('还没有记下什么'), (memory) =>
+        memoryRow(memory, opened)
+      )
     )
     // 睡醒时做的梦：梦见了什么，想明白了几件事、放下了几件事；没做过梦就没有这一栏
     if (view.dreams?.length)
       fragment.append(
-        text('h4', '梦'),
+        text('h4', $t('梦')),
         ...view.dreams.map((dream) => {
           const row = text('article', '', 'agent-memory')
           const did = [
-            dream.insights ? `想明白了 ${dream.insights} 件事` : '',
-            dream.let_go ? `放下了 ${dream.let_go} 件事` : '',
+            dream.insights ? $t`想明白了 ${dream.insights} 件事` : '',
+            dream.let_go ? $t`放下了 ${dream.let_go} 件事` : '',
           ].filter(Boolean)
           row.append(
             text(
               'p',
-              [`第 ${dream.day} 天 ${clock(dream.at)} 醒来`, ...did].join(' · '),
+              [$t`第 ${dream.day} 天 ${clock(dream.at)} 醒来`, ...did].join(' · '),
               'agent-memory-meta'
             ),
-            text('p', dream.text || '这一觉没留下梦。')
+            text('p', dream.text || $t('这一觉没留下梦。'))
           )
           return row
         })

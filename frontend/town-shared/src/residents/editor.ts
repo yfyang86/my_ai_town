@@ -5,22 +5,23 @@ import type { ResidentTemplate, ServerMsg, TemplateFields } from '../protocol'
 import { EMPTY_FIELDS, personaDetails, templateForm, textarea } from './form'
 import { lookFor } from './look'
 import type { ResidentsContext, ResidentsTab, ViewHandle } from './state'
+import { $t } from '../i18n.ts'
 
 /** 人设预览在停止输入这么久之后才请求 */
 const PERSONA_DELAY_MS = 350
 
 function aiBox(ctx: ResidentsContext) {
   const ai = el('div', '', 'rv-ai')
-  const brief = textarea('', 2, '例如：一个爱钓鱼、话不多的老渔夫，早起晚归，喜欢在渔港待着')
+  const brief = textarea('', 2, $t('例如：一个爱钓鱼、话不多的老渔夫，早起晚归，喜欢在渔港待着'))
   const aiStatus = el('span', '', 'dim')
   const gen = button(
-    '用模型生成',
+    $t('用模型生成'),
     () => {
       const editor = ctx.state.editor
       if (!brief.value.trim() || !editor) return
       const request_id = newId()
       editor.generating = request_id
-      aiStatus.textContent = '正在生成，通常十几秒…'
+      aiStatus.textContent = $t('正在生成，通常十几秒…')
       gen.disabled = true
       ctx.deps.send({ type: 'generate_resident_template', request_id, brief: brief.value.trim() })
     },
@@ -29,12 +30,12 @@ function aiBox(ctx: ResidentsContext) {
   const aiRow = el('div', '', 'row')
   aiRow.append(gen, aiStatus)
   ai.append(
-    el('strong', '用一句话描述这个人，让模型帮你填'),
+    el('strong', $t('用一句话描述这个人，让模型帮你填')),
     brief,
     aiRow,
     el(
       'span',
-      '调用一次模型，不算进村民的花费上限；生成的内容只填进表单，保存前可以随意改。',
+      $t('调用一次模型，不算进村民的花费上限；生成的内容只填进表单，保存前可以随意改。'),
       'dim'
     )
   )
@@ -58,11 +59,16 @@ export function renderEditor(
     },
   }
   const box = el('div', '', 'rv-detail')
-  box.append(button(from === 'roster' ? '← 返回村中居民' : '← 返回村民库', () => ctx.setTab(from)))
   box.append(
-    el('h2', existing ? `编辑 ${existing.fields.name}` : copyFrom ? '复制并修改' : '新建村民')
+    button(from === 'roster' ? $t('← 返回村中居民') : $t('← 返回村民库'), () => ctx.setTab(from))
   )
-  box.append(el('p', '只有名字必填。可以先写一句话让模型把其余的都填好，再慢慢改。', 'dim'))
+  box.append(
+    el(
+      'h2',
+      existing ? $t`编辑 ${existing.fields.name}` : copyFrom ? $t('复制并修改') : $t('新建村民')
+    )
+  )
+  box.append(el('p', $t('只有名字必填。可以先写一句话让模型把其余的都填好，再慢慢改。'), 'dim'))
   const status = el('p', '', 'page-status')
   const { ai, aiStatus, gen } = aiBox(ctx)
   box.append(ai)
@@ -75,18 +81,18 @@ export function renderEditor(
     )
   }
   const form = templateForm(base, requestPersona, deps.placeNames())
-  const persona = personaDetails('填写姓名后，这里实时显示给 AI 看的人设')
+  const persona = personaDetails($t('填写姓名后，这里实时显示给 AI 看的人设'))
   const save = (joinAfter: boolean) => {
     if (!state.editor) return
     const fields = form.collect()
     if (!fields.name) {
-      ctx.setStatus(status, '姓名必填', true)
+      ctx.setStatus(status, $t('姓名必填'), true)
       form.focusName()
       return
     }
     state.editor.joinAfterSave = joinAfter
     state.editor.saving = newId()
-    ctx.setStatus(status, '保存中…')
+    ctx.setStatus(status, $t('保存中…'))
     deps.send({
       type: 'save_resident_template',
       request_id: state.editor.saving,
@@ -100,12 +106,12 @@ export function renderEditor(
   const joinFirst = from === 'roster' && !existing
   actions.append(
     joinFirst
-      ? button('保存并加入小镇', () => save(true), 'primary')
-      : button('保存到村民库', () => save(false), 'primary'),
+      ? button($t('保存并加入小镇'), () => save(true), 'primary')
+      : button($t('保存到村民库'), () => save(false), 'primary'),
     joinFirst
-      ? button('只存进村民库', () => save(false))
-      : button('保存并加入小镇', () => save(true)),
-    button('取消', () => ctx.setTab(from))
+      ? button($t('只存进村民库'), () => save(false))
+      : button($t('保存并加入小镇'), () => save(true)),
+    button($t('取消'), () => ctx.setTab(from))
   )
   // 保存按钮放在人设原文上面：原文很长，放下面会被挤出第一屏
   const right = el('div', '', 'rv-sticky')
@@ -158,7 +164,7 @@ export function handleEditorMsg(ctx: ResidentsContext, msg: ServerMsg): boolean 
   }
   if (msg.type === 'template_persona') {
     if (!editor) return true
-    editor.persona.set(msg.persona || '填写姓名后，这里实时显示给 AI 看的人设')
+    editor.persona.set(msg.persona || $t('填写姓名后，这里实时显示给 AI 看的人设'))
     if (msg.error) ctx.setStatus(editor.status, msg.error, true)
     else if (editor.status.className.includes('drop')) ctx.setStatus(editor.status, '')
     return true

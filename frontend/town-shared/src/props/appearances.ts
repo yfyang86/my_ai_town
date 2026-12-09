@@ -1,22 +1,23 @@
 // 外观只归客户端管理。道具包携带外观，服务端只接收功能定义。
 import type { Appearance } from './types'
+import { $t } from '../i18n.ts'
 export const defaultAppearance: Appearance = { glyph: 'box', color: '#b79a70' }
 const prefix = 'town-prop-appearance:'
 const sessionAppearances = new Map<string, Appearance>()
 export function validateAppearance(value: unknown): Appearance {
-  if (!value || typeof value !== 'object') throw new Error('外观格式无效')
+  if (!value || typeof value !== 'object') throw new Error($t('外观格式无效'))
   const a = value as Appearance
   if (
     !['box', 'bed', 'book', 'plant', 'machine'].includes(a.glyph) ||
     !/^#[0-9a-f]{6}$/i.test(a.color)
   )
-    throw new Error('外观图形或颜色无效')
+    throw new Error($t('外观图形或颜色无效'))
   if (
     a.image &&
     (a.image.length > 1500000 ||
       !/^data:image\/(png|webp|jpeg);base64,[a-z0-9+/=]+$/i.test(a.image))
   )
-    throw new Error('图片须为不超过 1 MB 的 PNG、JPEG 或 WebP')
+    throw new Error($t('图片须为不超过 1 MB 的 PNG、JPEG 或 WebP'))
   return {
     glyph: a.glyph,
     color: a.color,

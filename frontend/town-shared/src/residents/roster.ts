@@ -7,18 +7,19 @@ import { portraitKey } from '../portraits'
 import type { PopulationView } from '../protocol'
 import { marker } from './form'
 import type { ResidentsContext, ViewHandle } from './state'
+import { $t } from '../i18n.ts'
 
 type Registration = PopulationView['residents'][number]
 
 function rosterSummary(p: PopulationView | null) {
-  if (!p) return '正在读取住宅'
-  const entry = p.entry_name ? `新来的人从${p.entry_name}进镇` : '新来的人会出现在公共地点'
+  if (!p) return $t('正在读取住宅')
+  const entry = p.entry_name ? $t`新来的人从${p.entry_name}进镇` : $t('新来的人会出现在公共地点')
   const free = p.homes.filter((h) => !h.occupant).length
   const homes = p.homes.length
     ? free
-      ? `还有 ${free} 间空房`
-      : '住宅都住满了'
-    : '这里没有住宅，大家都在同一片地方活动'
+      ? $t`还有 ${free} 间空房`
+      : $t('住宅都住满了')
+    : $t('这里没有住宅，大家都在同一片地方活动')
   return `${entry} · ${homes}`
 }
 
@@ -67,17 +68,20 @@ function plainRow(ctx: ResidentsContext, r: Registration) {
   )
   const where = el('div')
   where.append(
-    el('div', `${entry ? deps.localeName(entry.locale) : '未在名册'}${m ? ` · ${m.verb}` : ''}`),
     el(
       'div',
-      `住宅：${r.home_name} · ${r.joined_clock ? `${displayClock(r.joined_clock)} 入村` : '原有居民'}`,
+      `${entry ? deps.localeName(entry.locale) : $t('未在名册')}${m ? ` · ${m.verb}` : ''}`
+    ),
+    el(
+      'div',
+      $t`住宅：${r.home_name} · ${r.joined_clock ? $t`${displayClock(r.joined_clock)} 入村` : $t('原有居民')}`,
       'dim'
     )
   )
   const actions = el('div', '', 'row')
   actions.append(
     ctx.locateButton(r.id),
-    button('档案', () => {
+    button($t('档案'), () => {
       ctx.close()
       deps.onOpenProfile({ id: r.id, name: r.name })
     })
@@ -89,8 +93,8 @@ function plainRow(ctx: ResidentsContext, r: Registration) {
 /** 新建村民（主按钮）和从村民库挑选 */
 function inviteButtons(ctx: ResidentsContext) {
   return [
-    button('＋ 新建村民', () => ctx.newVillager('roster'), 'primary'),
-    button('从村民库挑选', () => ctx.setTab('library')),
+    button($t('＋ 新建村民'), () => ctx.newVillager('roster'), 'primary'),
+    button($t('从村民库挑选'), () => ctx.setTab('library')),
   ]
 }
 
@@ -106,14 +110,16 @@ function plainRoster(ctx: ResidentsContext): ViewHandle {
     const actions = el('div', '', 'row')
     actions.append(...inviteButtons(ctx))
     empty.append(
-      el('h3', '还没有村民，来创造第一位吧'),
+      el('h3', $t('还没有村民，来创造第一位吧')),
       el(
         'p',
-        '写一句话，模型就替你写好人设、挑好长相；也可以自己捏长相、写性格，小丑、外星人、孙悟空都捏得出来。保存后直接请进小镇。',
+        $t(
+          '写一句话，模型就替你写好人设、挑好长相；也可以自己捏长相、写性格，小丑、外星人、孙悟空都捏得出来。保存后直接请进小镇。'
+        ),
         'dim'
       ),
       actions,
-      el('p', '小镇没有默认村民，重置世界会清空所有人。', 'dim')
+      el('p', $t('小镇没有默认村民，重置世界会清空所有人。'), 'dim')
     )
     box.append(empty)
     return { root: box }

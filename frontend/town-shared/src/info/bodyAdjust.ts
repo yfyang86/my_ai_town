@@ -2,36 +2,37 @@
 // 村民不知道这是玩家调的，只会觉得饿了累了（后端照常发跨线提醒，本人记录里不留痕）。
 import type { NeedKind, NeedStateView, NeedsTuning } from '../protocol'
 import { NEED_ORDER } from './needs'
+import { $t } from '../i18n.ts'
 
 export type BodyValues = Partial<Record<NeedKind, number>>
 
 const NAMES: Record<NeedKind, string> = {
-  fullness: '饱腹',
-  energy: '精力',
-  water: '水分',
-  health: '健康',
+  fullness: $t('饱腹'),
+  energy: $t('精力'),
+  water: $t('水分'),
+  health: $t('健康'),
 }
 /** 预览用的档位字：从好到坏，和后端的分档同一套分界 */
 const WORDS: Record<NeedKind, [string, string, string, string]> = {
-  fullness: ['不饿', '有些饿', '很饿', '严重饥饿'],
-  energy: ['精神', '有些疲劳', '很疲劳', '严重疲劳'],
-  water: ['不渴', '口渴', '很渴', '严重缺水'],
-  health: ['良好', '受损', '危险', '危重'],
+  fullness: [$t('不饿'), $t('有些饿'), $t('很饿'), $t('严重饥饿')],
+  energy: [$t('精神'), $t('有些疲劳'), $t('很疲劳'), $t('严重疲劳')],
+  water: [$t('不渴'), $t('口渴'), $t('很渴'), $t('严重缺水')],
+  health: [$t('良好'), $t('受损'), $t('危险'), $t('危重')],
 }
 const PRESETS: { label: string; title: string; values: Record<NeedKind, number> }[] = [
   {
-    label: '刚入住',
-    title: '新村民入住时的数值',
+    label: $t('刚入住'),
+    title: $t('新村民入住时的数值'),
     values: { fullness: 75, energy: 90, water: 85, health: 100 },
   },
   {
-    label: '饿了一天',
-    title: '很饿，有些疲劳和口渴',
+    label: $t('饿了一天'),
+    title: $t('很饿，有些疲劳和口渴'),
     values: { fullness: 40, energy: 60, water: 60, health: 100 },
   },
   {
-    label: '快撑不住',
-    title: '很饿、很疲劳，健康已经受损',
+    label: $t('快撑不住'),
+    title: $t('很饿、很疲劳，健康已经受损'),
     values: { fullness: 20, energy: 40, water: 45, health: 60 },
   },
 ]
@@ -101,8 +102,9 @@ export function createBodyAdjust(container: HTMLElement, deps: Deps) {
   forecast.className = 'body-adjust-forecast'
   const hint = document.createElement('p')
   hint.className = 'body-adjust-hint'
-  hint.textContent =
+  hint.textContent = $t(
     '村民不会知道这是你调的，只会觉得饿了、累了。想让这份饿有来由，可以在人设的开局处境里写一句。'
+  )
   const status = document.createElement('p')
   status.className = 'body-adjust-status'
   status.setAttribute('role', 'status')
@@ -111,18 +113,18 @@ export function createBodyAdjust(container: HTMLElement, deps: Deps) {
   const cancel = document.createElement('button')
   cancel.type = 'button'
   cancel.className = 'link'
-  cancel.textContent = '取消'
+  cancel.textContent = $t('取消')
   cancel.onclick = () => close()
   const apply = document.createElement('button')
   apply.type = 'button'
   apply.className = 'body-adjust-apply'
-  apply.textContent = '应用'
+  apply.textContent = $t('应用')
   apply.onclick = () => {
     const values: BodyValues = {}
     for (const [kind, s] of sliders) if (!s.row.hidden) values[kind] = Number(s.input.value)
     busy = true
     sync()
-    status.textContent = '调整中…'
+    status.textContent = $t('调整中…')
     deps.apply(values, (ok, message) => {
       busy = false
       status.textContent = ok ? '' : message
@@ -172,17 +174,17 @@ export function createBodyAdjust(container: HTMLElement, deps: Deps) {
     const v = Number(full.input.value)
     const m = tuning ?? DEFAULT_MARKS
     const text = (line: number, word: string) => {
-      if (v <= line) return `已经${word}`
+      if (v <= line) return $t`已经${word}`
       const h = hours(v, line)
-      return `约 ${h < 1 ? '不到 1' : Math.round(h)} 小时后${word}`
+      return $t`约 ${h < 1 ? $t('不到 1') : Math.round(h)} 小时后${word}`
     }
-    forecast.textContent = `不吃东西的话：${text(m.ring, '很饿')}，${text(m.collapse, '严重饥饿')}。`
+    forecast.textContent = $t`不吃东西的话：${text(m.ring, $t('很饿'))}，${text(m.collapse, $t('严重饥饿'))}。`
   }
 
   function sync() {
     apply.disabled = busy || !paused
-    if (!paused && !busy) status.textContent = '世界在运行，先暂停再调'
-    else if (paused && status.textContent === '世界在运行，先暂停再调') status.textContent = ''
+    if (!paused && !busy) status.textContent = $t('世界在运行，先暂停再调')
+    else if (paused && status.textContent === $t('世界在运行，先暂停再调')) status.textContent = ''
   }
 
   function close() {

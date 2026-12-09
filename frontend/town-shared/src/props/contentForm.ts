@@ -1,6 +1,7 @@
 // 书与公告的编辑表单：标题、作者、放置地点（书）或公告栏（公告）、正文与字数，提示行和保存、取消按钮。
 import { button, el, field, input, select } from './dom'
 import type { ContentDetail, PropCatalog } from './types'
+import { $t } from '../i18n.ts'
 
 const MAX_TEXT = 4000
 
@@ -12,9 +13,9 @@ export class ContentForm {
   private readonly title = input('', 'content-title')
   private readonly author = input('', 'content-author')
   private readonly body = el('textarea')
-  private readonly locationField = field('放置地点', this.location)
-  private readonly boardField = field('贴在哪块公告栏', this.board)
-  private readonly counter = el('small', `0 / ${MAX_TEXT} 字`, 'prop-muted')
+  private readonly locationField = field($t('放置地点'), this.location)
+  private readonly boardField = field($t('贴在哪块公告栏'), this.board)
+  private readonly counter = el('small', $t`0 / ${MAX_TEXT} 字`, 'prop-muted')
   /** 保存的结果和填写问题写在按钮上面：页面顶上的状态行这时多半已经滚出屏幕 */
   private readonly notice = el('p', '', 'content-form-notice')
   private readonly catalog: () => PropCatalog | null
@@ -32,17 +33,17 @@ export class ContentForm {
     body.maxLength = MAX_TEXT
     body.rows = 10
     form.append(
-      field('标题（最多 80 字）', title),
-      field('作者显示名（最多 80 字）', author),
+      field($t('标题（最多 80 字）'), title),
+      field($t('作者显示名（最多 80 字）'), author),
       this.locationField,
       this.boardField,
-      field('正文', body),
+      field($t('正文'), body),
       this.counter,
       this.notice
     )
-    this.saveButton = button('保存到当前世界', actions.save, 'prop-primary')
+    this.saveButton = button($t('保存到当前世界'), actions.save, 'prop-primary')
     const buttons = el('div', '', 'content-form-actions')
-    buttons.append(this.saveButton, button('取消编辑', actions.discard))
+    buttons.append(this.saveButton, button($t('取消编辑'), actions.discard))
     form.append(buttons)
     form.hidden = true
     form.onsubmit = (e) => {
@@ -54,7 +55,7 @@ export class ContentForm {
   }
 
   count() {
-    this.counter.textContent = `${[...this.body.value].length} / ${MAX_TEXT} 字`
+    this.counter.textContent = $t`${[...this.body.value].length} / ${MAX_TEXT} 字`
   }
 
   focus() {
@@ -76,7 +77,7 @@ export class ContentForm {
     board.replaceChildren()
     for (const p of catalog?.instances ?? [])
       if (p.bulletin_board && !p.withdrawn)
-        board.append(new Option(`${p.name}（${place(p.locale)}）`, p.id))
+        board.append(new Option($t`${p.name}（${place(p.locale)}）`, p.id))
     if ([...board.options].some((o) => o.value === previous)) board.value = previous
   }
 
@@ -114,10 +115,10 @@ export class ContentForm {
         board.value = preset?.board ?? ''
       this.placeOnBoard()
     }
-    this.saveButton.textContent = book ? '保存这本书' : source ? '保存修订' : '张贴公告'
+    this.saveButton.textContent = book ? $t('保存这本书') : source ? $t('保存修订') : $t('张贴公告')
     this.say(
       !book && !board.options.length
-        ? '这个世界还没有公告栏。先在「道具」里放一块公告栏，再来张贴。'
+        ? $t('这个世界还没有公告栏。先在「道具」里放一块公告栏，再来张贴。')
         : '',
       true
     )

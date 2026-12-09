@@ -12,6 +12,7 @@ import { propPicture } from './picture'
 import { button, el, field, input, select } from './dom'
 import type { PropsView } from './pageState'
 import type { Definition, PropCatalog, PropView } from './types'
+import { $t } from '../i18n.ts'
 
 /** 「编号@版本」里的编号 */
 export const definitionId = (reference: string | null | undefined) =>
@@ -37,13 +38,13 @@ export function renderLibrary(view: PropsView, c: PropCatalog, q: string) {
   const items = latestVersions(c.definitions).filter((d) =>
     `${d.name} ${d.id} ${d.actions.map((a) => a.label).join(' ')}`.toLowerCase().includes(q)
   )
-  page.list.append(el('p', `${items.length} 件道具`, 'prop-count'))
+  page.list.append(el('p', $t`${items.length} 件道具`, 'prop-count'))
   // 不写版本号：同一件道具改过几次对玩家没有意义，自带的和自己做的分开就够了；镇上有几件写在后面，删之前就看得到
   for (const d of items) {
     const copies = townCopies(c, d.id).length
-    const origin = d.id.startsWith('core:') ? '自带的' : '自己做的'
+    const origin = d.id.startsWith('core:') ? $t('自带的') : $t('自己做的')
     listRow(view, d.name, `${d.id}@${d.version}`, [
-      el('small', copies ? `${origin} · 镇上有 ${copies} 件` : origin),
+      el('small', copies ? $t`${origin} · 镇上有 ${copies} 件` : origin),
     ])
   }
   // 选中的是旧版本（别的页面刚改过它）时跟到同一件的最新版
@@ -53,7 +54,7 @@ export function renderLibrary(view: PropsView, c: PropCatalog, q: string) {
   )
   const d = items[at]
   if (!d) {
-    page.detail.append(el('p', '道具库里没有匹配内容。'))
+    page.detail.append(el('p', $t('道具库里没有匹配内容。')))
     return
   }
   state.selected = `${d.id}@${d.version}`
@@ -70,20 +71,20 @@ function renderDefinition(view: PropsView, c: PropCatalog, d: Definition, next: 
   const id = el('div', '', 'pd-id')
   const meta = el('div', '', 'pd-meta')
   meta.append(
-    el('span', own ? '自己做的' : '自带的'),
-    el('span', d.portable ? '可以放进背包' : '固定在原地')
+    el('span', own ? $t('自己做的') : $t('自带的')),
+    el('span', d.portable ? $t('可以放进背包') : $t('固定在原地'))
   )
-  if (d.storage_slots) meta.append(el('span', `能存放 ${d.storage_slots} 格`))
+  if (d.storage_slots) meta.append(el('span', $t`能存放 ${d.storage_slots} 格`))
   const copies = townCopies(c, d.id).length
-  if (copies) meta.append(el('span', `镇上有 ${copies} 件`))
+  if (copies) meta.append(el('span', $t`镇上有 ${copies} 件`))
   id.append(el('h2', d.name, 'ui-title pd-name'), meta)
   head.append(slot(propPicture(reference, d.readable ? 'book' : 'bag'), 'md'), id)
-  detail.append(head, el('p', d.description || '暂无说明', 'pd-desc'))
+  detail.append(head, el('p', d.description || $t('暂无说明'), 'pd-desc'))
   const actions = el('section', '', 'pd-section')
-  actions.append(caption('可以做的事'))
+  actions.append(caption($t('可以做的事')))
   actionList(actions, c.definition_actions[reference] ?? [], d, view.needLabel)
   const place = el('section', '', 'pd-section')
-  place.append(caption('放进小镇'), placementForm(view, c, d))
+  place.append(caption($t('放进小镇')), placementForm(view, c, d))
   // 换了一件看，上一件没确认的删除就作罢
   if (view.state.confirmDelete !== d.id) view.state.confirmDelete = ''
   const foot = own && view.state.confirmDelete ? deleteConfirm(view, c, d, next) : buttons(view, d)
@@ -95,15 +96,15 @@ function buttons(view: PropsView, d: Definition) {
   const own = !d.id.startsWith('core:')
   const foot = el('div', '', 'pd-foot')
   foot.append(
-    button(own ? '修改' : '复制并修改', () => view.edit(d)),
-    button('导出道具包', () => exportPackage(d))
+    button(own ? $t('修改') : $t('复制并修改'), () => view.edit(d)),
+    button($t('导出道具包'), () => exportPackage(d))
   )
   if (!own) {
-    foot.append(el('span', '自带的删不了', 'pd-foot-note'))
+    foot.append(el('span', $t('自带的删不了'), 'pd-foot-note'))
     return foot
   }
   const remove = button(
-    '删除',
+    $t('删除'),
     () => {
       view.state.confirmDelete = d.id
       view.render()
@@ -126,21 +127,23 @@ function keptCopies(view: PropsView, copies: PropView[]) {
   for (const p of copies) {
     const where =
       p.location?.kind === 'carried'
-        ? `${p.location_name ?? '村民'}的背包`
+        ? $t`${p.location_name ?? $t('村民')}的背包`
         : p.location?.kind === 'stored'
-          ? `${p.location_name ?? '容器'}里`
+          ? $t`${p.location_name ?? $t('容器')}里`
           : view.localeName(p.locale)
     count.set(where, (count.get(where) ?? 0) + 1)
   }
   const parts = [...count].map(([where, n]) =>
-    count.size > 1 && n > 1 ? `${where} ${n} 件` : where
+    count.size > 1 && n > 1 ? $t`${where} ${n} 件` : where
   )
   const text =
-    parts.length > 3 ? `${parts.slice(0, 3).join('、')}等 ${parts.length} 处` : parts.join('、')
+    parts.length > 3
+      ? $t`${parts.slice(0, 3).join($t('、'))}等 ${parts.length} 处`
+      : parts.join($t('、'))
   const n = copies.length
   return {
-    before: `镇上已经摆着的 ${n} 件（${text}）还在，不受影响。`,
-    after: `镇上已经摆着的${n === 1 ? '那' : ''} ${n} 件还在${count.size > 1 ? '：' : ''}${text}。`,
+    before: $t`镇上已经摆着的 ${n} 件（${text}）还在，不受影响。`,
+    after: $t`镇上已经摆着的${n === 1 ? $t('那') : ''} ${n} 件还在${count.size > 1 ? $t('：') : ''}${text}。`,
   }
 }
 
@@ -150,16 +153,16 @@ function deleteConfirm(view: PropsView, c: PropCatalog, d: Definition, next: str
   const kept = keptCopies(view, townCopies(c, d.id))
   const box = el('div', '', 'pd-confirm')
   box.append(
-    el('strong', `删除「${d.name}」？`),
-    el('p', '道具库里不再有它，以后也不能再往镇上放。')
+    el('strong', $t`删除「${d.name}」？`),
+    el('p', $t('道具库里不再有它，以后也不能再往镇上放。'))
   )
   if (kept.before) box.append(el('p', kept.before))
-  const cancel = button('取消', () => {
+  const cancel = button($t('取消'), () => {
     view.state.confirmDelete = ''
     view.render()
   })
   const yes = button(
-    '删除',
+    $t('删除'),
     () => {
       const sent = view.sendWorldCommand(
         'delete_prop',
@@ -169,14 +172,14 @@ function deleteConfirm(view: PropsView, c: PropCatalog, d: Definition, next: str
           if (ok) {
             view.state.selected = next
             forgetUnusedAppearances(view.state.catalog ?? c, d.id)
-            view.report(`${message}。${kept.after}`)
+            view.report($t`${message}。${kept.after}`)
           }
           view.render()
         }
       )
       if (!sent) return
       cancel.disabled = yes.disabled = true
-      yes.textContent = '正在删除…'
+      yes.textContent = $t('正在删除…')
     },
     'pd-confirm-delete'
   )
@@ -203,7 +206,7 @@ function placementForm(view: PropsView, c: PropCatalog, d: Definition) {
     'place-locale'
   )
   const instanceName = input(d.name, 'instance-name')
-  box.append(field('放到哪里', place), field('在镇上叫什么', instanceName))
+  box.append(field($t('放到哪里'), place), field($t('在镇上叫什么'), instanceName))
   const board = select(
     c.instances
       .filter((p) => p.bulletin_board && !p.withdrawn)
@@ -212,10 +215,10 @@ function placementForm(view: PropsView, c: PropCatalog, d: Definition) {
     'place-board'
   )
   const isBulletin = d.readable?.kind === 'bulletin'
-  if (isBulletin) box.append(field('关联公告栏（须同一地点）', board))
+  if (isBulletin) box.append(field($t('关联公告栏（须同一地点）'), board))
   box.append(
     button(
-      '放入当前地图',
+      $t('放入当前地图'),
       () =>
         view.sendWorldCommand('place_prop', (world_id, request_id) => ({
           type: 'place_prop',
@@ -233,7 +236,7 @@ function placementForm(view: PropsView, c: PropCatalog, d: Definition) {
     ),
     el(
       'p',
-      '放出去的是新的一件，和原来那件互不影响；没摆好位置时会先标在这个地点上。',
+      $t('放出去的是新的一件，和原来那件互不影响；没摆好位置时会先标在这个地点上。'),
       'prop-muted'
     )
   )
@@ -257,9 +260,9 @@ function exportPackage(d: Definition) {
 
 /** 读道具包；内置定义改成玩家自己的新编号与第 1 版，格式不对时抛出原因 */
 export async function readPackage(f: File) {
-  if (f.size > 2000000) throw new Error('道具包不能超过 2 MB')
+  if (f.size > 2000000) throw new Error($t('道具包不能超过 2 MB'))
   const pack = JSON.parse(await f.text())
-  if (pack.schema_version !== 1 || !pack.definition) throw new Error('不支持的道具包格式')
+  if (pack.schema_version !== 1 || !pack.definition) throw new Error($t('不支持的道具包格式'))
   const appearance = pack.appearance ? validateAppearance(pack.appearance) : defaultAppearance
   const definition = pack.definition as Definition
   if (definition.id?.startsWith('core:')) {
