@@ -1,6 +1,7 @@
 import type { AgentState, NeedBand, NeedKind, RosterMember } from 'town-shared/protocol'
 import type { Body, Mood } from './villagerActing'
 import type { Sign } from './villagerSigns'
+import { $t } from 'town-shared/i18n'
 
 // 名册里和表演有关的那几项：render.ts 从名册摘出来交给立牌，只换个演法——
 // 动作词演成姿势，聊天演成面对面说话，需求和身体状况演成表情。表情只跟着有数据的状态走，

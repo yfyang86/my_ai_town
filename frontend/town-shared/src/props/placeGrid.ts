@@ -1,6 +1,7 @@
 // 摆道具的格子（后端放置器算好的，见 protocol 的 PlaceGrid）：按位置找格、找最近的能放的格，
 // 把不能放的原因说成一句话。规则都在后端，这里只按格子里记的结果查。
 import type { PlaceGrid } from '../protocol'
+import { $t } from '../i18n.ts'
 
 export interface GridCell {
   index: number
@@ -57,24 +58,24 @@ export function* cells(g: PlaceGrid): Generator<GridCell> {
 export function blockedText(code: string, thing?: string) {
   switch (code) {
     case 'a':
-      return '离入口太近，会堵门'
+      return $t('离入口太近，会堵门')
     case 'p':
-      return thing ? `这里已经有${thing}` : '这里已经有东西'
+      return thing ? $t`这里已经有${thing}` : $t('这里已经有东西')
     case 'r':
-      return '小路上放不了'
+      return $t('小路上放不了')
     case 'b':
-      return thing ? `从入口走过来会被${thing}挡住` : '从入口走过来会被挡住'
+      return thing ? $t`从入口走过来会被${thing}挡住` : $t('从入口走过来会被挡住')
     case 's':
-      return '从入口过来的坡太陡'
+      return $t('从入口过来的坡太陡')
     case 'w':
-      return '用的人站不到它跟前'
+      return $t('用的人站不到它跟前')
     default:
-      return '这里放不了'
+      return $t('这里放不了')
   }
 }
 
 /** 这块地还能放几件，说成半句话 */
 export function roomText(g: PlaceGrid) {
-  if (!g.cells.includes('.')) return '已经放满了'
-  return g.room_capped ? `还能放 ${g.room} 件以上` : `还能放约 ${g.room} 件`
+  if (!g.cells.includes('.')) return $t('已经放满了')
+  return g.room_capped ? $t`还能放 ${g.room} 件以上` : $t`还能放约 ${g.room} 件`
 }

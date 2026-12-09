@@ -9,11 +9,16 @@ import type { ClientMsg, ServerMsg } from '../protocol'
 import { createLookPage } from './look'
 import { createPersonaPage } from './persona'
 import { createResidentModelPage } from './residentModel'
+import { $t } from '../i18n.ts'
 
 export type CardTab = 'status' | 'persona' | 'look' | 'model'
 type EditTab = Exclude<CardTab, 'status'>
 const EDIT_TABS: EditTab[] = ['persona', 'look', 'model']
-const CAPTIONS: Record<EditTab, string> = { persona: '人设', look: '长相', model: '用的模型' }
+const CAPTIONS: Record<EditTab, string> = {
+  persona: $t('人设'),
+  look: $t('长相'),
+  model: $t('用的模型'),
+}
 const isCardTab = (value: string | undefined): value is CardTab =>
   value === 'status' || EDIT_TABS.includes(value as EditTab)
 
@@ -63,13 +68,13 @@ export function createCardTabs(
   ]
   const host = query(panel, '#info-tab-page')
   const label = el('span')
-  const edit = button('编辑', () => startEditing(), 'card-adjust')
+  const edit = button($t('编辑'), () => startEditing(), 'card-adjust')
   const caption = el('h3', '', 'card-caption card-tab-caption')
   caption.append(label, edit)
   const body = el('div', '', 'card-tab-body')
   const note = el('span', '', 'card-tab-note')
-  const discardButton = button('放弃', () => discard())
-  const saveButton = button('保存', () => current()?.save(), 'primary')
+  const discardButton = button($t('放弃'), () => discard())
+  const saveButton = button($t('保存'), () => current()?.save(), 'primary')
   const footer = el('div', '', 'card-tab-bar')
   footer.append(note, discardButton, saveButton)
   host.append(caption, body, footer)
@@ -151,9 +156,9 @@ export function createCardTabs(
     saveButton.disabled = !dirty
     // 改人设时没动过也能点：回到只看预览
     const back = tab === 'persona' && !dirty
-    discardButton.textContent = back ? '返回预览' : '放弃'
+    discardButton.textContent = back ? $t('返回预览') : $t('放弃')
     discardButton.disabled = !dirty && !back
-    note.textContent = dirty ? '有没保存的修改' : ''
+    note.textContent = dirty ? $t('有没保存的修改') : ''
   }
 
   function startEditing() {

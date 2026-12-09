@@ -15,6 +15,7 @@ import { iconLabel } from './game/icons'
 import { displayClock, playerText, shortClock } from './format'
 import { detailsOf, importantEvent, importantLine, type ImportantEvent } from './importantEvents'
 import { installFeedDock } from './shell/feedDock'
+import { $t } from './i18n.ts'
 
 /** 一段话：谁说的、说了什么；玩法里的发言还有座号和场合 */
 interface Said {
@@ -123,7 +124,7 @@ export function initEvents(game: boolean, dockable: boolean): EventsHandle {
       return paragraph(
         'ev-think',
         [el('b', e.thought.who), el('em', e.thought.trigger), clock],
-        `「${playerText(e.text)}」`
+        $t`「${playerText(e.text)}」`
       )
     if (e.say) {
       const { who, seat, occasion, text } = e.say
@@ -160,13 +161,13 @@ export function initEvents(game: boolean, dockable: boolean): EventsHandle {
   }
 
   const lineOf = (e: TownEvent) =>
-    e.thought ? `${e.thought.who}：「${playerText(e.text)}」` : playerText(e.text)
+    e.thought ? $t`${e.thought.who}：「${playerText(e.text)}」` : playerText(e.text)
   /** 收起时的两条：有停住的重要事件就只显示它，否则显示最新两条 */
   function showLatest() {
     const e = pinned ?? store.at(-1)
     // 还没有动态时这一行藏起来，只留「全部动态」
     latestLine.hidden = !e
-    latestText.textContent = !e ? '暂无事件' : lineOf(e)
+    latestText.textContent = !e ? $t('暂无事件') : lineOf(e)
     const prev = pinned ? undefined : store.at(-2)
     prevText.hidden = !prev
     prevText.textContent = prev ? lineOf(prev) : ''
@@ -237,9 +238,9 @@ export function initEvents(game: boolean, dockable: boolean): EventsHandle {
     showLatest()
   }
   if (game) {
-    iconLabel($('event-expand'), 'status', '查看事件', true)
+    iconLabel($('event-expand'), 'status', $t('查看事件'), true)
     // 收起钮：原型为「收起 ×」文字钮，不用箭头图标
-    iconLabel($('event-collapse'), 'close', '收起')
+    iconLabel($('event-collapse'), 'close', $t('收起'))
   }
   $('event-expand').addEventListener('click', expand)
   $('event-collapse').addEventListener('click', collapse)
@@ -292,7 +293,7 @@ export function initEvents(game: boolean, dockable: boolean): EventsHandle {
           add({
             clock: shortClock(s.at),
             alert: false,
-            text: `${m.name}：${s.text}`,
+            text: $t`${m.name}：${s.text}`,
             say: { who: m.name, text: s.text },
           })
       }

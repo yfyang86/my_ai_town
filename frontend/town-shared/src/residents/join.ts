@@ -6,6 +6,7 @@ import type { JoinOutcome, JoinPreview } from '../protocol'
 import { templateKey } from '../portraits'
 import { field, input, marker, personaDetails } from './form'
 import type { ResidentsContext, ViewHandle } from './state'
+import { $t } from '../i18n.ts'
 
 export function startJoin(ctx: ResidentsContext, id: string) {
   const { state, deps } = ctx
@@ -21,13 +22,13 @@ export function startJoin(ctx: ResidentsContext, id: string) {
 /** 姓名、住宅、问题列表与提交按钮；改姓名或住宅就重新校验 */
 function joinControls(ctx: ResidentsContext, id: string, p: JoinPreview) {
   const { state, deps } = ctx
-  const name = input(p.name, '本次入村姓名', 20)
+  const name = input(p.name, $t('本次入村姓名'), 20)
   const home = el('select')
   for (const h of p.free_homes)
     home.append(new Option(h.name, h.locale, false, h.locale === p.home))
   const hasHomes = (state.population?.homes.length ?? 0) > 0
   if (!p.free_homes.length)
-    home.append(new Option(hasHomes ? '没有空置住宅' : '不分配住宅', '', true, true))
+    home.append(new Option(hasHomes ? $t('没有空置住宅') : $t('不分配住宅'), '', true, true))
   const refresh = () => {
     state.preview = null
     deps.send({
@@ -79,32 +80,32 @@ function joinControls(ctx: ResidentsContext, id: string, p: JoinPreview) {
 function joinForm(ctx: ResidentsContext, id: string, p: JoinPreview) {
   const c = joinControls(ctx, id, p)
   const left = el('div')
-  left.append(field('名字', c.name, '镇上不能有两个同名的人，重名就换一个'))
-  if (c.hasHomes) left.append(field('住宅', c.home, '默认住第一间空房，可以改'))
-  else left.append(el('p', '这里没有住宅，大家都在同一片地方活动。', 'dim'))
+  left.append(field($t('名字'), c.name, $t('镇上不能有两个同名的人，重名就换一个')))
+  if (c.hasHomes) left.append(field($t('住宅'), c.home, $t('默认住第一间空房，可以改')))
+  else left.append(el('p', $t('这里没有住宅，大家都在同一片地方活动。'), 'dim'))
   const facts = el('div', '', 'rv-facts')
   const model = ctx.joinModel()
   facts.append(
-    el('p', `出现位置：${p.entry_name || '加入时随机选择有效位置'}`),
-    el('p', `当前世界时间：${displayClock(p.clock)}`),
+    el('p', $t`出现位置：${p.entry_name || $t('加入时随机选择有效位置')}`),
+    el('p', $t`当前世界时间：${displayClock(p.clock)}`),
     el(
       'p',
       model
-        ? `用 ${model.name} · ${model.model} 思考，以后可以在角色卡的「模型」里单独换。`
-        : '还没连模型：先住下，连上后才开始行动。',
+        ? $t`用 ${model.name} · ${model.model} 思考，以后可以在角色卡的「模型」里单独换。`
+        : $t('还没连模型：先住下，连上后才开始行动。'),
       'dim'
     )
   )
   left.append(facts)
   if (p.problems.length) left.append(c.problems())
-  left.append(c.submit(ctx.state.pending ? '提交中…' : '确认加入'))
+  left.append(c.submit(ctx.state.pending ? $t('提交中…') : $t('确认加入')))
   return left
 }
 
 export function renderJoin(ctx: ResidentsContext, id: string): ViewHandle {
   const { state } = ctx
   const box = el('div', '', 'rv-detail')
-  box.append(button('← 返回', () => ctx.showTemplate(id)))
+  box.append(button($t('← 返回'), () => ctx.showTemplate(id)))
   const template = state.detail?.template
   const head = el('div', '', 'rv-head')
   // 加入前先看一眼这个人长什么样
@@ -115,15 +116,15 @@ export function renderJoin(ctx: ResidentsContext, id: string): ViewHandle {
         template.fields.appearance.marker
       )
     )
-  head.append(el('h2', `加入小镇${template ? ` · ${template.fields.name}` : ''}`))
+  head.append(el('h2', $t`加入小镇${template ? ` · ${template.fields.name}` : ''}`))
   box.append(head)
   if (!state.preview) {
-    box.append(el('p', '正在校验…', 'dim'))
+    box.append(el('p', $t('正在校验…'), 'dim'))
     return { root: box }
   }
   const split = el('div', '', 'rv-split')
   const right = el('div', '', 'rv-sticky')
-  right.append(personaDetails(state.detail?.persona ?? '读取中…').details)
+  right.append(personaDetails(state.detail?.persona ?? $t('读取中…')).details)
   split.append(joinForm(ctx, id, state.preview), right)
   box.append(split)
   return { root: box }
@@ -145,7 +146,7 @@ export function finishJoin(ctx: ResidentsContext, outcome: JoinOutcome) {
     }
     return
   }
-  state.notice = { text: `未加入：${outcome.message}`, warning: true }
+  state.notice = { text: $t`未加入：${outcome.message}`, warning: true }
   // 失败停留在预览，保留本次填写；重新校验一次拿到最新住宅列表
   if (state.view.kind === 'join')
     deps.send({

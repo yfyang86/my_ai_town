@@ -20,6 +20,7 @@ import { PURPOSES, definitionOf, usesOf } from './worldView'
 import { blockedText, freeNear, roomText } from './placeGrid'
 import type { Definition, PropCatalog, PropView } from './types'
 import './placing.css'
+import { $t } from '../i18n.ts'
 
 export type PlacingMap = Pick<
   GameMap,
@@ -110,31 +111,31 @@ export function createPlacing(deps: PlacingDeps) {
   let hoveredRow: Definition | null = null
   const touch = () => document.documentElement.dataset.input === 'touch'
 
-  const hintText = el('span', '道具：点地图上的地点往那里放，点一件看它在哪')
+  const hintText = el('span', $t('道具：点地图上的地点往那里放，点一件看它在哪'))
   const hint = el('div', '', 'place-hint')
   hint.setAttribute('role', 'status')
   hint.append(
     hintText,
-    button('完成', () => setActive(false))
+    button($t('完成'), () => setActive(false))
   )
   /** 顶上那句提示：整图时说亮着的地点能放，拉近后说格子 */
   function renderHint() {
     const detail = !!deps.map.placeDetail?.()
     hintText.textContent = !grids.size
-      ? '道具：点地图上的地点往那里放，点一件看它在哪'
+      ? $t('道具：点地图上的地点往那里放，点一件看它在哪')
       : detail
         ? touch()
-          ? '道具：点一个亮格子，再选要放的东西'
-          : '道具：亮格子能放，指到哪里，绿框就落在哪里'
+          ? $t('道具：点一个亮格子，再选要放的东西')
+          : $t('道具：亮格子能放，指到哪里，绿框就落在哪里')
         : touch()
-          ? '道具：亮着的地方能放，点一块拉近'
-          : '道具：亮着的地方能放，点一块拉近看格子'
+          ? $t('道具：亮着的地方能放，点一块拉近')
+          : $t('道具：亮着的地方能放，点一块拉近看格子')
   }
   if (deps.map.onPlaceDetail !== undefined) deps.map.onPlaceDetail = () => renderHint()
   const follow = el('div', '', 'place-follow')
   const picker = el('section', '', 'place-picker')
   picker.setAttribute('role', 'dialog')
-  picker.setAttribute('aria-label', '道具')
+  picker.setAttribute('aria-label', $t('道具'))
   const menu = el('div', '', 'place-menu')
   menu.setAttribute('role', 'menu')
   for (const node of [hint, follow, picker, menu]) {
@@ -147,22 +148,22 @@ export function createPlacing(deps: PlacingDeps) {
 
   // 浮窗里的固定部件：搜索框重画时不能丢焦点，只换列表、已有物品和底栏
   const title = el('b')
-  const titleSmall = el('small', '放到')
-  const back = button('‹ 全镇', () => leaveSpot(), 'place-back')
-  back.setAttribute('aria-label', '回到镇上有什么')
+  const titleSmall = el('small', $t('放到'))
+  const back = button($t('‹ 全镇'), () => leaveSpot(), 'place-back')
+  back.setAttribute('aria-label', $t('回到镇上有什么'))
   const here = el('div', '', 'place-here')
   const search = el('input')
   search.type = 'search'
-  search.placeholder = '搜索道具或能做的事，比如「喝水」'
+  search.placeholder = $t('搜索道具或能做的事，比如「喝水」')
   search.autocomplete = 'off'
-  search.setAttribute('aria-label', '搜索道具')
+  search.setAttribute('aria-label', $t('搜索道具'))
   search.addEventListener('input', () => {
     query = search.value.trim().toLowerCase()
     renderList()
   })
   const segments = el('div', '', 'place-seg')
   segments.setAttribute('role', 'group')
-  segments.setAttribute('aria-label', '用途')
+  segments.setAttribute('aria-label', $t('用途'))
   const segButtons = PURPOSES.map((p) => {
     const b = button(p.label, () => {
       purpose = p.value
@@ -182,7 +183,7 @@ export function createPlacing(deps: PlacingDeps) {
     const where = el('span', '', 'place-where')
     where.append(titleSmall, title)
     const close = button('', () => setActive(false), 'place-close')
-    close.setAttribute('aria-label', '关上道具')
+    close.setAttribute('aria-label', $t('关上道具'))
     close.append(gameIcon('close', true))
     head.append(back, where, close)
     const box = el('label', '', 'place-search')
@@ -256,12 +257,14 @@ export function createPlacing(deps: PlacingDeps) {
     closeMenu()
     follow.hidden = true
     spot = { ...at, client }
-    status = at.full ? { kind: 'note', text: '这里已经放满了，移走点东西再放' } : { kind: 'idle' }
+    status = at.full
+      ? { kind: 'note', text: $t('这里已经放满了，移走点东西再放') }
+      : { kind: 'idle' }
     deps.map.setPlaceHighlight?.(at.locale)
-    titleSmall.textContent = '放到'
+    titleSmall.textContent = $t('放到')
     title.textContent = deps.localeName(at.locale)
     back.hidden = false
-    search.placeholder = '搜索道具或能做的事，比如「喝水」'
+    search.placeholder = $t('搜索道具或能做的事，比如「喝水」')
     picker.hidden = false
     mapEl.classList.add('place-picking')
     render()
@@ -287,9 +290,9 @@ export function createPlacing(deps: PlacingDeps) {
 
   /** 第一层「镇上有什么」 */
   function showTown() {
-    titleSmall.textContent = '道具'
+    titleSmall.textContent = $t('道具')
     back.hidden = true
-    search.placeholder = '搜镇上的东西或能做的事，比如「喝水」'
+    search.placeholder = $t('搜镇上的东西或能做的事，比如「喝水」')
     picker.hidden = false
     render()
   }
@@ -300,7 +303,7 @@ export function createPlacing(deps: PlacingDeps) {
     const at = p.on_map !== false && !p.location ? deps.map.walkTargetOf?.('prop', p.id) : undefined
     if (!at) {
       flashInPanel(
-        `${p.name}${p.location?.kind === 'carried' ? '在村民身上' : '收在容器里'}，地图上看不到`
+        $t`${p.name}${p.location?.kind === 'carried' ? $t('在村民身上') : $t('收在容器里')}，地图上看不到`
       )
       return
     }
@@ -408,7 +411,7 @@ export function createPlacing(deps: PlacingDeps) {
       const row = [...list.querySelectorAll<HTMLElement>('.place-row')].find(
         (r) => r.dataset.ref === reference
       )
-      if (row) row.title = `这里放不下：${result.cant}`
+      if (row) row.title = $t`这里放不下：${result.cant}`
       return
     }
     const at: WalkTarget = { space: spot.near.space, position: result.at }
@@ -463,19 +466,23 @@ export function createPlacing(deps: PlacingDeps) {
     const scroll = keepScroll ? list.scrollTop : 0
     list.replaceChildren()
     if (!c) {
-      title.textContent = '镇上'
-      list.append(el('p', '正在读取镇上的东西…', 'place-empty'))
+      title.textContent = $t('镇上')
+      list.append(el('p', $t('正在读取镇上的东西…'), 'place-empty'))
       return
     }
     const all = c.instances.filter((p) => !p.withdrawn)
-    title.textContent = `镇上 ${all.length} 件`
+    title.textContent = $t`镇上 ${all.length} 件`
     const groups = new Map<string, PropView[]>()
     for (const p of all.filter((p) => townMatches(c, p))) {
       const key = groupOf(p)
       groups.set(key, [...(groups.get(key) ?? []), p])
     }
     const label = (key: string) =>
-      key === '~carried' ? '在村民身上' : key === '~stored' ? '收在容器里' : deps.localeName(key)
+      key === '~carried'
+        ? $t('在村民身上')
+        : key === '~stored'
+          ? $t('收在容器里')
+          : deps.localeName(key)
     const order = [...groups.keys()].sort(
       (a, b) =>
         Number(a.startsWith('~')) - Number(b.startsWith('~')) ||
@@ -487,7 +494,7 @@ export function createPlacing(deps: PlacingDeps) {
       cap.append(el('b', label(key)), el('small', String(items.length)))
       const g = grids.get(key)
       if (g?.cells.includes('.'))
-        cap.append(button('＋ 往这里放', () => placeInto(key), 'place-add'))
+        cap.append(button($t('＋ 往这里放'), () => placeInto(key), 'place-add'))
       list.append(cap)
       const same = new Map<string, PropView[]>()
       for (const p of items) same.set(p.name, [...(same.get(p.name) ?? []), p])
@@ -498,8 +505,8 @@ export function createPlacing(deps: PlacingDeps) {
         el(
           'p',
           all.length
-            ? '没有符合的东西，换个词或分类试试。'
-            : '镇上还没有东西，点地图上亮着的地方放一件。',
+            ? $t('没有符合的东西，换个词或分类试试。')
+            : $t('镇上还没有东西，点地图上亮着的地方放一件。'),
           'place-empty'
         )
       )
@@ -515,14 +522,14 @@ export function createPlacing(deps: PlacingDeps) {
     name.append(el('span', p.name))
     if (twins.length > 1) name.append(el('span', `×${twins.length}`, 'place-times'))
     const text = el('span', '', 'place-text')
-    const uses = p.actions.map((a) => a.label).join('、')
-    text.append(name, el('span', uses || '摆设', 'place-desc'))
+    const uses = p.actions.map((a) => a.label).join($t('、'))
+    text.append(name, el('span', uses || $t('摆设'), 'place-desc'))
     item.title = p.name
     const onMap = p.on_map !== false && !p.location
     item.append(
       slot(propPicture(p.definition ?? p.id, p.readable ? 'book' : 'bag'), 'sm'),
       text,
-      el('span', onMap ? '在哪' : '', 'place-act locate')
+      el('span', onMap ? $t('在哪') : '', 'place-act locate')
     )
     return item
   }
@@ -531,8 +538,8 @@ export function createPlacing(deps: PlacingDeps) {
   function renderTownFoot() {
     foot.classList.remove('error')
     foot.replaceChildren(
-      el('span', '点一件，镜头飞过去看它；点地图上亮着的地方，往那里放新的。'),
-      button('道具库', () => deps.openLibrary(), 'place-library')
+      el('span', $t('点一件，镜头飞过去看它；点地图上亮着的地方，往那里放新的。')),
+      button($t('道具库'), () => deps.openLibrary(), 'place-library')
     )
   }
 
@@ -548,14 +555,14 @@ export function createPlacing(deps: PlacingDeps) {
     for (const p of items)
       count.set(definitionId(p.definition), (count.get(definitionId(p.definition)) ?? 0) + 1)
     here.replaceChildren(
-      el('span', items.length ? `这里已有 ${items.length} 件` : '这里还没有东西', 'place-cap')
+      el('span', items.length ? $t`这里已有 ${items.length} 件` : $t('这里还没有东西'), 'place-cap')
     )
     for (const p of items) {
       const dup = (count.get(definitionId(p.definition)) ?? 0) > 1
       const chip = el('span', '', dup ? 'place-chip dup' : 'place-chip')
-      chip.title = dup ? '这里有好几件一样的' : p.name
+      chip.title = dup ? $t('这里有好几件一样的') : p.name
       const remove = button('', () => removeProp(p))
-      remove.setAttribute('aria-label', `移除 ${p.name}`)
+      remove.setAttribute('aria-label', $t`移除 ${p.name}`)
       remove.append(gameIcon('close', true))
       chip.append(el('span', p.name), remove)
       here.append(chip)
@@ -569,7 +576,7 @@ export function createPlacing(deps: PlacingDeps) {
     const scroll = keepScroll ? list.scrollTop : 0
     list.replaceChildren()
     if (!c) {
-      list.append(el('p', '正在读取道具库…', 'place-empty'))
+      list.append(el('p', $t('正在读取道具库…'), 'place-empty'))
       return
     }
     const have = new Map<string, number>()
@@ -578,15 +585,15 @@ export function createPlacing(deps: PlacingDeps) {
     const all = choices(c)
     const found = all.filter((d) => matches(d, query, purpose))
     const groups: [string, Definition[]][] = []
-    if (query) groups.push([`找到 ${found.length} 件`, found])
+    if (query) groups.push([$t`找到 ${found.length} 件`, found])
     else if (purpose) groups.push([PURPOSES.find((p) => p.value === purpose)!.label, found])
     else {
       // 书很多，排在最后，不把能用的东西挤到下面去
       const book = (d: Definition) => d.readable?.kind === 'book'
       groups.push(
-        ['刚放过', recent.flatMap((id) => all.filter((d) => d.id === id))],
-        ['道具', found.filter((d) => !book(d))],
-        ['书', found.filter(book)]
+        [$t('刚放过'), recent.flatMap((id) => all.filter((d) => d.id === id))],
+        [$t('道具'), found.filter((d) => !book(d))],
+        [$t('书'), found.filter(book)]
       )
     }
     for (const [label, items] of groups) {
@@ -594,7 +601,7 @@ export function createPlacing(deps: PlacingDeps) {
       list.append(el('p', label, 'place-group'))
       for (const d of items) list.append(row(d, have.get(d.id) ?? 0))
     }
-    if (!found.length) list.append(el('p', '没有符合的道具，换个词或分类试试。', 'place-empty'))
+    if (!found.length) list.append(el('p', $t('没有符合的道具，换个词或分类试试。'), 'place-empty'))
     list.scrollTop = scroll
     // 列表变长变短后浮窗的高度跟着变，重新摆一下，别伸到左下角的按钮上
     position()
@@ -612,21 +619,21 @@ export function createPlacing(deps: PlacingDeps) {
     })
     const name = el('span', '', 'place-name')
     name.append(el('span', d.name))
-    if (count) name.append(el('span', `已有 ${count}`, 'place-have'))
+    if (count) name.append(el('span', $t`已有 ${count}`, 'place-have'))
     const text = el('span', '', 'place-text')
-    const uses = d.actions.map((a) => a.label).join('、')
-    text.append(name, el('span', uses || d.description || '摆设', 'place-desc'))
+    const uses = d.actions.map((a) => a.label).join($t('、'))
+    text.append(name, el('span', uses || d.description || $t('摆设'), 'place-desc'))
     item.title = d.description || d.name
     // 这一格试放过、放不下：标出来
     const tried = spot && previews.get(`${reference}|${spot.near.position.join()}`)
     if (tried && 'cant' in tried) {
       item.classList.add('cant')
-      item.title = `这里放不下：${tried.cant}`
+      item.title = $t`这里放不下：${tried.cant}`
     }
     item.append(
       slot(propPicture(reference, d.readable ? 'book' : 'bag'), 'sm'),
       text,
-      el('span', count ? '再放一件' : '放下', count ? 'place-act again' : 'place-act')
+      el('span', count ? $t('再放一件') : $t('放下'), count ? 'place-act again' : 'place-act')
     )
     return item
   }
@@ -638,11 +645,11 @@ export function createPlacing(deps: PlacingDeps) {
     if (status.kind === 'placed') {
       const ok = el('span', '', 'place-ok')
       ok.append(gameIcon('check', true))
-      const text = el('span', `已放到${deps.localeName(status.locale)}：`)
+      const text = el('span', $t`已放到${deps.localeName(status.locale)}：`)
       text.append(el('strong', status.name))
-      foot.append(ok, text, button('撤销', undo))
+      foot.append(ok, text, button($t('撤销'), undo))
     } else if (status.kind === 'idle') {
-      foot.append(el('span', '点一行就放下，浮窗不会关，可以接着放。'))
+      foot.append(el('span', $t('点一行就放下，浮窗不会关，可以接着放。')))
     } else foot.append(el('span', status.text))
   }
 
@@ -652,7 +659,7 @@ export function createPlacing(deps: PlacingDeps) {
     // 浮窗关着（从菜单里移除，或者回执到时已经关了）：结果写在指针旁边
     if (spot || next.kind === 'idle') return
     flash(
-      next.kind === 'placed' ? `已放到${deps.localeName(next.locale)}：${next.name}` : next.text,
+      next.kind === 'placed' ? $t`已放到${deps.localeName(next.locale)}：${next.name}` : next.text,
       lastPointer
     )
   }
@@ -671,7 +678,7 @@ export function createPlacing(deps: PlacingDeps) {
         near,
       }),
       (ok, message) => {
-        if (!ok) return setStatus({ kind: 'error', text: `没放成：${message}` })
+        if (!ok) return setStatus({ kind: 'error', text: $t`没放成：${message}` })
         recent = [d.id, ...recent.filter((r) => r !== d.id)].slice(0, 3)
         setStatus({ kind: 'placed', id, name: d.name, locale })
         renderList(true)
@@ -680,22 +687,25 @@ export function createPlacing(deps: PlacingDeps) {
     )
     setStatus(
       sent
-        ? { kind: 'busy', text: `正在放「${d.name}」…` }
-        : { kind: 'error', text: '小镇的连接断了，连上后再放' }
+        ? { kind: 'busy', text: $t`正在放「${d.name}」…` }
+        : { kind: 'error', text: $t('小镇的连接断了，连上后再放') }
     )
   }
 
   function undo() {
     if (status.kind !== 'placed') return
     const { id, name } = status
-    remove(id, name, `已撤销「${name}」`)
+    remove(id, name, $t`已撤销「${name}」`)
   }
 
   function removeProp(p: PropView) {
     // 有人正在用：移除会打断他，先问一声
-    if (p.occupants.length && !window.confirm(`有人正在用「${p.name}」，移除会打断他。确定移除？`))
+    if (
+      p.occupants.length &&
+      !window.confirm($t`有人正在用「${p.name}」，移除会打断他。确定移除？`)
+    )
       return
-    remove(p.id, p.name, `已移除「${p.name}」`)
+    remove(p.id, p.name, $t`已移除「${p.name}」`)
   }
 
   function remove(id: string, name: string, done: string) {
@@ -704,15 +714,15 @@ export function createPlacing(deps: PlacingDeps) {
       (world_id, request_id) => ({ type: 'remove_prop', request_id, world_id, id }),
       (ok, message) => {
         setStatus(
-          ok ? { kind: 'note', text: done } : { kind: 'error', text: `没移除成：${message}` }
+          ok ? { kind: 'note', text: done } : { kind: 'error', text: $t`没移除成：${message}` }
         )
         if (ok) askGrid()
       }
     )
     setStatus(
       sent
-        ? { kind: 'busy', text: `正在移除「${name}」…` }
-        : { kind: 'error', text: '小镇的连接断了，连上后再试' }
+        ? { kind: 'busy', text: $t`正在移除「${name}」…` }
+        : { kind: 'error', text: $t('小镇的连接断了，连上后再试') }
     )
   }
 
@@ -727,14 +737,14 @@ export function createPlacing(deps: PlacingDeps) {
     )
     if (near)
       menu.append(
-        button('在这里再放东西', () => {
+        button($t('在这里再放东西'), () => {
           closeMenu()
           openPicker({ locale: p.locale, near }, lastPointer)
         })
       )
     menu.append(
       button(
-        '移除这个道具',
+        $t('移除这个道具'),
         () => {
           closeMenu()
           if (spot?.locale !== p.locale) leaveSpot()
@@ -742,7 +752,7 @@ export function createPlacing(deps: PlacingDeps) {
         },
         'danger'
       ),
-      button('取消', closeMenu)
+      button($t('取消'), closeMenu)
     )
     menu.hidden = false
     const m = mapEl.getBoundingClientRect()
@@ -801,10 +811,10 @@ export function createPlacing(deps: PlacingDeps) {
           return
         }
         const { text, ghost } = prop
-          ? { text: `${prop.name}：点它可以移除，或在旁边再放`, ghost: null }
+          ? { text: $t`${prop.name}：点它可以移除，或在旁边再放`, ghost: null }
           : at
             ? hover(at)
-            : { text: '这里放不了东西', ghost: null }
+            : { text: $t('这里放不了东西'), ghost: null }
         deps.map.setPlaceGhost?.(ghost)
         const m = mapEl.getBoundingClientRect()
         follow.textContent = text
@@ -840,14 +850,14 @@ export function createPlacing(deps: PlacingDeps) {
   function hover(at: PlaceSpot): { text: string; ghost: PlaceGhost | null } {
     const name = deps.localeName(at.locale)
     const g = grids.get(at.locale)
-    if (!g) return { text: `放到 ${name}`, ghost: null }
-    if (at.full) return { text: `${name}已经放满了`, ghost: null }
-    if (!deps.map.placeDetail?.()) return { text: `放到 ${name} · ${roomText(g)}`, ghost: null }
+    if (!g) return { text: $t`放到 ${name}`, ghost: null }
+    if (at.full) return { text: $t`${name}已经放满了`, ghost: null }
+    if (!deps.map.placeDetail?.()) return { text: $t`放到 ${name} · ${roomText(g)}`, ghost: null }
     if (at.code === '.' || !at.code)
-      return { text: `放到 ${name}`, ghost: { at: at.near, size: g.size } }
+      return { text: $t`放到 ${name}`, ghost: { at: at.near, size: g.size } }
     const thing = at.by && deps.catalog()?.instances.find((p) => p.id === at.by)?.name
     return {
-      text: `${blockedText(at.code, thing || undefined)}，会放到绿框`,
+      text: $t`${blockedText(at.code, thing || undefined)}，会放到绿框`,
       ghost: {
         at: at.near,
         size: g.size,
@@ -913,7 +923,7 @@ export function createPlacing(deps: PlacingDeps) {
       if (at) openPicker(at, client)
       else {
         closeMenu()
-        flash('这里不在能放东西的地点里', client)
+        flash($t('这里不在能放东西的地点里'), client)
       }
     },
     /** 摆道具时点了已有的道具：弹出菜单；不在摆道具时返回 false，照常打开卡片 */
@@ -939,7 +949,8 @@ export function createPlacing(deps: PlacingDeps) {
     /** 后端回的格子和试放结果（道具页转过来） */
     answer,
     disconnected() {
-      if (status.kind === 'busy') setStatus({ kind: 'error', text: '小镇的连接断了，没收到结果' })
+      if (status.kind === 'busy')
+        setStatus({ kind: 'error', text: $t('小镇的连接断了，没收到结果') })
     },
     reset() {
       setActive(false)

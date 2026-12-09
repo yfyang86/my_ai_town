@@ -6,6 +6,7 @@ import { interactionStatusLabels } from '../labels'
 import './style.css'
 import { iconLabel, gameIcon } from '../game/icons'
 import { residentPortrait } from '../portraits'
+import { $t } from '../i18n.ts'
 
 /** 聊天记录可放在对话框或右栏页面中 */
 interface Surface {
@@ -81,16 +82,16 @@ export function createChatHistory(
   }
   const surface = game ? dialogSurface(stop) : panelSurface(stop, showInfoPanel)
   const root = surface.root
-  root.setAttribute('aria-label', '聊天记录')
+  root.setAttribute('aria-label', $t('聊天记录'))
   const head = node('header', ''),
-    title = node('strong', '聊天记录'),
-    back = node('button', '所有聊天'),
-    close = node('button', '← 返回')
+    title = node('strong', $t('聊天记录')),
+    back = node('button', $t('所有聊天')),
+    close = node('button', $t('← 返回'))
   const content = node('div', '', 'chat-history-content'),
     foot = node('footer', '')
   if (game) {
-    iconLabel(close, 'back', '返回')
-    iconLabel(back, 'back', '聊天列表')
+    iconLabel(close, 'back', $t('返回'))
+    iconLabel(back, 'back', $t('聊天列表'))
   }
   head.append(close, title, back)
   root.append(head, content, foot)
@@ -124,12 +125,12 @@ export function createChatHistory(
   function open(id: string, chat?: string) {
     resident = id
     head.querySelector('.resident-portrait')?.remove()
-    if (game) title.before(residentPortrait(id, '居民'))
+    if (game) title.before(residentPortrait(id, $t('居民')))
     chatId = chat
     offset = 0
     signature = ''
     back.hidden = !chat
-    content.replaceChildren(node('p', '正在读取聊天记录…'))
+    content.replaceChildren(node('p', $t('正在读取聊天记录…')))
     foot.replaceChildren()
     surface.show()
     if (timer === null) timer = window.setInterval(refresh, 1500)
@@ -140,7 +141,7 @@ export function createChatHistory(
     if (!surface.isOpen() || msg.request_id !== requestId || msg.resident !== resident) return true
     total = msg.total
     back.hidden = !chatId
-    title.textContent = chatId ? '交谈记录' : '聊天记录'
+    title.textContent = chatId ? $t('交谈记录') : $t('聊天记录')
     const nextSignature = JSON.stringify([msg.chats, msg.entries, msg.total, msg.offset])
     if (signature === nextSignature) return true
     // 刚打开或换了一页：签名被清空过
@@ -152,9 +153,9 @@ export function createChatHistory(
     for (const chat of msg.chats) {
       const button = node('button', '', 'chat-history-item')
       button.append(
-        node('strong', chat.participants.join('、')),
+        node('strong', chat.participants.join($t('、'))),
         node('span', `${localeName(chat.locale)} · ${clock(chat.created_at)}`),
-        node('span', `${interactionStatusLabels[chat.status]} · ${chat.entries} 条记录`)
+        node('span', $t`${interactionStatusLabels[chat.status]} · ${chat.entries} 条记录`)
       )
       button.onclick = () => {
         chatId = chat.id
@@ -179,14 +180,14 @@ export function createChatHistory(
     }
     if (!total && game) {
       const empty = node('div', '', 'chat-history-empty')
-      empty.append(gameIcon('chat'), node('p', '暂无聊天记录'))
+      empty.append(gameIcon('chat'), node('p', $t('暂无聊天记录')))
       content.append(empty)
-    } else if (!total) content.append(node('p', '还没有聊天记录', 'dim'))
+    } else if (!total) content.append(node('p', $t('还没有聊天记录'), 'dim'))
     foot.replaceChildren()
     foot.hidden = game && total <= (chatId ? 50 : 20)
     const size = chatId ? 50 : 20
-    const prev = node('button', '上一页'),
-      next = node('button', '下一页')
+    const prev = node('button', $t('上一页')),
+      next = node('button', $t('下一页'))
     prev.disabled = offset === 0
     next.disabled = offset + size >= total
     prev.onclick = () => {
@@ -201,7 +202,10 @@ export function createChatHistory(
     }
     foot.append(
       prev,
-      node('span', total ? `${offset + 1}–${Math.min(offset + size, total)} / ${total}` : '0 条'),
+      node(
+        'span',
+        total ? `${offset + 1}–${Math.min(offset + size, total)} / ${total}` : $t('0 条')
+      ),
       next
     )
     // 聊天列表最新的在最上面，从顶上看起；一场交谈从最后几句看起，停在底部时有新话跟着到底

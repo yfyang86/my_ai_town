@@ -4,6 +4,7 @@
 import { playerText } from './format'
 import { holdCopy, type HoldCopy } from './holds'
 import type { Alert, EventActor, NeedKind } from './protocol'
+import { $t } from './i18n.ts'
 
 type ImportantKind = Alert['kind']
 
@@ -29,42 +30,44 @@ export interface ImportantEvent {
 
 type ConditionKind = Extract<Alert, { kind: 'condition' }>['condition']
 const CONDITION_WORD: Record<ConditionKind, string> = {
-  injury: '受伤',
-  illness: '生病',
-  poison: '中毒',
+  injury: $t('受伤'),
+  illness: $t('生病'),
+  poison: $t('中毒'),
 }
 const SHORTAGE_WORD: Record<NeedKind, string> = {
-  fullness: '饥饿',
-  water: '缺水',
-  energy: '过劳',
-  health: '健康损失',
+  fullness: $t('饥饿'),
+  water: $t('缺水'),
+  energy: $t('过劳'),
+  health: $t('健康损失'),
 }
 
 /** 「饥饿、过劳和缺水」 */
 function joinAnd(items: string[]): string {
-  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join('、')}和${items.at(-1)}`
+  return items.length < 2
+    ? (items[0] ?? '')
+    : $t`${items.slice(0, -1).join($t('、'))}和${items.at(-1)}`
 }
 
 /** 死因 →「中毒，饥饿和缺水持续太久」；随时间推进之外的死因没有来源，返回空串 */
 function plainCause(alert: Extract<Alert, { kind: 'death' }>): string {
   const parts: string[] = []
   if (alert.conditions.length)
-    parts.push([...new Set(alert.conditions.map((c) => CONDITION_WORD[c]))].join('、'))
+    parts.push([...new Set(alert.conditions.map((c) => CONDITION_WORD[c]))].join($t('、')))
   if (alert.shortages.length)
-    parts.push(`${joinAnd([...new Set(alert.shortages.map((n) => SHORTAGE_WORD[n]))])}持续太久`)
-  return parts.join('，')
+    parts.push($t`${joinAnd([...new Set(alert.shortages.map((n) => SHORTAGE_WORD[n]))])}持续太久`)
+  return parts.join($t('，'))
 }
 
 /** 死亡记录 → 平实的一句与原文；遇害的写伤口，凶手留在原文（详情）里 */
 export function describeDeath(alert: Extract<Alert, { kind: 'death' }>, text: string) {
   if (alert.killed) {
     const { wound } = alert.killed
-    return { summary: `遇害身亡，${wound}`, reason: wound, detail: text }
+    return { summary: $t`遇害身亡，${wound}`, reason: wound, detail: text }
   }
   const cause = plainCause(alert)
   return {
-    summary: cause ? `健康耗尽，去世了。${cause}` : '健康耗尽，去世了',
-    reason: cause ? `健康耗尽，${cause}` : '健康耗尽',
+    summary: cause ? $t`健康耗尽，去世了。${cause}` : $t('健康耗尽，去世了'),
+    reason: cause ? $t`健康耗尽，${cause}` : $t('健康耗尽'),
     detail: text,
   }
 }
@@ -83,7 +86,7 @@ export function importantEvent(alert: Alert, actor: EventActor, text: string): I
         title: hold.title,
         summary: hold.line,
         reason: hold.line,
-        detail: `${name}：${playerText(alert.reason)}`,
+        detail: $t`${name}：${playerText(alert.reason)}`,
         hold,
         holdProvider: alert.provider,
       }
@@ -93,7 +96,7 @@ export function importantEvent(alert: Alert, actor: EventActor, text: string): I
         kind: 'death',
         actor: id,
         name,
-        title: alert.killed ? `${name}遇害了` : `${name}去世了`,
+        title: alert.killed ? $t`${name}遇害了` : $t`${name}去世了`,
         ...describeDeath(alert, text),
       }
     case 'condition': {
@@ -102,18 +105,18 @@ export function importantEvent(alert: Alert, actor: EventActor, text: string): I
         kind: 'condition',
         actor: id,
         name,
-        title: `${name}${word}了`,
-        summary: `${word}了`,
+        title: $t`${name}${word}了`,
+        summary: $t`${word}了`,
         detail: text,
       }
     }
     case 'critical': {
-      const summary = '健康危重，无法自主活动或决策，需要他人救助'
+      const summary = $t('健康危重，无法自主活动或决策，需要他人救助')
       return {
         kind: 'critical',
         actor: id,
         name,
-        title: `${name}健康危重`,
+        title: $t`${name}健康危重`,
         summary,
         reason: summary,
       }
@@ -123,7 +126,7 @@ export function importantEvent(alert: Alert, actor: EventActor, text: string): I
 
 /** 事件栏里的一行字：名字 + 平实说明；全镇暂停本身就是完整句子 */
 export function importantLine(e: ImportantEvent): string {
-  return e.kind === 'hold' ? `全镇已暂停：${e.title}。${e.summary}` : `${e.name} ${e.summary}`
+  return e.kind === 'hold' ? $t`全镇已暂停：${e.title}。${e.summary}` : `${e.name} ${e.summary}`
 }
 
 /** 可展开的「详情」：收着带数值的原文 */
@@ -131,7 +134,7 @@ export function detailsOf(detail: string): HTMLDetailsElement {
   const box = document.createElement('details')
   box.className = 'important-detail'
   const head = document.createElement('summary')
-  head.textContent = '详情'
+  head.textContent = $t('详情')
   const body = document.createElement('div')
   body.textContent = detail
   box.append(head, body)

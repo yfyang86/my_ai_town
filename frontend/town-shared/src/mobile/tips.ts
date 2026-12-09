@@ -7,20 +7,23 @@ import type { GameMap } from '../gameMap'
 import { visibleMapRect } from '../mapView'
 import { isCompact } from '../platform'
 import type { RosterFrame, ShellPanel } from '../shell/panel'
+import { $t } from '../i18n.ts'
 
 const KEY = 'town:tips'
 /** 两条提示之间至少隔这么久（毫秒）：刚进地图时几件事同时发生，不要一条接一条地弹 */
 const GAP = 20_000
 type TipId = 'gesture' | 'waiting' | 'tap' | 'events'
 const TEXT: Record<TipId, string> = {
-  gesture: '单指拖动地图，两指缩放，两指一起上下拖动调俯角。按住物品可以看名字。',
-  waiting: '名字旁边出现三个小点，是居民在等模型回复，通常几秒后就会行动。',
-  tap: '点一个人，看看此刻在想什么；脚下的按钮能说话、跟随，点「资料」看详情。',
-  events: '错过的对话和想法，都在下面的「动态」里。',
+  gesture: $t('单指拖动地图，两指缩放，两指一起上下拖动调俯角。按住物品可以看名字。'),
+  waiting: $t('名字旁边出现三个小点，是居民在等模型回复，通常几秒后就会行动。'),
+  tap: $t('点一个人，看看此刻在想什么；脚下的按钮能说话、跟随，点「资料」看详情。'),
+  events: $t('错过的对话和想法，都在下面的「动态」里。'),
 }
 const DESK_TEXT: Partial<Record<TipId, string>> = {
-  gesture: '拖动地图看各处，滚轮缩放，空格暂停或继续。想再看一遍向导，点这里的「菜单」→「帮助」。',
-  events: '错过的对话和想法都在左下的动态里，点「全部动态」看全部。',
+  gesture: $t(
+    '拖动地图看各处，滚轮缩放，空格暂停或继续。想再看一遍向导，点这里的「菜单」→「帮助」。'
+  ),
+  events: $t('错过的对话和想法都在左下的动态里，点「全部动态」看全部。'),
 }
 
 function load(): Set<TipId> {
@@ -46,8 +49,8 @@ export function createTips(map: GameMap) {
   const text = el('p')
   const row = el('div', '', 'coach-row')
   row.append(
-    el('small', '新手提示 · 只出现一次'),
-    button('知道了', () => current && done(current.id))
+    el('small', $t('新手提示 · 只出现一次')),
+    button($t('知道了'), () => current && done(current.id))
   )
   const arrow = el('i', '', 'coach-arrow')
   box.append(text, row, arrow)

@@ -6,6 +6,7 @@ import type { DepthBlur } from 'town-shared/quality'
 import type { VirtualClock } from './clock'
 import type { ReplaySource } from './source'
 import './replay.css'
+import { $t } from 'town-shared/i18n'
 
 /** 一个机位：跟住谁（村民编号）或对准哪一点，加上宽度、转角、俯角；没给的沿用此刻的 */
 export interface Aim {
@@ -42,7 +43,7 @@ function merge(base: Aim, aim: Aim): Aim {
 
 export function createDirector(map: GameMap, source: ReplaySource, clock: VirtualClock) {
   const camera = map.director
-  if (!camera) throw Error('这张地图没有立体场景，拍不了')
+  if (!camera) throw Error($t('这张地图没有立体场景，拍不了'))
   /** 录像放到哪（毫秒） */
   let reel = 0
   /** 镜头停着时的机位 */

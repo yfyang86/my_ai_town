@@ -14,6 +14,7 @@ import type { BulletinTargets } from './ui-types'
 import type { ActionDescription } from '../props/types'
 import { el } from '../dom'
 import { isTouch } from '../platform'
+import { $t } from '../i18n.ts'
 // 背包面板：自己的东西按格子摆，点开一格出动作单；附近的东西单列，主动作同时画在地图上。
 
 type Execute = (c: AvatarCommand) => Promise<boolean>
@@ -23,7 +24,13 @@ interface BagSelection {
   selected: string | null
   select(id: string | null): void
 }
-const verbs = { pick_up: '拾取', drop: '放下', store: '存放', retrieve: '取回', take: '领取' }
+const verbs = {
+  pick_up: $t('拾取'),
+  drop: $t('放下'),
+  store: $t('存放'),
+  retrieve: $t('取回'),
+  take: $t('领取'),
+}
 
 /** 一次重绘里各部分共用的东西 */
 interface BagView {
@@ -83,16 +90,17 @@ type AddItem = (label: string, note: string, run: () => void, enabled: boolean) 
  *  也列出来，写明状况），附身时先列自己——只能对别人用的（复活、伤人）不列自己，化身没有身体
  *  也不列。规则在内核（check_body_use），选错了回执写明原因。 */
 function addUses(bag: BagView, add: AddItem, action: ActionDescription, propId: string) {
-  const time = action.minutes ? `约 ${action.minutes} 分钟` : ''
+  const time = action.minutes ? $t`约 ${action.minutes} 分钟` : ''
   const use = (recipient?: string) => () =>
     bag.act({ intent: { verb: action.id }, prop_id: propId, ...(recipient && { recipient }) })
   if (!action.recipient) return add(action.label, time, use(), bag.idle)
   const self = bag.state.mode === 'possession' && !action.others_only
-  if (self) add(`${action.label} · 自己`, time, use(), bag.idle)
+  if (self) add($t`${action.label} · 自己`, time, use(), bag.idle)
   const people = bag.state.nearby ?? []
   for (const n of people)
-    add(`${action.label} · ${n.name}`, n.dead ? '已经死了' : time, use(n.id), bag.idle)
-  if (!self && !people.length) add(action.label, '身边没有能施用的人，走近一点', () => {}, false)
+    add(`${action.label} · ${n.name}`, n.dead ? $t('已经死了') : time, use(n.id), bag.idle)
+  if (!self && !people.length)
+    add(action.label, $t('身边没有能施用的人，走近一点'), () => {}, false)
 }
 
 /** 自己的东西摆成格子；只读时只给查看说明，返回 false 表示不再往下画 */
@@ -106,23 +114,23 @@ function myTiles(bag: BagView) {
     mine.append(tile(bag, key, slot.name, `×${slot.quantity}`, open))
   }
   const empties = Math.min(Math.max(a.inventory.capacity - a.inventory.used, 0), 8)
-  for (let i = 0; i < empties; i++) mine.append(tile(bag, '', '空', ''))
+  for (let i = 0; i < empties; i++) mine.append(tile(bag, '', $t('空'), ''))
   root.append(mine)
   if (ui.readOnly) {
     if (!a.inventory.slots.length) {
       const empty = el('div')
       empty.className = 'avatar-bag-empty'
-      empty.append(gameIcon('bag'), el('p', '背包是空的'))
+      empty.append(gameIcon('bag'), el('p', $t('背包是空的')))
       root.append(empty)
-    } else dim(root, '随身物品 · 当前可查看')
+    } else dim(root, $t('随身物品 · 当前可查看'))
     return false
   }
   if (!a.inventory.slots.length)
     dim(
       root,
       isTouch()
-        ? '还没有东西。走近地上的物品，点右下角的按钮拾取。'
-        : '还没有东西。走近地上的物品按 E 拾取。'
+        ? $t('还没有东西。走近地上的物品，点右下角的按钮拾取。')
+        : $t('还没有东西。走近地上的物品按 E 拾取。')
     )
   return true
 }
@@ -134,29 +142,29 @@ function slotSheet(bag: BagView, slot: InventorySlot) {
   const add = sheet(bag)
   for (const action of slot.actions) addUses(bag, add, action, id)
   add(
-    '放下',
-    state.can_drop ? '' : '需靠近落脚点',
+    $t('放下'),
+    state.can_drop ? '' : $t('需靠近落脚点'),
     () => inventory({ operation: 'drop', items: [id] }),
     idle && !!state.can_drop
   )
   for (const p of state.props ?? [])
     if (p.storage_slots && !p.carried)
       add(
-        `存进${p.name}`,
+        $t`存进${p.name}`,
         '',
         () => inventory({ operation: 'store', items: [id], container: p.id }),
         idle
       )
   for (const n of state.nearby ?? [])
     add(
-      `送给${n.name}`,
-      n.available ? '需对方同意' : '对方正忙',
+      $t`送给${n.name}`,
+      n.available ? $t('需对方同意') : $t('对方正忙'),
       () =>
         bag.interact({
           operation: 'offer',
           partner_id: n.id,
           interaction: { kind: 'give', items: [id] },
-          message: `这份${slot.name}送给你，要吗？`,
+          message: $t`这份${slot.name}送给你，要吗？`,
         }),
       idle && n.available
     )
@@ -172,44 +180,44 @@ function propSheet(bag: BagView, prop: AvatarProp) {
     add(label, note, run, enabled)
   }
   if (prop.portable)
-    item('拾取', '', () => inventory({ operation: 'pick_up', items: [prop.id] }), idle)
+    item($t('拾取'), '', () => inventory({ operation: 'pick_up', items: [prop.id] }), idle)
   // 公告栏和张贴处：「张贴公告」打开写公告的对话框，不是站十分钟
   const bulletin = bag.bulletin
   const posting = !!bulletin && (prop.bulletin_board || bulletin.spots.posts.has(prop.id))
   if (bulletin && posting)
-    item('张贴公告', '署你的名字', () => bulletin.open(bulletin.spots.board), true)
+    item($t('张贴公告'), $t('署你的名字'), () => bulletin.open(bulletin.spots.board), true)
   for (const action of prop.actions) {
     if (posting && isPostAction(action.label)) continue
     addUses(bag, item, action, prop.id)
     if (action.portion_name && action.supply)
       item(
-        `领取${action.portion_name}`,
-        '带走一份',
+        $t`领取${action.portion_name}`,
+        $t('带走一份'),
         () => inventory({ operation: 'take', source: prop.id, action: action.id, quantity: 1 }),
         idle
       )
   }
   for (const c of prop.contents ?? [])
     item(
-      `取回${c.name}`,
+      $t`取回${c.name}`,
       '',
       () => inventory({ operation: 'retrieve', container: prop.id, items: [c.id] }),
       idle
     )
-  if (!any) dim(bag.root, '这件东西现在没有可做的事。')
+  if (!any) dim(bag.root, $t('这件东西现在没有可做的事。'))
 }
 
 /** 附近的东西摆成格子，选中一件时出动作单 */
 function nearbyTiles(bag: BagView) {
   const { root, state, ui } = bag
-  root.append(el('h4', '附近的东西'))
+  root.append(el('h4', $t('附近的东西')))
   const near = (state.props ?? []).filter((p) => !p.carried)
   if (!near.length) {
     dim(
       root,
       isTouch()
-        ? '走近东西，它会在地图上出现标签；点标签或右下角的按钮拾取、使用。'
-        : '走近东西，它会在地图上出现标签；按 E 拾取或使用。'
+        ? $t('走近东西，它会在地图上出现标签；点标签或右下角的按钮拾取、使用。')
+        : $t('走近东西，它会在地图上出现标签；按 E 拾取或使用。')
     )
     return
   }
@@ -217,7 +225,11 @@ function nearbyTiles(bag: BagView) {
   grid.className = 'avatar-tiles'
   for (const p of near) {
     const key = `prop:${p.id}`
-    const note = p.portable ? '可拾取' : p.storage_slots ? '可存放' : (p.actions[0]?.label ?? '')
+    const note = p.portable
+      ? $t('可拾取')
+      : p.storage_slots
+        ? $t('可存放')
+        : (p.actions[0]?.label ?? '')
     grid.append(tile(bag, key, p.name, note, toggle(ui, key)))
   }
   root.append(grid)
@@ -246,7 +258,7 @@ export function renderBag(
     ui,
     game,
     idle: active && !a.busy,
-    blocked: !state.speed ? '世界已暂停' : a.busy ? '正在做别的事' : '',
+    blocked: !state.speed ? $t('世界已暂停') : a.busy ? $t('正在做别的事') : '',
     act,
     inventory: (op) => act({ intent: { verb: verbs[op.operation] }, inventory: op }),
     interact: (command) => void execute({ kind: 'interact', revision: a.revision, command }),

@@ -6,6 +6,7 @@
 // 宽了再贴回去。手机的底部抽屉、平板的浮板和录像拍摄页都不贴边。
 import { $ } from '../dom'
 import { installColumnWidth, MIN_MAP_WIDTH } from '../info/width'
+import { $t } from '../i18n.ts'
 
 type Side = 'left' | 'right'
 
@@ -73,7 +74,7 @@ export function installFeedDock(dockable: boolean): FeedDock {
     max: 640,
     room,
     edge: () => (side === 'right' ? 'left' : 'right'),
-    label: '动态栏',
+    label: $t('动态栏'),
   })
 
   const fits = () => desktop.matches && room() >= MIN_WIDTH
@@ -86,10 +87,10 @@ export function installFeedDock(dockable: boolean): FeedDock {
       const on = side === s
       buttons[s].setAttribute('aria-pressed', String(on))
       buttons[s].title = !on
-        ? `贴在窗口${s === 'left' ? '左' : '右'}边成一整列，地图让开`
+        ? $t`贴在窗口${s === 'left' ? $t('左') : $t('右')}边成一整列，地图让开`
         : open && !docked
-          ? '窗口排不下，先浮在地图上；宽了会自己贴回去。再点一下改回浮板'
-          : '再点一下浮回地图上'
+          ? $t('窗口排不下，先浮在地图上；宽了会自己贴回去。再点一下改回浮板')
+          : $t('再点一下浮回地图上')
     }
   }
   for (const s of ['left', 'right'] as const)

@@ -3,16 +3,17 @@ import type { GameModeView, ScreenplayView, StageEnding } from 'town-shared/prot
 import { el } from 'town-shared/dom'
 import type { GameModeLook } from '.'
 import './screenplay.css'
+import { $t } from 'town-shared/i18n'
 
 // 片场的画面：不改着色，地图顶上一条场记板——剧本名、场景标题、说了几句，收了写怎么收的。
 // 台词本身照平常的交谈画在人头顶；编剧室自己那一页另有一栏逐句的记录（studio/stage.ts）。
 
 export const STAGE_ENDING: Record<StageEnding, string> = {
-  silence: '没人再接话',
-  exits: '人都下场了',
-  cap: '说到了句数上限',
-  cut: '导演喊停',
-  script: '写好的台词走完了',
+  silence: $t('没人再接话'),
+  exits: $t('人都下场了'),
+  cap: $t('说到了句数上限'),
+  cut: $t('导演喊停'),
+  script: $t('写好的台词走完了'),
 }
 
 export class ScreenplayLook implements GameModeLook {
@@ -38,13 +39,13 @@ export class ScreenplayLook implements GameModeLook {
     root.replaceChildren()
     if (!v) return
     root.append(
-      el('b', `片场 · ${v.title}`),
+      el('b', $t`片场 · ${v.title}`),
       el('span', v.heading),
       el(
         'span',
         v.ended
-          ? `收：${STAGE_ENDING[v.ended]}（${v.lines} 句）`
-          : `${v.lines} / ${v.max_lines} 句`,
+          ? $t`收：${STAGE_ENDING[v.ended]}（${v.lines} 句）`
+          : $t`${v.lines} / ${v.max_lines} 句`,
         v.ended ? 'sp-ended' : ''
       )
     )

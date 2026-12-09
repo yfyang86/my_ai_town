@@ -6,6 +6,7 @@ import type { Spatial } from 'town-shared/spatial'
 import { errorText } from 'town-shared/format'
 import { api } from '../launcher/api'
 import { OUTDOOR_SPACE } from './grid'
+import { $t } from 'town-shared/i18n'
 
 type Mark = Atlas['props'][number]
 
@@ -72,7 +73,7 @@ export class PropPositions {
         this.apply(this.marks(this.assigned, props), props)
       })
       .catch((error) => {
-        if (request === this.request) this.notify(`道具位置未能保存：${errorText(error)}`)
+        if (request === this.request) this.notify($t`道具位置未能保存：${errorText(error)}`)
       })
   }
 

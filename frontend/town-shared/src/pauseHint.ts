@@ -1,6 +1,7 @@
 // 地图上方居中的提示：世界暂停时提示怎样开始，自动快进时写明正在快进；空格键开始或暂停世界。
 import { gameIcon } from './game/icons'
 import { isTouch } from './platform'
+import { $t } from './i18n.ts'
 
 /** 实际速度达到选定速度的这么多倍才提示快进：服务端约一秒半加速到这里，几秒的空档不闪提示 */
 const FAST_SHOWN = 8
@@ -28,15 +29,15 @@ export function installPauseHint(
   hint.className = 'pause-hint'
   hint.hidden = true
   const key = document.createElement('kbd')
-  key.textContent = '空格'
+  key.textContent = $t('空格')
   // 触屏没有空格键
-  if (isTouch()) hint.replaceChildren('世界已暂停，点左上角的 ▶ 开始')
-  else hint.replaceChildren('世界已暂停，点左上角的 ▶ 或按 ', key, ' 开始')
+  if (isTouch()) hint.replaceChildren($t('世界已暂停，点左上角的 ▶ 开始'))
+  else hint.replaceChildren($t('世界已暂停，点左上角的 ▶ 或按 '), key, $t(' 开始'))
   // 快进提示和暂停提示在同一个位置，但不挤开别的提示、不算遮挡地图：它常来常走，不能带着别的东西跳
   const fast = document.createElement('div')
   fast.className = 'fast-hint'
   fast.hidden = true
-  fast.append(gameIcon('fast', true), '快进中 · 现在没人走动或说话')
+  fast.append(gameIcon('fast', true), $t('快进中 · 现在没人走动或说话'))
   map.append(hint, fast)
   let speed: number | null = null
   window.addEventListener('keydown', (e) => {

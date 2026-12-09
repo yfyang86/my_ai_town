@@ -13,6 +13,7 @@ import { groupHolds } from '../holds'
 import type { AvatarUI } from './ui'
 import type { AvatarActions, AvatarTab } from './ui-types'
 import { newId } from '../ids'
+import { $t } from '../i18n.ts'
 export interface AvatarPanelState {
   state: AvatarState | null
   online: boolean
@@ -85,7 +86,7 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
     if (!state || !a) return
     ui.paintDot(meDot, a.appearance.color)
     me.classList.toggle('is-possess', state?.mode === 'possession')
-    meName.textContent = state?.mode === 'possession' ? `附身 · ${a.name}` : a.name
+    meName.textContent = state?.mode === 'possession' ? $t`附身 · ${a.name}` : a.name
     // 原型附身模式：热栏上方四条需求数值条
     if (game && state?.mode === 'possession' && a.needs.length) {
       needsStrip.replaceChildren(
@@ -100,10 +101,10 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
     } else needsStrip.hidden = true
     const place = localeName(a.locus.locale)
     meSub.textContent = !online
-      ? '连接已断开'
+      ? $t('连接已断开')
       : !state.speed
-        ? `${place} · 世界已暂停`
-        : `${place} · ${a.activity || '停留'}`
+        ? $t`${place} · 世界已暂停`
+        : `${place} · ${a.activity || $t('停留')}`
     if (state?.mode === 'possession') {
       const lowest = a.needs.reduce((low, n) => (n.value < low.value ? n : low), a.needs[0])
       meSub.textContent += ` · ${a.body?.limitation ?? ''}${lowest ? ` · ${lowest.need} ${lowest.value.toFixed(0)}` : ''}`
@@ -130,50 +131,50 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
         fixHold(fix.fix, first.holds[0].provider ?? '')
       )
       go.classList.add('main')
-      items.push(el('span', `已暂停：${first.copy.short}`), go)
+      items.push(el('span', $t`已暂停：${first.copy.short}`), go)
     } else if (!state.speed) {
       const resume = actionButton(
-        state?.awaiting_arrival ? '等待到达 · 继续世界' : '继续世界',
+        state?.awaiting_arrival ? $t('等待到达 · 继续世界') : $t('继续世界'),
         undefined,
         () => send({ type: 'set_speed', request_id: newId(), speed: resumeSpeed })
       )
       resume.classList.add('main')
       items.push(resume)
     } else if (state?.awaiting_arrival) {
-      items.push(el('span', '等待村民到达，可随时交还 AI'))
+      items.push(el('span', $t('等待村民到达，可随时交还 AI')))
     } else if (walk) {
       // 同行：带路时写谁跟着、到了和不用跟了；跟着走时写跟着谁、自动跟随和不跟了
-      const names = walk.followers.map((id) => personName(state, walk.talk, id)).join('、')
+      const names = walk.followers.map((id) => personName(state, walk.talk, id)).join($t('、'))
       const leader = personName(state, walk.talk, walk.leader)
-      const where = walk.locale ? ` · 去${localeName(walk.locale)}` : ''
-      const chip = el('span', walk.leading ? `${names}跟着你${where}` : `跟着${leader}${where}`)
+      const where = walk.locale ? $t` · 去${localeName(walk.locale)}` : ''
+      const chip = el('span', walk.leading ? $t`${names}跟着你${where}` : $t`跟着${leader}${where}`)
       chip.className = 'avatar-walk-chip'
       chip.onclick = () => openTab('chat')
       items.push(chip)
       if (walk.leading) {
-        const done = actionButton('到了', undefined, () => say('leave', '到了。'))
+        const done = actionButton($t('到了'), undefined, () => say('leave', $t('到了。')))
         done.classList.add('main')
         items.push(
           done,
-          actionButton('不用跟了', undefined, () => say('leave', '不用跟了。'))
+          actionButton($t('不用跟了'), undefined, () => say('leave', $t('不用跟了。')))
         )
       } else {
         const on = actions.autoFollow() === walk.leader
-        const toggle = actionButton(on ? '自动跟随：开' : '自动跟随：关', undefined, () =>
+        const toggle = actionButton(on ? $t('自动跟随：开') : $t('自动跟随：关'), undefined, () =>
           actions.setAutoFollow(on ? null : walk.leader)
         )
         toggle.classList.toggle('on', on)
         items.push(
           toggle,
-          actionButton('不跟了', undefined, () => say('leave', '我不跟了。'))
+          actionButton($t('不跟了'), undefined, () => say('leave', $t('我不跟了。')))
         )
       }
     } else if (talk) {
-      const chatting = actionButton(`和${partnerNames(state, talk)}交谈中`, undefined, () =>
+      const chatting = actionButton($t`和${partnerNames(state, talk)}交谈中`, undefined, () =>
         openTab('chat')
       )
       chatting.classList.add('main')
-      const toggle = actionButton(farewell ? '告辞 ▴' : '告辞 ▾', undefined, () => {
+      const toggle = actionButton(farewell ? $t('告辞 ▴') : $t('告辞 ▾'), undefined, () => {
         farewell = !farewell
         render(true)
       })
@@ -199,20 +200,24 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
           farewell = false
           say('leave', message)
         }
-        items.push(actionButton('先走了，回头聊', undefined, () => bye('我先走了，回头聊。')))
+        items.push(
+          actionButton($t('先走了，回头聊'), undefined, () => bye($t('我先走了，回头聊。')))
+        )
         if (others.length === 1 && !talk.proposal)
           items.push(
-            actionButton('跟我来', undefined, () => propose(a.id, '跟我来，我带你去。')),
-            actionButton('你带路', undefined, () => propose(others[0], '你带路，我跟着你。'))
+            actionButton($t('跟我来'), undefined, () => propose(a.id, $t('跟我来，我带你去。'))),
+            actionButton($t('你带路'), undefined, () =>
+              propose(others[0], $t('你带路，我跟着你。'))
+            )
           )
-        items.push(actionButton('改天再说', undefined, () => bye('改天再说吧。')))
+        items.push(actionButton($t('改天再说'), undefined, () => bye($t('改天再说吧。'))))
       }
     } else if (a.busy) {
-      const busy = el('span', `正在${a.activity}${a.remaining ? ` · ${a.remaining}` : ''}`)
+      const busy = el('span', $t`正在${a.activity}${a.remaining ? ` · ${a.remaining}` : ''}`)
       busy.className = 'avatar-busy'
       items.push(
         busy,
-        actionButton('取消', undefined, () => void execute({ kind: 'stop' }))
+        actionButton($t('取消'), undefined, () => void execute({ kind: 'stop' }))
       )
     } else {
       const main = targets().find((t) => t.prompt.key)
@@ -221,7 +226,7 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
         b.classList.add('main')
         items.push(b)
       } else {
-        const tip = el('span', '点地图走过去，点人或东西互动')
+        const tip = el('span', $t('点地图走过去，点人或东西互动'))
         tip.className = 'avatar-hud-hint'
         items.push(tip)
       }
@@ -250,11 +255,11 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
       const talk = runningTalk(state)
       const walking = talk?.kind.kind === 'walk'
       title.textContent = talk
-        ? `和${partnerNames(state, talk)}${walking ? '同行' : '交谈'}`
-        : '交谈'
+        ? $t`和${partnerNames(state, talk)}${walking ? $t('同行') : $t('交谈')}`
+        : $t('交谈')
       meta.textContent = talk
-        ? `${localeName(a.locus.locale)} · ${talk.members?.length ?? 2} 人`
-        : '附近的人与邀请'
+        ? $t`${localeName(a.locus.locale)} · ${talk.members?.length ?? 2} 人`
+        : $t('附近的人与邀请')
       renderChat(
         body,
         state,
@@ -279,8 +284,8 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
       )
       body.scrollTop = pinned ? body.scrollHeight : keep
     } else if (tab === 'bag') {
-      if (game) title.replaceChildren(gameIcon('bag'), document.createTextNode('背包'))
-      else title.textContent = '背包'
+      if (game) title.replaceChildren(gameIcon('bag'), document.createTextNode($t('背包')))
+      else title.textContent = $t('背包')
       meta.textContent = `${a.inventory.used} / ${a.inventory.capacity}`
       renderBag(
         body,
@@ -298,7 +303,7 @@ export function createAvatarPanels(ui: AvatarUI, deps: AvatarDeps, actions: Avat
         actions.bulletin()
       )
     } else if (tab === 'status') {
-      title.textContent = `${a.name} 的状态`
+      title.textContent = $t`${a.name} 的状态`
       meta.textContent = localeName(a.locus.locale)
       renderStatus(body, state, profile, () => void leave())
     }

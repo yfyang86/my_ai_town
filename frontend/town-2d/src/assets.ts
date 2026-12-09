@@ -7,6 +7,7 @@ import {
 import { styleAppearance } from './map/styles/svgTown'
 import { api } from './launcher/api'
 import { themeOf } from './map/themes'
+import { $t } from 'town-shared/i18n'
 // 地图文档的加载与装饰：外观来自地图标记、浏览器保存值或风格默认值；地点归属沿用后端拓扑。
 
 export type { Atlas, Topology, MapDocument } from 'town-shared/mapDocument'
@@ -56,7 +57,7 @@ export async function loadDocument(townId: string, hash?: string): Promise<MapDo
   const request = api<MapDocument>(
     `/${encodeURIComponent(townId)}/map${hash ? '?hash=' + encodeURIComponent(hash) : ''}`
   ).then((doc) => {
-    if (!validDocument(doc, hash)) throw new Error('地图版本不匹配')
+    if (!validDocument(doc, hash)) throw new Error($t('地图版本不匹配'))
     if (hash) cacheDocument(key, doc)
     return doc
   })
@@ -78,7 +79,7 @@ export function dataFromDocument(document: MapDocument) {
   const decorate = () => {
     atlas.props = marks.map((mark) => {
       const prop = topology.props.find((p) => p.id === mark.id)
-      if (!prop) throw new Error(`道具标记 ${mark.id} 没有对应世界实例`)
+      if (!prop) throw new Error($t`道具标记 ${mark.id} 没有对应世界实例`)
       const place = topology.locales.find((l) => l.id === prop.locale)
       return {
         ...mark,

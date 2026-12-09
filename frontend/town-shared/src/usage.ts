@@ -14,6 +14,7 @@ import type { RosterFrame } from './shell/panel'
 import { requestKindLabels, requestStatusLabels } from './labels'
 import { displayClock } from './format'
 import { blendedPerMillion, costOf, yuan, type Price } from './pricing'
+import { $t } from './i18n.ts'
 // 消耗页：整页替换地图页，只读。先给钱：这个游戏日全镇大约花了多少、这个小镇一共多少、每人每天的上限，
 // 再按村民列花费；调用次数、token 和最近请求台账（新的在前，可按人、类型、结果筛选）收在「详细数据」里。
 // 金额按服务商公布的价格估算（pricing.ts），价格没收录的服务不算钱。
@@ -37,20 +38,20 @@ interface Filter {
 
 /** 村民 Agent 工具的中文名，与 crates/agent 的 ToolName 一一对应 */
 const toolLabels: Record<string, string> = {
-  context_read: '读取上下文来源',
-  memory_search: '搜索记忆',
-  memory_read: '读取记忆原文',
-  reflect: '整理记忆',
-  read_content: '回看读过的正文',
-  observe: '观察',
-  recall: '回想',
-  inspect: '查看',
-  set_goal: '记录目标',
-  run_actions: '行动',
-  interact: '聊天',
-  offer_invitation: '发起邀请',
-  reply_invitation: '回应邀请',
-  wait_for: '等待',
+  context_read: $t('读取上下文来源'),
+  memory_search: $t('搜索记忆'),
+  memory_read: $t('读取记忆原文'),
+  reflect: $t('整理记忆'),
+  read_content: $t('回看读过的正文'),
+  observe: $t('观察'),
+  recall: $t('回想'),
+  inspect: $t('查看'),
+  set_goal: $t('记录目标'),
+  run_actions: $t('行动'),
+  interact: $t('聊天'),
+  offer_invitation: $t('发起邀请'),
+  reply_invitation: $t('回应邀请'),
+  wait_for: $t('等待'),
 }
 /** 说明列里的工具名换成中文；不认识的词保留原样 */
 const detailText = (text: string) => text.replace(/\b[a-z_]+\b/g, (w) => toolLabels[w] ?? w)
@@ -90,19 +91,19 @@ function select(name: string, all: string, options: [string, string][], current:
 function summaryCards(s: UsageSummary) {
   const cards = el('div', '', 'us-cards')
   cards.append(
-    card('今天调用', n(s.today_calls), `全镇合计；每人每日上限 ${n(s.calls_per_day)}`),
+    card($t('今天调用'), n(s.today_calls), $t`全镇合计；每人每日上限 ${n(s.calls_per_day)}`),
     card(
-      '今天 token',
+      $t('今天 token'),
       n(s.today_tokens),
-      `全镇合计；每人每日上限 ${n(s.tokens_per_day)} · 缓存命中 ${rate(s.today_cache_hit_tokens, s.today_input_tokens)}`
+      $t`全镇合计；每人每日上限 ${n(s.tokens_per_day)} · 缓存命中 ${rate(s.today_cache_hit_tokens, s.today_input_tokens)}`
     ),
-    card('累计调用', `${n(s.lifetime_calls)} / ${n(s.total_calls)}`, '本存档累计'),
+    card($t('累计调用'), `${n(s.lifetime_calls)} / ${n(s.total_calls)}`, $t('本存档累计')),
     card(
-      '累计 token',
+      $t('累计 token'),
       `${n(s.lifetime_tokens)} / ${n(s.total_tokens)}`,
-      `缓存命中 ${rate(s.lifetime_cache_hit_tokens, s.lifetime_input_tokens)}`
+      $t`缓存命中 ${rate(s.lifetime_cache_hit_tokens, s.lifetime_input_tokens)}`
     ),
-    card('在途请求', String(s.in_flight), '正在等模型回复')
+    card($t('在途请求'), String(s.in_flight), $t('正在等模型回复'))
   )
   return cards
 }
@@ -135,34 +136,38 @@ function moneyCards(msg: UsageMsg, price: UsageDeps['price']) {
   const cap = town && (s.tokens_per_day * blendedPerMillion(town)) / 1e6
   const cards = el('div', '', 'us-cards us-money')
   cards.append(
-    card('这个游戏日大约花了', yuan(today), '全镇合计'),
-    card('这个小镇一共大约', lifetime === null ? '—' : yuan(lifetime), '从建镇或上次重置算起'),
+    card($t('这个游戏日大约花了'), yuan(today), $t('全镇合计')),
     card(
-      '每人每个游戏日最多',
-      cap === null ? '—' : `约 ${yuan(cap)}`,
-      '到了上限全镇先暂停，在「设定 · 花费上限」里改'
+      $t('这个小镇一共大约'),
+      lifetime === null ? '—' : yuan(lifetime),
+      $t('从建镇或上次重置算起')
+    ),
+    card(
+      $t('每人每个游戏日最多'),
+      cap === null ? '—' : $t`约 ${yuan(cap)}`,
+      $t('到了上限全镇先暂停，在「设定 · 花费上限」里改')
     )
   )
   const box = el('div')
   box.append(cards)
   if (unknown.length)
-    box.append(el('p', `${unknown.join('、')}用的服务价格没有收录，没算进去。`, 'dim'))
-  if (!town) box.append(el('p', '小镇默认用的服务价格没有收录，只能看下面的用量。', 'dim'))
+    box.append(el('p', $t`${unknown.join($t('、'))}用的服务价格没有收录，没算进去。`, 'dim'))
+  if (!town) box.append(el('p', $t('小镇默认用的服务价格没有收录，只能看下面的用量。'), 'dim'))
   return box
 }
 
 /** 按村民：这个游戏日大约花了多少、现在怎样 */
 function residentMoney(residents: ResidentUsage[], price: UsageDeps['price']) {
-  if (!residents.length) return el('p', '还没有村民', 'dim')
+  if (!residents.length) return el('p', $t('还没有村民'), 'dim')
   const table = el('table', '', 'us-table')
-  table.append(headerRow(['村民', '这个游戏日大约花了', '现在']))
+  table.append(headerRow([$t('村民'), $t('这个游戏日大约花了'), $t('现在')]))
   for (const r of residents) {
     const p = price(r.id)
     const tr = el('tr')
     tr.append(
       el('td', r.name),
-      el('td', p ? yuan(residentCost(r, p)) : '价格没有收录'),
-      el('td', r.paused ?? (r.in_flight ? '等模型回复' : '正常'), r.paused ? 'drop' : '')
+      el('td', p ? yuan(residentCost(r, p)) : $t('价格没有收录')),
+      el('td', r.paused ?? (r.in_flight ? $t('等模型回复') : $t('正常')), r.paused ? 'drop' : '')
     )
     table.append(tr)
   }
@@ -170,9 +175,18 @@ function residentMoney(residents: ResidentUsage[], price: UsageDeps['price']) {
 }
 
 function residentTable(residents: ResidentUsage[]) {
-  if (!residents.length) return el('p', '还没有村民', 'dim')
+  if (!residents.length) return el('p', $t('还没有村民'), 'dim')
   const table = el('table', '', 'us-table')
-  table.append(headerRow(['村民', '今天调用', '今天 token', '缓存命中', '回复 / 过时', '状态']))
+  table.append(
+    headerRow([
+      $t('村民'),
+      $t('今天调用'),
+      $t('今天 token'),
+      $t('缓存命中'),
+      $t('回复 / 过时'),
+      $t('状态'),
+    ])
+  )
   for (const r of residents) {
     const tr = el('tr')
     tr.append(
@@ -181,7 +195,7 @@ function residentTable(residents: ResidentUsage[]) {
       el('td', n(r.daily_tokens)),
       el('td', rate(r.daily_cache_hit_tokens ?? 0, r.daily_input_tokens ?? 0)),
       el('td', `${n(r.replies)} / ${n(r.stale_replies)}`),
-      el('td', r.paused ?? (r.in_flight ? '等模型回复' : '正常'), r.paused ? 'drop' : '')
+      el('td', r.paused ?? (r.in_flight ? $t('等模型回复') : $t('正常')), r.paused ? 'drop' : '')
     )
     table.append(tr)
   }
@@ -194,19 +208,19 @@ const matches = (r: RequestView, filter: Filter) =>
   (!filter.status || r.status === filter.status)
 
 function requestTable(rows: RequestView[]) {
-  if (!rows.length) return el('p', '没有符合条件的请求', 'dim')
+  if (!rows.length) return el('p', $t('没有符合条件的请求'), 'dim')
   const table = el('table', '', 'us-table us-requests')
   table.append(
     headerRow([
       '#',
-      '现实时间',
-      '世界时间',
-      '村民',
-      '类型',
-      '耗时',
-      '输入 / 缓存 / 输出 token',
-      '结果',
-      '说明',
+      $t('现实时间'),
+      $t('世界时间'),
+      $t('村民'),
+      $t('类型'),
+      $t('耗时'),
+      $t('输入 / 缓存 / 输出 token'),
+      $t('结果'),
+      $t('说明'),
     ])
   )
   for (const r of rows) table.append(row(r))
@@ -217,7 +231,7 @@ function row(r: RequestView) {
   const tr = el('tr', '', `us-${r.status}`)
   const tokens =
     r.input_tokens === undefined
-      ? `预留 ${n(r.reserved_tokens)}（估算 ${n(r.estimated_tokens)}）`
+      ? $t`预留 ${n(r.reserved_tokens)}（估算 ${n(r.estimated_tokens)}）`
       : `${n(r.input_tokens)} / ${n(r.cache_hit_tokens)} / ${n(r.output_tokens)}`
   // 各格的类名供手机把一行排成一张小卡（mobile/style.css）
   tr.append(
@@ -264,18 +278,28 @@ export function initUsage(deps: UsageDeps) {
   let bar: HTMLElement | null = null
   let barResidents = ''
   $('usage-back').addEventListener('click', () => deps.onBack())
-  if (deps.game) iconLabel($('usage-back'), 'close', '关闭')
+  if (deps.game) iconLabel($('usage-back'), 'close', $t('关闭'))
 
   /** 三个筛选下拉；改动即重画请求表 */
   function filterBar(residents: ResidentUsage[]) {
     const residentSel = select(
-      '村民',
-      '全部村民',
+      $t('村民'),
+      $t('全部村民'),
       residents.map((r): [string, string] => [r.id, r.name]),
       filter.resident
     )
-    const kindSel = select('类型', '全部类型', Object.entries(requestKindLabels), filter.kind)
-    const statusSel = select('结果', '全部结果', Object.entries(requestStatusLabels), filter.status)
+    const kindSel = select(
+      $t('类型'),
+      $t('全部类型'),
+      Object.entries(requestKindLabels),
+      filter.kind
+    )
+    const statusSel = select(
+      $t('结果'),
+      $t('全部结果'),
+      Object.entries(requestStatusLabels),
+      filter.status
+    )
     const refilter = () => {
       filter = {
         resident: residentSel.value,
@@ -306,18 +330,20 @@ export function initUsage(deps: UsageDeps) {
     const details = el('details', '', 'us-details')
     details.open = wasOpen
     details.append(
-      el('summary', '详细数据：调用次数、token 和最近请求'),
+      el('summary', $t('详细数据：调用次数、token 和最近请求')),
       el(
         'p',
-        '只统计村民的生活决策与记忆整理；token 含还没回来的请求预留，回复到达后按服务商实际计量更正。',
+        $t(
+          '只统计村民的生活决策与记忆整理；token 含还没回来的请求预留，回复到达后按服务商实际计量更正。'
+        ),
         'dim'
       ),
       summaryCards(msg.summary),
-      el('h3', '按村民', 'section-caption'),
+      el('h3', $t('按村民'), 'section-caption'),
       residentTable(msg.residents),
       el(
         'h3',
-        `最近请求 · ${msg.requests.length} 条（最多保留 500 条，随存档保存）`,
+        $t`最近请求 · ${msg.requests.length} 条（最多保留 500 条，随存档保存）`,
         'section-caption'
       ),
       bar,
@@ -325,7 +351,7 @@ export function initUsage(deps: UsageDeps) {
     )
     root.append(
       moneyCards(msg, deps.price),
-      el('h3', '按村民', 'section-caption'),
+      el('h3', $t('按村民'), 'section-caption'),
       residentMoney(msg.residents, deps.price),
       details
     )

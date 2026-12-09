@@ -6,6 +6,7 @@ import { defaultAppearance, validateAppearance } from './appearances'
 import { el, button, field, input, select } from './dom'
 import { newId } from '../ids'
 import { errorText } from '../format'
+import { $t } from '../i18n.ts'
 // 道具编辑器：先给简单的——名字、说明、样子、拿来做什么；编号、版本、携带、作品内容收在「更多设置」里。
 // 各块建自己的表单，保存时读回自己的字段。
 
@@ -19,7 +20,7 @@ const newActionId = (index: number) => `use_${index}`
 function newAction(index: number): Action {
   return {
     id: newActionId(index),
-    label: index === 1 ? '使用' : '新动作',
+    label: index === 1 ? $t('使用') : $t('新动作'),
     duration_minutes: 30,
     during: [],
     completion: 'activity',
@@ -30,7 +31,7 @@ function newDefinition(): Definition {
   return {
     id: `player:prop_${newId().slice(0, 8)}`,
     version: 1,
-    name: '我的道具',
+    name: $t('我的道具'),
     description: '',
     actions: [newAction(1)],
     bulletin_board: false,
@@ -62,8 +63,11 @@ function basicFields(d: Definition) {
   description.value = d.description
   description.name = 'prop-description'
   description.maxLength = 1000
-  fields.append(field('道具名称', name), field('说明', description))
-  idFields.append(field('编号（英文和数字，比如 player:my_lamp）', id), field('版本', version))
+  fields.append(field($t('道具名称'), name), field($t('说明'), description))
+  idFields.append(
+    field($t('编号（英文和数字，比如 player:my_lamp）'), id),
+    field($t('版本'), version)
+  )
   return {
     fields,
     idFields,
@@ -83,13 +87,15 @@ function carryingFields(d: Definition) {
   const storage = numberInput(d.storage_slots ?? 0, 'prop-storage-slots', '0', '80')
   const fields = el('fieldset')
   fields.append(
-    el('legend', '携带与存放'),
-    field('可放入背包', portable),
-    field('每格最多几件（1–5）', stack),
-    field('能存放几格东西（0 表示不能存放）', storage),
+    el('legend', $t('携带与存放')),
+    field($t('可放入背包'), portable),
+    field($t('每格最多几件（1–5）'), stack),
+    field($t('能存放几格东西（0 表示不能存放）'), storage),
     el(
       'p',
-      '花、手工制品等可以只携带，没有使用动作。容器、公告栏及公告不能携带；有内部余量的物品单独占格。',
+      $t(
+        '花、手工制品等可以只携带，没有使用动作。容器、公告栏及公告不能携带；有内部余量的物品单独占格。'
+      ),
       'prop-muted'
     )
   )
@@ -107,9 +113,9 @@ function carryingFields(d: Definition) {
 function contentFields(d: Definition) {
   const kind = select(
     [
-      { id: '', label: '无正文' },
-      { id: 'book', label: '书籍' },
-      { id: 'bulletin', label: '公告' },
+      { id: '', label: $t('无正文') },
+      { id: 'book', label: $t('书籍') },
+      { id: 'bulletin', label: $t('公告') },
     ],
     d.readable?.kind ?? '',
     'definition-content-kind'
@@ -126,16 +132,16 @@ function contentFields(d: Definition) {
   const board = checkbox('definition-board', d.bulletin_board ?? false)
   const fields = el('fieldset')
   fields.append(
-    el('legend', '作品内容与公告栏'),
-    field('内容类型', kind),
-    field('书名 / 公告标题', title),
-    field('作者显示名', author),
-    field('正文（最多 4000 字）', text),
-    field('此道具是公告栏', board)
+    el('legend', $t('作品内容与公告栏')),
+    field($t('内容类型'), kind),
+    field($t('书名 / 公告标题'), title),
+    field($t('作者显示名'), author),
+    field($t('正文（最多 4000 字）'), text),
+    field($t('此道具是公告栏'), board)
   )
   const note = el(
     'p',
-    '选了书籍或公告，还要在下面的动作里选对应的阅读结果。写作动作要村民自己动笔，写完才成书。',
+    $t('选了书籍或公告，还要在下面的动作里选对应的阅读结果。写作动作要村民自己动笔，写完才成书。'),
     'prop-muted'
   )
   return {
@@ -179,9 +185,9 @@ function needEffectRows(catalog: PropCatalog, a: Action, grid: HTMLElement) {
     const pause = checkbox('pause-' + need.id, previous?.pause_decay ?? need.id === 'energy')
     const row = el('div', '', 'prop-effect-row')
     row.append(
-      field('恢复' + need.label, enabled),
-      field('每分钟恢复点数', rate),
-      field('暂停自然消耗', pause)
+      field($t('恢复') + need.label, enabled),
+      field($t('每分钟恢复点数'), rate),
+      field($t('暂停自然消耗'), pause)
     )
     grid.append(row)
     return { need: need.id, enabled, rate, pause }
@@ -201,7 +207,7 @@ function needEffectRows(catalog: PropCatalog, a: Action, grid: HTMLElement) {
  *  完成时身体效果收在这个动作自己的「更多」里 */
 function actionEditor(catalog: PropCatalog, a: Action, index: number, remove: () => void) {
   const block = el('fieldset', '', 'prop-action-editor')
-  block.append(el('legend', `用法 ${index + 1}`))
+  block.append(el('legend', $t`用法 ${index + 1}`))
   const grid = el('div', '', 'prop-form-grid')
   const extra = el('div', '', 'prop-form-grid')
   const actionId = input(a.id, 'action-id'),
@@ -215,17 +221,17 @@ function actionEditor(catalog: PropCatalog, a: Action, index: number, remove: ()
     )
   const completion = select(catalog.capabilities.completions, a.completion, 'completion')
   grid.append(
-    field('叫什么（比如「喝水」）', label),
-    field('用一次要多久（游戏里的分钟）', duration),
-    field('用完会怎样', completion)
+    field($t('叫什么（比如「喝水」）'), label),
+    field($t('用一次要多久（游戏里的分钟）'), duration),
+    field($t('用完会怎样'), completion)
   )
   const readNeeds = needEffectRows(catalog, a, grid)
-  extra.append(field('编号', actionId))
+  extra.append(field($t('编号'), actionId))
   const labor = checkbox(
     'labor',
     a.during.some((e) => e.kind === 'labor')
   )
-  extra.append(field('劳作时额外消耗精力', labor))
+  extra.append(field($t('劳作时额外消耗精力'), labor))
   const conditions = catalog.capabilities.conditions.map((c) => {
     const check = checkbox(c.id, a.conditions.includes(c.id))
     extra.append(field(c.label, check))
@@ -239,13 +245,13 @@ function actionEditor(catalog: PropCatalog, a: Action, index: number, remove: ()
   const consume = checkbox('consumes-item', a.consumes_item ?? false)
   const portion = input(a.portion_name ?? '', 'portion-name')
   extra.append(
-    field('用完这件东西就没了（要能放进背包、有完成效果）', consume),
-    field('可以领走一份，叫什么（留空不能领）', portion)
+    field($t('用完这件东西就没了（要能放进背包、有完成效果）'), consume),
+    field($t('可以领走一份，叫什么（留空不能领）'), portion)
   )
   const readBody = bodyEffects(extra, a)
   const more = el('details', '', 'prop-action-more')
-  more.append(el('summary', '更多：编号、使用条件、消耗和领取、身体效果'), extra)
-  block.append(grid, more, button('去掉这个用法', remove))
+  more.append(el('summary', $t('更多：编号、使用条件、消耗和领取、身体效果')), extra)
+  block.append(grid, more, button($t('去掉这个用法'), remove))
   const read = (): Action => ({
     ...readBody(),
     consumes_item: consume.checked,
@@ -279,7 +285,7 @@ function actionsEditor(catalog: PropCatalog, initial: Action[]) {
     })
   }
   render()
-  const add = button('再加一个用法', () => {
+  const add = button($t('再加一个用法'), () => {
     if (actions.length >= catalog.capabilities.max_actions) return
     actions = readers.map((read) => read())
     actions.push(newAction(actions.length + 1))
@@ -292,14 +298,14 @@ function actionsEditor(catalog: PropCatalog, initial: Action[]) {
 function visualEditor(initial: Appearance) {
   let appearance = structuredClone(initial)
   const visual = el('fieldset', '', 'prop-visual-editor')
-  visual.append(el('legend', '样子（只影响画面）'))
+  visual.append(el('legend', $t('样子（只影响画面）')))
   const glyph = select(
     [
-      { id: 'box', label: '通用箱体' },
-      { id: 'bed', label: '床' },
-      { id: 'book', label: '书桌' },
-      { id: 'plant', label: '植物' },
-      { id: 'machine', label: '机器' },
+      { id: 'box', label: $t('通用箱体') },
+      { id: 'bed', label: $t('床') },
+      { id: 'book', label: $t('书桌') },
+      { id: 'plant', label: $t('植物') },
+      { id: 'machine', label: $t('机器') },
     ],
     appearance.glyph,
     'appearance-glyph'
@@ -312,7 +318,7 @@ function visualEditor(initial: Appearance) {
     width: 120,
     height: 100,
     class: 'zoom-detail',
-    'aria-label': '外观预览',
+    'aria-label': $t('外观预览'),
     role: 'img',
   })
   const current = (): Appearance =>
@@ -332,14 +338,14 @@ function visualEditor(initial: Appearance) {
   refresh()
   const imageStatus = el(
     'p',
-    appearance.image ? '已包含自定义图片' : '可以使用预设图形，也可以导入图片。',
+    appearance.image ? $t('已包含自定义图片') : $t('可以使用预设图形，也可以导入图片。'),
     'prop-muted'
   )
   image.onchange = async () => {
     try {
       const f = image.files?.[0]
       if (!f) return
-      if (f.size > 1000000) throw new Error('图片不能超过 1 MB')
+      if (f.size > 1000000) throw new Error($t('图片不能超过 1 MB'))
       const data = await new Promise<string>((resolve, reject) => {
         const r = new FileReader()
         r.onload = () => resolve(String(r.result))
@@ -347,7 +353,7 @@ function visualEditor(initial: Appearance) {
         r.readAsDataURL(f)
       })
       appearance = validateAppearance({ ...appearance, image: data })
-      imageStatus.textContent = '图片已载入'
+      imageStatus.textContent = $t('图片已载入')
       refresh()
     } catch (e) {
       imageStatus.textContent = errorText(e)
@@ -355,14 +361,14 @@ function visualEditor(initial: Appearance) {
   }
   visual.append(
     preview,
-    field('图形', glyph),
-    field('颜色', color),
-    field('自定义图片', image),
+    field($t('图形'), glyph),
+    field($t('颜色'), color),
+    field($t('自定义图片'), image),
     imageStatus,
-    button('移除图片', () => {
+    button($t('移除图片'), () => {
       delete appearance.image
       image.value = ''
-      imageStatus.textContent = '使用预设图形'
+      imageStatus.textContent = $t('使用预设图形')
       refresh()
     })
   )
@@ -382,7 +388,10 @@ export function createEditor(
   const form = el('form', '', 'prop-editor-form')
   form.onsubmit = (event) => event.preventDefault()
   const header = el('div', '', 'prop-editor-head')
-  header.append(el('h2', source ? '改一改这件道具' : '做一件道具'), button('关闭', close))
+  header.append(
+    el('h2', source ? $t('改一改这件道具') : $t('做一件道具')),
+    button($t('关闭'), close)
+  )
   const isCustom = !!source && !source.id.startsWith('core:')
   const d: Definition = source ? structuredClone(source) : newDefinition()
   d.id = isCustom ? d.id : `player:prop_${newId().slice(0, 8)}`
@@ -392,7 +401,7 @@ export function createEditor(
     content = contentFields(d),
     actions = actionsEditor(catalog, d.actions),
     visual = visualEditor(initialAppearance ?? defaultAppearance)
-  const preview = el('div', '点「预览实际效果」，看看村民用它时会发生什么。', 'prop-preview')
+  const preview = el('div', $t('点「预览实际效果」，看看村民用它时会发生什么。'), 'prop-preview')
   preview.id = 'prop-editor-preview'
   preview.setAttribute('aria-live', 'polite')
   function read() {
@@ -409,12 +418,12 @@ export function createEditor(
   }
   const controls = el('div', '', 'prop-editor-controls')
   controls.append(
-    button('预览实际效果', () => {
+    button($t('预览实际效果'), () => {
       const v = read()
       if (v) submit('validate_prop', v.definition, v.look)
     }),
     button(
-      '保存',
+      $t('保存'),
       () => {
         const v = read()
         if (v) submit('save_prop', v.definition, v.look)
@@ -426,7 +435,7 @@ export function createEditor(
   const body = el('div', '', 'prop-editor-body')
   const more = el('details', '', 'prop-advanced')
   more.append(
-    el('summary', '更多设置：编号、携带、书和公告'),
+    el('summary', $t('更多设置：编号、携带、书和公告')),
     basic.idFields,
     carrying.fields,
     content.fields,
@@ -436,7 +445,7 @@ export function createEditor(
     header,
     el(
       'p',
-      '保存后放进道具库。已经摆在镇上的这件道具不变，新摆出去的才用改过的样子。',
+      $t('保存后放进道具库。已经摆在镇上的这件道具不变，新摆出去的才用改过的样子。'),
       'prop-muted'
     ),
     basic.fields,

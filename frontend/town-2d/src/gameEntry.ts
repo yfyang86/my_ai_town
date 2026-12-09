@@ -8,10 +8,12 @@ import { installPlatform } from 'town-shared/platform'
 import { installSelects } from 'town-shared/design/select'
 import { installFavicon } from 'town-shared/brand/brand'
 import { takeHandoff } from './enterHandoff'
+import { $t, translateTree } from 'town-shared/i18n'
 installPlatform()
 installSelects()
 installFavicon()
 document.body.innerHTML = shell
+translateTree(document.body)
 
 const query = new URLSearchParams(location.search)
 const id = query.get('map')
@@ -38,11 +40,11 @@ else {
   try {
     if (query.has('replay')) {
       // 重演录像拍素材：不开世界，等拍摄脚本递进来地图和录像（scripts/replay/shoot.mjs）
-      $('game-loading-message').textContent = '正在等录像'
+      $('game-loading-message').textContent = $t('正在等录像')
       const take = query.get('take')
       if (take) {
         // 编剧室里重放一条排演：录像从管理服务取，页面自己放（replay/take.ts）
-        $('game-loading-message').textContent = '正在取这一条的录像'
+        $('game-loading-message').textContent = $t('正在取这一条的录像')
         const { playTake } = await import('./replay/take')
         await playTake(id, take)
       } else {
@@ -50,9 +52,9 @@ else {
         await startReplay(id)
       }
     } else {
-      $('game-loading-message').textContent = '正在连接世界并准备画面'
+      $('game-loading-message').textContent = $t('正在连接世界并准备画面')
       const [entry, { startGame }] = await Promise.all([openMap(id), import('./main')])
-      $('game-loading-message').textContent = '正在读取地图与场景缓存'
+      $('game-loading-message').textContent = $t('正在读取地图与场景缓存')
       const map = await startGame(entry)
       if (handoff) {
         // 地图在垫着的画面底下建：等立体场景画出来（最多等 8 秒）再淡出，不露出半成品
@@ -69,9 +71,9 @@ else {
     $('obs-view').hidden = false
   } catch (error) {
     dropBackdrop()
-    $('game-loading-title').textContent = '小镇加载失败'
+    $('game-loading-title').textContent = $t('小镇加载失败')
     $('game-loading-message').textContent =
-      error instanceof Error ? errorText(error) : '请重新加载，或返回小镇列表。'
+      error instanceof Error ? errorText(error) : $t('请重新加载，或返回小镇列表。')
     const retry = $('game-retry')
     retry.hidden = false
     retry.onclick = () => location.reload()

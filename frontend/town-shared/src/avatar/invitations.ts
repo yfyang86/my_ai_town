@@ -1,6 +1,7 @@
 import type { AvatarState } from './types'
 import type { AvatarTab } from './ui-types'
 import { runningTalk } from './view'
+import { $t } from '../i18n.ts'
 
 /** 交谈邀请的变化：新开始的交谈、新收到的邀请会打开交谈面板；
  *  自己发出的交谈邀请被拒绝或过期时记一条结果。 */
@@ -25,12 +26,12 @@ export function createInvitations() {
         const social = i.kind.kind === 'talk' || i.kind.kind === 'walk'
         if (!offeredIds.has(i.id) || i.initiator !== next.actor?.id || !social) continue
         if (i.status !== 'declined' && i.status !== 'expired') continue
-        const partner = next.nearby?.find((n) => n.id === i.partner)?.name ?? '对方'
-        const label = i.kind.kind === 'walk' ? '同行' : '交谈'
+        const partner = next.nearby?.find((n) => n.id === i.partner)?.name ?? $t('对方')
+        const label = i.kind.kind === 'walk' ? $t('同行') : $t('交谈')
         const result =
           i.status === 'declined'
-            ? `${partner}没有接受邀请：${i.reply || '这次暂时不方便'}`
-            : `${partner}未回应，${label}邀请已过期`
+            ? $t`${partner}没有接受邀请：${i.reply || $t('这次暂时不方便')}`
+            : $t`${partner}未回应，${label}邀请已过期`
         results.set(i.id, result)
         fresh.push(result)
       }

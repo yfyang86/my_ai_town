@@ -1,6 +1,7 @@
 import { el } from '../svg'
 import type { Appearance } from './types'
 import { defaultAppearance } from './appearances'
+import { $t } from '../i18n.ts'
 export function propGlyph(id: string, x: number, y: number, a: Appearance = defaultAppearance) {
   const g = el('g', {
     class: 'pp',
@@ -8,7 +9,7 @@ export function propGlyph(id: string, x: number, y: number, a: Appearance = defa
     transform: `translate(${x} ${y})`,
     role: 'button',
     tabindex: 0,
-    'aria-label': '查看道具',
+    'aria-label': $t('查看道具'),
   })
   const frame = el('rect', {
     x: -25,

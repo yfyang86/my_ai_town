@@ -71,5 +71,6 @@ A writing desk where the screenplay is the document and the town is the rehearsa
 | 26 | Threads: key events, who knows what by when, timeline and relationship graph | merged into `main` |
 | 27 | Time bar on the graph: a range of scenes, replay in story, script or dream order | merged into `main` |
 | 28 | Supa: polish or restructure storylines (interweaving, parallel, …) and narration (first / second person, …) | merged into `main` |
-| 29 | Kept versions (稿本): undo for Supa storylines, go back to a version, write another script from one | merged into `dev` |
-| 30 | Interface language, English \| Chinese: language layer and switch; home page, town builder, story editor, settings and the Writers' Room in English; model output follows the script's language | merged into `dev` |
+| 29 | Kept versions (稿本): undo for Supa storylines, go back to a version, write another script from one | merged into `main` |
+| 30 | Interface language, English \| Chinese: language layer and switch; home page, town builder, story editor, settings and the Writers' Room in English; model output follows the script's language | merged into `main` |
+| 31 | The game screen in English: HUD, panels, villager and prop pages, avatar, game-mode views; language row in Settings → Display | merged into `main` |

@@ -1,6 +1,7 @@
 // 界面语言的 DOM 助手：样式在 components.css，这里只负责把状态、标签、物品图、数值条拼出来。
 import { gameIcon } from '../game/icons'
 import { el } from '../dom'
+import { $t } from '../i18n.ts'
 
 export type Tone = 'ok' | 'busy' | 'accent' | 'danger' | 'info'
 
@@ -39,7 +40,7 @@ export function countBadge(host: HTMLElement, label: string) {
   return (count: number) => {
     badge.hidden = count <= 0
     badge.textContent = count <= 0 ? '' : count > 99 ? '99+' : String(count)
-    host.setAttribute('aria-label', count > 0 ? `${label}，${count} 条新内容` : label)
+    host.setAttribute('aria-label', count > 0 ? $t`${label}，${count} 条新内容` : label)
   }
 }
 

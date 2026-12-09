@@ -19,6 +19,7 @@ import { gameIcon, iconLabel } from '../game/icons'
 import { segmented } from '../settings/controls'
 import { onBack } from '../platform'
 import { ContentForm } from './contentForm'
+import { $t } from '../i18n.ts'
 
 /** 只看一处：地图上点一摞书是这个地点的书，点公告栏是这块栏上的公告 */
 export interface ContentScope {
@@ -62,20 +63,24 @@ function boardPlace(place: string, board: string | null | undefined) {
 /** 作者一行：作者名，村民写的、玩家写的各标一句，改过的写改过几次 */
 function byline(t: ContentText) {
   const origin =
-    t.origin.kind === 'resident' ? ' · 村民写的' : t.origin.kind === 'player' ? ' · 玩家写的' : ''
-  return `${t.author}${origin}${t.version > 1 ? ` · 改过 ${t.version - 1} 次` : ''}`
+    t.origin.kind === 'resident'
+      ? $t(' · 村民写的')
+      : t.origin.kind === 'player'
+        ? $t(' · 玩家写的')
+        : ''
+  return `${t.author}${origin}${t.version > 1 ? $t` · 改过 ${t.version - 1} 次` : ''}`
 }
 
 class ContentPanel {
   readonly root = el('section', '', 'content-manager')
-  private readonly status = el('p', '正在读取当前世界道具…', 'prop-status')
+  private readonly status = el('p', $t('正在读取当前世界道具…'), 'prop-status')
   /** 只看一处时写在列表上面，带一个「看全部作品」 */
   private readonly scopeLine = el('p', '', 'content-scope')
   private readonly items = el('div', '', 'content-list')
   private readonly detail = el('article', '', 'content-detail')
   private readonly empty = el(
     'p',
-    '点一本查看或修改正文。玩家看正文不会让村民知道内容，村民要自己去读。',
+    $t('点一本查看或修改正文。玩家看正文不会让村民知道内容，村民要自己去读。'),
     'content-empty'
   )
   private readonly announceTop = announcer(this.status)
@@ -113,11 +118,11 @@ class ContentPanel {
     this.hooks = hooks
     this.status.setAttribute('aria-live', 'polite')
     this.kind = segmented(
-      '作品类型',
+      $t('作品类型'),
       [
-        { value: '', label: '全部' },
-        { value: 'book', label: '书' },
-        { value: 'bulletin', label: '公告' },
+        { value: '', label: $t('全部') },
+        { value: 'book', label: $t('书') },
+        { value: 'bulletin', label: $t('公告') },
       ],
       (value) => {
         this.filter = value
@@ -134,12 +139,12 @@ class ContentPanel {
     // 作品列表随后端的 props 广播自动更新（道具变化和保存成功后都会推），不需要刷新按钮
     const toolbar = el('div', '', 'props-controls content-toolbar')
     toolbar.append(
-      button('新写一本书', () => this.start('book')),
-      button('张贴公告', () => this.start('bulletin')),
+      button($t('新写一本书'), () => this.start('book')),
+      button($t('张贴公告'), () => this.start('bulletin')),
       el('span', '', 'content-toolbar-gap'),
       this.kind.el
     )
-    iconLabel(this.back, 'back', '全部作品')
+    iconLabel(this.back, 'back', $t('全部作品'))
     this.scopeLine.hidden = true
     this.root.append(
       toolbar,
@@ -167,7 +172,7 @@ class ContentPanel {
     this.offBack ??= onBack(() => {
       if (!this.root.classList.contains('focused') || !this.root.getClientRects().length)
         return false
-      if (this.editing) this.announce('先保存或取消当前编辑。', true)
+      if (this.editing) this.announce($t('先保存或取消当前编辑。'), true)
       else {
         this.unfocus()
         this.render()
@@ -211,7 +216,7 @@ class ContentPanel {
     const all = catalog.instances.flatMap((p) =>
       p.readable ? [{ prop: p, text: p.readable }] : []
     )
-    this.kind.relabel('', `全部 ${all.length}`)
+    this.kind.relabel('', $t`全部 ${all.length}`)
     const books = all.filter(
       ({ prop, text }) =>
         (!this.filter || text.kind === this.filter) &&
@@ -222,7 +227,7 @@ class ContentPanel {
       items.append(
         el(
           'p',
-          scope?.board ? '这块公告栏上还没有公告。' : '这里还没有符合条件的作品。',
+          scope?.board ? $t('这块公告栏上还没有公告。') : $t('这里还没有符合条件的作品。'),
           'prop-muted'
         )
       )
@@ -233,7 +238,7 @@ class ContentPanel {
     this.renderScope()
     this.empty.hidden = !!this.selected || this.editing
     if (!this.busy && !this.status.classList.contains('error'))
-      this.announce(catalog.persistent ? '' : '本次运行未启用磁盘存档，作品不会保留。')
+      this.announce(catalog.persistent ? '' : $t('本次运行未启用磁盘存档，作品不会保留。'))
     // 列表露着的时候，上面的作品都算看过；正在点开一篇时列表马上要让位，不算
     const opening = [...this.pending.values()].includes('detail')
     if (!this.root.classList.contains('focused') && !opening)
@@ -249,14 +254,14 @@ class ContentPanel {
     if (scope.board) {
       const board = catalog.instances.find((p) => p.id === scope.board)
       const place = catalog.locations.find((l) => l.id === board?.locale)?.name ?? ''
-      what = `「${boardPlace(place, board?.name) || '这块公告栏'}」上的公告`
+      what = $t`「${boardPlace(place, board?.name) || $t('这块公告栏')}」上的公告`
     } else {
-      const place = catalog.locations.find((l) => l.id === scope.locale)?.name ?? '这里'
-      what = `「${place}」的${scope.kind === 'bulletin' ? '公告' : '书'}`
+      const place = catalog.locations.find((l) => l.id === scope.locale)?.name ?? $t('这里')
+      what = $t`「${place}」的${scope.kind === 'bulletin' ? $t('公告') : $t('书')}`
     }
     scopeLine.replaceChildren(
-      el('span', `只看${what}`),
-      button('看全部作品', () => this.list(null), 'ui-btn ghost')
+      el('span', $t`只看${what}`),
+      button($t('看全部作品'), () => this.list(null), 'ui-btn ghost')
     )
   }
 
@@ -265,12 +270,12 @@ class ContentPanel {
     card.classList.toggle('selected', this.selected?.id === prop.id)
     const body = el('span', '', 'content-card-text')
     const tags = el('span', '', 'content-card-tags')
-    tags.append(chip(text.kind === 'book' ? '书' : '公告'))
-    if (this.hooks.isNew?.(prop.id)) tags.append(chip('新', 'ok'))
+    tags.append(chip(text.kind === 'book' ? $t('书') : $t('公告')))
+    if (this.hooks.isNew?.(prop.id)) tags.append(chip($t('新'), 'ok'))
     body.append(
       tags,
       el('b', text.title),
-      el('small', `${text.author} · 放在${place}${prop.withdrawn ? ' · 已撤下' : ''}`)
+      el('small', $t`${text.author} · 放在${place}${prop.withdrawn ? $t(' · 已撤下') : ''}`)
     )
     card.append(
       slot(propPicture(prop.definition ?? prop.id, text.kind === 'book' ? 'book' : 'status'), 'sm'),
@@ -284,7 +289,7 @@ class ContentPanel {
     const { catalog } = this
     if (!catalog || this.busy) return
     if (!this.connected) {
-      this.announce('连接尚未恢复，编辑内容已保留。请稍后重试。', true)
+      this.announce($t('连接尚未恢复，编辑内容已保留。请稍后重试。'), true)
       return
     }
     const request_id = newId()
@@ -293,7 +298,7 @@ class ContentPanel {
     this.busy = true
     this.form.saveButton.disabled = true
     this.send({ type: 'content', request_id, world_id: catalog.world_id, command })
-    this.announce(kind === 'detail' ? '正在读取正文…' : '正在保存…')
+    this.announce(kind === 'detail' ? $t('正在读取正文…') : $t('正在保存…'))
   }
 
   /** 回执到了或连接断了：可以再发请求 */
@@ -304,7 +309,7 @@ class ContentPanel {
 
   show(id: string) {
     if (this.editing) {
-      this.announce('先保存或取消当前编辑。', true)
+      this.announce($t('先保存或取消当前编辑。'), true)
       return
     }
     this.request({ operation: 'detail', id }, 'detail')
@@ -321,7 +326,7 @@ class ContentPanel {
     const place = catalog?.locations.find((l) => l.id === d.locale)?.name ?? d.locale
     // 作品还没有任何版本时没有正文可显示
     if (!t) {
-      detail.append(el('p', `这件作品还没有正文 · 位置：${place}`, 'prop-muted'))
+      detail.append(el('p', $t`这件作品还没有正文 · 位置：${place}`, 'prop-muted'))
       return
     }
     const head = el('header', '', 'cd-head')
@@ -329,10 +334,10 @@ class ContentPanel {
     const where = el('p', '', 'ui-kicker')
     where.append(
       gameIcon('pin'),
-      `${boardPlace(place, d.board && catalog?.instances.find((p) => p.id === d.board)?.name)}${d.withdrawn ? ' · 已撤下' : ''}`
+      `${boardPlace(place, d.board && catalog?.instances.find((p) => p.id === d.board)?.name)}${d.withdrawn ? $t(' · 已撤下') : ''}`
     )
     meta.append(
-      chip(t.kind === 'book' ? '书' : '公告'),
+      chip(t.kind === 'book' ? $t('书') : $t('公告')),
       el('h3', t.title, 'ui-title'),
       el('p', byline(t), 'cd-by'),
       where
@@ -350,11 +355,11 @@ class ContentPanel {
     detail.append(head, el('p', t.text, 'content-body'))
     const foot = el('div', '', 'cd-foot')
     const locate = this.hooks.locate
-    if (locate) foot.append(button('在地图上定位', () => locate(d.board ?? d.id, d.locale)))
+    if (locate) foot.append(button($t('在地图上定位'), () => locate(d.board ?? d.id, d.locale)))
     if (t.kind === 'bulletin' && !d.withdrawn)
       foot.append(
-        button('修订公告', () => this.start('revise')),
-        button('撤下公告', () =>
+        button($t('修订公告'), () => this.start('revise')),
+        button($t('撤下公告'), () =>
           this.request({ operation: 'withdraw', id: d.id, expected_version: t.version }, 'save')
         )
       )
@@ -366,7 +371,7 @@ class ContentPanel {
     const { catalog } = this
     if (!catalog || this.busy) return
     if (this.editing) {
-      this.announce('先保存或取消当前编辑。', true)
+      this.announce($t('先保存或取消当前编辑。'), true)
       return
     }
     const source = next === 'revise' ? this.selected : null
@@ -408,7 +413,7 @@ class ContentPanel {
     if (!this.editing || this.busy || !catalog) return
     const fields = form.read()
     if (!fields) {
-      this.announce('请填写标题、作者和正文；正文最多 4000 字。', true)
+      this.announce($t('请填写标题、作者和正文；正文最多 4000 字。'), true)
       return
     }
     if (this.mode === 'revise') {
@@ -419,7 +424,7 @@ class ContentPanel {
       return
     }
     if (this.mode === 'bulletin' && !form.board.value) {
-      this.announce('先选一块公告栏；这个世界还没有公告栏的话，先在「道具」里放一块。', true)
+      this.announce($t('先选一块公告栏；这个世界还没有公告栏的话，先在「道具」里放一块。'), true)
       return
     }
     this.request(
@@ -451,7 +456,10 @@ class ContentPanel {
     this.pending.clear()
     this.activeRequest = ''
     this.idle()
-    this.announce('连接已断开，编辑内容已保留。恢复后可重试；已保存的新增作品不会重复创建。', true)
+    this.announce(
+      $t('连接已断开，编辑内容已保留。恢复后可重试；已保存的新增作品不会重复创建。'),
+      true
+    )
     this.render()
   }
 
@@ -471,7 +479,7 @@ class ContentPanel {
   }
 
   private onCatalog(next: PropCatalog) {
-    if (!this.connected && this.catalog) this.announce('连接已恢复，编辑内容已保留。')
+    if (!this.connected && this.catalog) this.announce($t('连接已恢复，编辑内容已保留。'))
     this.connected = true
     if (this.catalog && this.catalog.world_id !== next.world_id) this.resetForWorld()
     this.catalog = next
@@ -493,7 +501,7 @@ class ContentPanel {
     if (kind === 'save') this.closeForm()
     this.renderDetail()
     if (kind === 'detail') this.focus()
-    this.announce(kind === 'save' ? '已保存到当前世界。' : '正文已载入。')
+    this.announce(kind === 'save' ? $t('已保存到当前世界。') : $t('正文已载入。'))
     this.send({ type: 'get_props' })
   }
 }

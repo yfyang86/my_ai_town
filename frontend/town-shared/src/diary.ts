@@ -12,6 +12,7 @@ import { triggerLabel } from './display'
 import { displayClock, playerText } from './format'
 import { describeDeath, detailsOf } from './importantEvents'
 import { type Alert, type DiaryDay, type ServerMsg } from './protocol'
+import { $t } from './i18n.ts'
 
 interface DiaryDeps {
   send: (obj: ClientMsg) => void
@@ -52,8 +53,8 @@ export function initDiary(deps: DiaryDeps) {
 
   $('diary-back').addEventListener('click', () => deps.onBack())
   if (game) {
-    $('diary-back').setAttribute('aria-label', '返回居民详情')
-    iconLabel($('diary-back'), 'close', '关闭')
+    $('diary-back').setAttribute('aria-label', $t('返回居民详情'))
+    iconLabel($('diary-back'), 'close', $t('关闭'))
     $('diary-view').setAttribute('role', 'region')
     $('diary-view').setAttribute('aria-labelledby', 'diary-title')
     page.setAttribute('aria-live', 'polite')
@@ -112,7 +113,7 @@ export function initDiary(deps: DiaryDeps) {
         b.onclick = () => {
           if (r.id === resident?.id) return
           resident = r
-          title.textContent = `${r.name}的日志`
+          title.textContent = $t`${r.name}的日志`
           days = []
           received = false
           selected = null
@@ -129,7 +130,7 @@ export function initDiary(deps: DiaryDeps) {
       const b = document.createElement('button')
       b.className = 'nav-item' + (d.label === cur ? ' on' : '')
       const count = d.receipts.length + d.thoughts.length
-      b.textContent = `${displayClock(d.label)}${d.current ? '（今天）' : ''} · ${count}`
+      b.textContent = `${displayClock(d.label)}${d.current ? $t('（今天）') : ''} · ${count}`
       b.onclick = () => {
         selected = d.label
         render()
@@ -142,26 +143,26 @@ export function initDiary(deps: DiaryDeps) {
     const head = document.createElement('div')
     head.className = 'diary-head'
     const h = document.createElement('h2')
-    h.textContent = `${displayClock(d.label)}${d.current ? ' · 进行中' : ''}`
+    h.textContent = `${displayClock(d.label)}${d.current ? $t(' · 进行中') : ''}`
     head.appendChild(h)
     const sum = document.createElement('div')
     sum.className = 'diary-summary' + (d.summary ? '' : ' dim')
-    const who = resident?.name ?? '村民'
+    const who = resident?.name ?? $t('村民')
     sum.textContent = d.summary
-      ? `${who}第二天早上写的：「${d.summary}」`
+      ? $t`${who}第二天早上写的：「${d.summary}」`
       : d.current
-        ? '这一天还没过完'
-        : `${who}没写这一天的「昨天」`
+        ? $t('这一天还没过完')
+        : $t`${who}没写这一天的「昨天」`
     head.appendChild(sum)
     page.appendChild(head)
 
     const rows = rowsOf(d)
     if (rows.length === 0) {
-      if (game) emptyState('这一天暂无日志')
+      if (game) emptyState($t('这一天暂无日志'))
       else {
         const empty = document.createElement('div')
         empty.className = 'dim'
-        empty.textContent = '这一天什么都没记下'
+        empty.textContent = $t('这一天什么都没记下')
         page.appendChild(empty)
       }
       return
@@ -178,7 +179,9 @@ export function initDiary(deps: DiaryDeps) {
       const body = document.createElement('span')
       body.className = 'diary-text'
       body.textContent =
-        r.kind === 'thought' ? `「${playerText(r.text)}」` : (death?.summary ?? playerText(r.text))
+        r.kind === 'thought'
+          ? $t`「${playerText(r.text)}」`
+          : (death?.summary ?? playerText(r.text))
       if (death) body.append(detailsOf(death.detail))
       row.append(t, body)
       if (r.tag) {
@@ -197,10 +200,10 @@ export function initDiary(deps: DiaryDeps) {
     if (!days.length) {
       if (game) {
         page.className = 'diary-empty-page'
-        emptyState(received ? '暂无日志' : '正在读取日志…')
+        emptyState(received ? $t('暂无日志') : $t('正在读取日志…'))
       } else {
         page.className = 'dim'
-        page.textContent = '还没有日志'
+        page.textContent = $t('还没有日志')
       }
       return
     }
@@ -235,7 +238,7 @@ export function initDiary(deps: DiaryDeps) {
       if (game)
         opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
       resident = selectedResident
-      title.textContent = `${resident.name}的日志`
+      title.textContent = $t`${resident.name}的日志`
       if (changed) {
         days = []
         received = false

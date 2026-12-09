@@ -44,15 +44,19 @@ import type { ShellPanel } from '../shell/panel'
 import type { SpeedBar } from '../shell/topbar'
 import { DEFAULT_WORLDVIEW, townEntryHint, type createWorldSettings } from '../worldSettings'
 import { providerSaveCommand } from '../settings/providerCommands'
+import { $t } from '../i18n.ts'
 
 const DONE_KEY = 'town:guide-done'
 /** 第二步列出的服务（和连接模型的弹层同一份）；其余的在设定的「模型服务」里 */
 const SHOWN = QUICK.slice(0, 4)
 const MAX_PICKS = 5
 const LORES: [string, string][] = [
-  ['宁静小镇', ''],
-  ['海边渔港', '小镇靠海。清晨渔船出港，傍晚在码头卖鱼；大家习惯在市集碰面，交换消息。'],
-  ['爱读书的小镇', '镇上的人都爱读书，图书馆是最热闹的地方。公告栏上常贴着读书会和换书的消息。'],
+  [$t('宁静小镇'), ''],
+  [$t('海边渔港'), $t('小镇靠海。清晨渔船出港，傍晚在码头卖鱼；大家习惯在市集碰面，交换消息。')],
+  [
+    $t('爱读书的小镇'),
+    $t('镇上的人都爱读书，图书馆是最热闹的地方。公告栏上常贴着读书会和换书的消息。'),
+  ],
 ]
 
 export function guideDone() {
@@ -96,11 +100,11 @@ export function createGuide(d: GuideDeps) {
   const root = el('div', '', 'guide')
   root.hidden = true
   root.setAttribute('role', 'dialog')
-  root.setAttribute('aria-label', '开局向导')
+  root.setAttribute('aria-label', $t('开局向导'))
   const card = el('section', '', 'guide-card')
   const top = el('div', '', 'guide-top')
   const dots = el('div', '', 'guide-dots')
-  const skip = button('跳过', () => finish(false), 'guide-skip')
+  const skip = button($t('跳过'), () => finish(false), 'guide-skip')
   top.append(dots, skip)
   const body = el('div', '', 'guide-body')
   const foot = el('div', '', 'guide-foot')
@@ -117,11 +121,11 @@ export function createGuide(d: GuideDeps) {
   let generation = 0
   function assertCurrent(run: number) {
     if (run !== generation || !worldId || d.worldSettings.state()?.world_id !== worldId)
-      throw Error('世界已更换，旧向导已取消')
+      throw Error($t('世界已更换，旧向导已取消'))
   }
   function cancel() {
     generation++
-    for (const waiter of waiters) waiter.reject(Error('向导已关闭或连接断开'))
+    for (const waiter of waiters) waiter.reject(Error($t('向导已关闭或连接断开')))
     running = false
   }
   function waitFor<T>(match: (m: ServerMsg) => T | undefined, consume = false, ms = 15000) {
@@ -137,7 +141,10 @@ export function createGuide(d: GuideDeps) {
         reject: (error) => finish(() => reject(error)),
         consume,
       }
-      const timer = setTimeout(() => waiter.reject(Error('服务没有及时回应，请检查连接后重试')), ms)
+      const timer = setTimeout(
+        () => waiter.reject(Error($t('服务没有及时回应，请检查连接后重试'))),
+        ms
+      )
       waiters.add(waiter)
     })
   }
@@ -148,7 +155,7 @@ export function createGuide(d: GuideDeps) {
 
   /** 手机和电脑说法不同的地方：菜单在手机底部、电脑右上角 */
   const phone = () => isCompact()
-  const usageAt = () => (phone() ? '底部「菜单 · 消耗」' : '右上角「菜单 · 消耗」')
+  const usageAt = () => (phone() ? $t('底部「菜单 · 消耗」') : $t('右上角「菜单 · 消耗」'))
   // 向导里的选择
   let step = 0
   let preset: ProviderPreset = PRESETS[0]
@@ -230,13 +237,13 @@ export function createGuide(d: GuideDeps) {
   }
   function renderFoot() {
     foot.className = 'guide-foot' + (step === 0 ? ' one' : '')
-    const back = button('上一步', () => {
+    const back = button($t('上一步'), () => {
       step--
       render()
     })
     back.disabled = running
     if (step === 0) {
-      foot.replaceChildren(primary('开始准备 · 大约一分钟', () => go(1)))
+      foot.replaceChildren(primary($t('开始准备 · 大约一分钟'), () => go(1)))
     } else if (step === 1) {
       const connected = !changing ? connectedChoice() : null
       const ready = !!connected || skipModel || mock() || test.state === 'ok'
@@ -245,14 +252,14 @@ export function createGuide(d: GuideDeps) {
         const size = builtinStatus()?.latest?.size
         foot.replaceChildren(
           back,
-          primary(size ? `下载（${megabytes(size)}）` : '下载', () => void downloadBuiltin())
+          primary(size ? $t`下载（${megabytes(size)}）` : $t('下载'), () => void downloadBuiltin())
         )
         return
       }
       foot.replaceChildren(
         back,
         primary(
-          ready ? '下一步' : test.state === 'testing' ? '正在连接…' : '测试并继续',
+          ready ? $t('下一步') : test.state === 'testing' ? $t('正在连接…') : $t('测试并继续'),
           () => {
             if (!ready) return void runTest(true)
             // 用已经连好的那个：之后请的人都用它
@@ -272,13 +279,13 @@ export function createGuide(d: GuideDeps) {
       foot.replaceChildren(
         back,
         primary(
-          count || !hasResidents ? `请 ${count} 位住进来` : '不再请人，下一步',
+          count || !hasResidents ? $t`请 ${count} 位住进来` : $t('不再请人，下一步'),
           () => go(3),
           count === 0 && !hasResidents
         )
       )
     } else {
-      const useDefault = button('用默认的', () => {
+      const useDefault = button($t('用默认的'), () => {
         lore = d.worldSettings.defaultWorldview
         void start()
       })
@@ -286,7 +293,7 @@ export function createGuide(d: GuideDeps) {
       foot.replaceChildren(
         useDefault,
         primary(
-          running ? '正在准备…' : skipModel ? '进入小镇' : '开始',
+          running ? $t('正在准备…') : skipModel ? $t('进入小镇') : $t('开始'),
           () => void start(),
           running || !d.worldSettings.online()
         )
@@ -306,17 +313,19 @@ export function createGuide(d: GuideDeps) {
   // 第一步：玩法；一句话建的小镇先把玩家那句话写在上面
   function welcome() {
     return [
-      el('h2', `欢迎来到${d.townName}`),
+      el('h2', $t`欢迎来到${d.townName}`),
       ...(d.description ? [el('blockquote', d.description, 'guide-quote')] : []),
       el(
         'p',
-        '这里的居民由 AI 自己过日子：起床、做饭、串门、聊天，还会记住发生过的事。你可以在一旁看，点一个人看看此刻在想什么，也可以进去和大家说话。'
+        $t(
+          '这里的居民由 AI 自己过日子：起床、做饭、串门、聊天，还会记住发生过的事。你可以在一旁看，点一个人看看此刻在想什么，也可以进去和大家说话。'
+        )
       ),
     ]
   }
 
   function changeButton() {
-    return button('换一个', () => {
+    return button($t('换一个'), () => {
       const current = connectedChoice()
       const next = current && PRESETS.find((item) => item.id === current.provider)
       if (current && next) {
@@ -336,31 +345,31 @@ export function createGuide(d: GuideDeps) {
     const s = builtinStatus()
     const d = s?.download
     const size = megabytes(d?.size ?? s?.latest?.size ?? 0)
-    const intro = '居民靠模型思考。游戏自带一个小模型，在这台设备上运行，不用密钥也不花钱'
-    const wait = el('p', '不用等它下完，接着请村民就行；下完他们就开始行动。', 'guide-note')
-    let text = `${intro}。`
+    const intro = $t('居民靠模型思考。游戏自带一个小模型，在这台设备上运行，不用密钥也不花钱')
+    const wait = el('p', $t('不用等它下完，接着请村民就行；下完他们就开始行动。'), 'guide-note')
+    let text = $t`${intro}。`
     let dot = ''
     let small = ''
     let action = changeButton()
     let meter = false
     let note: HTMLElement | null = wait
-    const retry = button('重试', () => void downloadBuiltin())
+    const retry = button($t('重试'), () => void downloadBuiltin())
     switch (shownPhase) {
       case 'ready':
-        text = `${intro}；想换成在线的大模型，点「换一个」。`
-        small = '已下载 · 在这台设备上运行'
+        text = $t`${intro}；想换成在线的大模型，点「换一个」。`
+        small = $t('已下载 · 在这台设备上运行')
         note = null
         break
       case 'none':
-        text = `${intro}。第一次用要下载${s?.latest ? ` ${size}` : ''}，以后不联网也能用；想换成在线的大模型，点「换一个」。`
+        text = $t`${intro}。第一次用要下载${s?.latest ? ` ${size}` : ''}，以后不联网也能用；想换成在线的大模型，点「换一个」。`
         dot = 'off'
-        small = s?.latest ? `还没下载 · ${size}` : '还没下载'
+        small = s?.latest ? $t`还没下载 · ${size}` : $t('还没下载')
         note = null
         break
       case 'wifi':
         dot = 'off'
-        small = '等连上 Wi-Fi 就开始下载'
-        action = button('用流量下载', () => void downloadBuiltinNow())
+        small = $t('等连上 Wi-Fi 就开始下载')
+        action = button($t('用流量下载'), () => void downloadBuiltinNow())
         break
       case 'running':
         dot = 'busy'
@@ -369,32 +378,34 @@ export function createGuide(d: GuideDeps) {
         break
       case 'verifying':
         dot = 'busy'
-        small = '下载好了，正在检查文件…'
+        small = $t('下载好了，正在检查文件…')
         meter = true
         break
       case 'paused':
         dot = 'off'
-        small = d ? `已暂停 · 下了 ${percent(d)}%` : '已暂停'
+        small = d ? $t`已暂停 · 下了 ${percent(d)}%` : $t('已暂停')
         meter = true
-        action = button('继续', () => void downloadBuiltin())
+        action = button($t('继续'), () => void downloadBuiltin())
         break
       case 'error-net':
         dot = 'danger'
         small = d
-          ? `没下完：网断了。已下的 ${percent(d)}% 留着，连上后自动接着下`
-          : '没下完：网断了'
+          ? $t`没下完：网断了。已下的 ${percent(d)}% 留着，连上后自动接着下`
+          : $t('没下完：网断了')
         action = retry
         note = null
         break
       case 'error-space':
         dot = 'danger'
-        small = d ? `空间不够：还需要 ${megabytes(d.need)}，只剩 ${megabytes(d.free)}` : '空间不够'
+        small = d
+          ? $t`空间不够：还需要 ${megabytes(d.need)}，只剩 ${megabytes(d.free)}`
+          : $t('空间不够')
         action = retry
         note = null
         break
       case 'error-file':
         dot = 'danger'
-        small = '下载的文件对不上，已经删掉了'
+        small = $t('下载的文件对不上，已经删掉了')
         action = retry
         note = null
         break
@@ -406,15 +417,15 @@ export function createGuide(d: GuideDeps) {
     const words = el('div')
     words.append(el('b', name), conn.small, ...(meter ? [conn.meter] : []))
     box.append(el('i', '', `guide-conn-dot${dot ? ' ' + dot : ''}`), words, action)
-    return [el('h2', '用内置模型就行'), el('p', text), box, ...(note ? [note] : [])]
+    return [el('h2', $t('用内置模型就行')), el('p', text), box, ...(note ? [note] : [])]
   }
 
   // 第二步：连接模型
   function model(): HTMLElement[] {
     if (mock())
       return [
-        el('h2', '连接一个模型'),
-        el('p', '这个小镇在测试模式：居民用固定回复，不调用模型，这一步可以直接跳过。'),
+        el('h2', $t('连接一个模型')),
+        el('p', $t('这个小镇在测试模式：居民用固定回复，不调用模型，这一步可以直接跳过。')),
       ]
     const ready = connectedChoice()
     if (ready && !changing) {
@@ -423,14 +434,14 @@ export function createGuide(d: GuideDeps) {
       const words = el('div')
       words.append(
         el('b', `${ready.name} · ${ready.model}`),
-        el('small', '已连接 · 密钥只保存在这台设备上')
+        el('small', $t('已连接 · 密钥只保存在这台设备上'))
       )
       box.append(el('i', '', 'guide-conn-dot'), words, changeButton())
       return [
-        el('h2', '模型已经连好了'),
-        el('p', '居民靠大模型思考。这台设备已经连上下面这个服务，直接用就行。'),
+        el('h2', $t('模型已经连好了')),
+        el('p', $t('居民靠大模型思考。这台设备已经连上下面这个服务，直接用就行。')),
         box,
-        el('p', `花了多少随时在${usageAt()}里看。`, 'guide-note'),
+        el('p', $t`花了多少随时在${usageAt()}里看。`, 'guide-note'),
       ]
     }
     const grid = el('div', '', 'guide-providers')
@@ -452,7 +463,7 @@ export function createGuide(d: GuideDeps) {
       })
       b.className = 'guide-provider' + (p.id === preset.id ? ' on' : '')
       const name = el('b', p.name)
-      if (p.id === 'deepseek') name.append(el('span', '推荐', 'ui-chip ok'))
+      if (p.id === 'deepseek') name.append(el('span', $t('推荐'), 'ui-chip ok'))
       b.append(name, el('small', p.defaultModel))
       grid.append(b)
     }
@@ -476,7 +487,7 @@ export function createGuide(d: GuideDeps) {
       })
     )
     const modelLabel = el('label', '', 'guide-field')
-    modelLabel.append(el('span', '模型 ID（可输入新的模型名）'), modelInput, modelList)
+    modelLabel.append(el('span', $t('模型 ID（可输入新的模型名）')), modelInput, modelList)
     const input = el('input')
     input.type = 'text'
     input.className = 'guide-key'
@@ -484,7 +495,7 @@ export function createGuide(d: GuideDeps) {
     input.spellcheck = false
     input.setAttribute('autocapitalize', 'off')
     input.placeholder = savedKey(preset.id)
-      ? `已保存 ${savedKey(preset.id)}，留空就用它`
+      ? $t`已保存 ${savedKey(preset.id)}，留空就用它`
       : keyPlaceholder(preset)
     input.value = key
     modelInput.oninput = () => {
@@ -501,15 +512,15 @@ export function createGuide(d: GuideDeps) {
       renderFoot()
     }
     const label = el('label', '', 'guide-field')
-    label.append(el('span', `${preset.name} 的密钥`), input)
+    label.append(el('span', $t`${preset.name} 的密钥`), input)
     const status = el('div', '', 'guide-test')
     status.append(testStatus())
     const alt = el('div', '', 'guide-alt')
     alt.append(
       ...keyHelp(preset),
-      el('span', `花了多少随时在${usageAt()}里看。`),
+      el('span', $t`花了多少随时在${usageAt()}里看。`),
       button(
-        '先不连接，看看小镇',
+        $t('先不连接，看看小镇'),
         () => {
           skipModel = true
           go(2)
@@ -518,10 +529,12 @@ export function createGuide(d: GuideDeps) {
       )
     )
     return [
-      el('h2', '连接一个模型'),
+      el('h2', $t('连接一个模型')),
       el(
         'p',
-        '居民靠大模型思考。选一个模型服务和模型，填上你在那里申请的密钥。密钥只保存在这台设备上。'
+        $t(
+          '居民靠大模型思考。选一个模型服务和模型，填上你在那里申请的密钥。密钥只保存在这台设备上。'
+        )
       ),
       grid,
       modelLabel,
@@ -531,11 +544,11 @@ export function createGuide(d: GuideDeps) {
     ]
   }
   function testStatus() {
-    if (test.state === 'testing') return el('span', '正在连接…', 'ui-status busy')
+    if (test.state === 'testing') return el('span', $t('正在连接…'), 'ui-status busy')
     if (test.state === 'ok')
       return el(
         'span',
-        test.message || (savedKey(preset.id) && !key ? '使用已保存的密钥' : '已连通'),
+        test.message || (savedKey(preset.id) && !key ? $t('使用已保存的密钥') : $t('已连通')),
         'ui-status ok'
       )
     if (test.state === 'error') return el('span', test.message, 'ui-status bad')
@@ -546,12 +559,12 @@ export function createGuide(d: GuideDeps) {
     fromSaved = false
     reuse = null
     if (!key && !savedKey(preset.id)) {
-      test = { state: 'error', message: '先填上密钥' }
+      test = { state: 'error', message: $t('先填上密钥') }
       render()
       return
     }
     if (!chosenModel) {
-      test = { state: 'error', message: '先填上模型 ID' }
+      test = { state: 'error', message: $t('先填上模型 ID') }
       render()
       return
     }
@@ -582,7 +595,7 @@ export function createGuide(d: GuideDeps) {
         40000
       )
       assertCurrent(run)
-      if (!result.ok) throw Error(result.message || '连接失败')
+      if (!result.ok) throw Error(result.message || $t('连接失败'))
       // 连通了就存下来：服务商、模型、密钥，并设为小镇的工具模型
       await saved(
         providerSaveCommand({ provider: preset.id, model: chosenModel }, providers, [
@@ -590,7 +603,7 @@ export function createGuide(d: GuideDeps) {
         ])
       )
       assertCurrent(run)
-      test = { state: 'ok', message: `已连通 · ${result.latency_ms} 毫秒` }
+      test = { state: 'ok', message: $t`已连通 · ${result.latency_ms} 毫秒` }
       if (advance && step === 1) step = 2
     } catch (error) {
       if (run !== generation) return
@@ -657,12 +670,12 @@ export function createGuide(d: GuideDeps) {
       grid.append(b)
     }
     const using = skipModel
-      ? '还没有连接模型：他们会先住下，连接后才开始行动。'
+      ? $t('还没有连接模型：他们会先住下，连接后才开始行动。')
       : mock()
-        ? '测试模式：他们用固定回复行动。'
+        ? $t('测试模式：他们用固定回复行动。')
         : reuse
-          ? `都用 ${reuse.name} · ${reuse.model}，以后可以给每个人单独换。`
-          : `都用 ${preset.name} · ${chosenModel}，以后可以给每个人单独换。`
+          ? $t`都用 ${reuse.name} · ${reuse.model}，以后可以给每个人单独换。`
+          : $t`都用 ${preset.name} · ${chosenModel}，以后可以给每个人单独换。`
     // 还是默认的那几位时说明为什么推荐他们
     const chosen = picks.map((id) => free.find((t) => t.template_id === id))
     const defaults =
@@ -671,34 +684,36 @@ export function createGuide(d: GuideDeps) {
       chosen.every(Boolean)
     const why =
       room === 0
-        ? '住宅都住满了：一处住宅住一个人，这次不能再请人。'
+        ? $t('住宅都住满了：一处住宅住一个人，这次不能再请人。')
         : room < MAX_PICKS
-          ? `这个小镇有 ${room} 处空住宅，一处住一个人，最多请${peopleCount(room)}。每多一位就多一份模型调用。`
+          ? $t`这个小镇有 ${room} 处空住宅，一处住一个人，最多请${peopleCount(room)}。每多一位就多一份模型调用。`
           : wishes.length
-            ? '先请建镇时为这个小镇写的几位：点「开始」后用模型把他们的人设写好再请进来，每位多一次调用。'
+            ? $t(
+                '先请建镇时为这个小镇写的几位：点「开始」后用模型把他们的人设写好再请进来，每位多一次调用。'
+              )
             : defaults
-              ? `默认请了${chosen.map((t) => t!.name).join('、')}：${recommendReason(chosen as TemplateCard[])}每多一位就多一份模型调用。`
-              : `每多一位就多一份模型调用，最多 ${MAX_PICKS} 位。`
+              ? $t`默认请了${chosen.map((t) => t!.name).join($t('、'))}：${recommendReason(chosen as TemplateCard[])}每多一位就多一份模型调用。`
+              : $t`每多一位就多一份模型调用，最多 ${MAX_PICKS} 位。`
     // 为什么是这几位、用哪个模型写在名单上面：库里人多，写在下面要翻到底才看得到
     const wishPart = d.suggestions.length
       ? [
-          el('h3', '按小镇写的人', 'guide-sub'),
+          el('h3', $t('按小镇写的人'), 'guide-sub'),
           ...(canWrite
             ? []
-            : [el('p', '连上模型后，才能按建镇时的描述写出这几位。', 'guide-note')]),
+            : [el('p', $t('连上模型后，才能按建镇时的描述写出这几位。'), 'guide-note')]),
           wishGrid,
-          el('h3', '村民库里的人', 'guide-sub'),
+          el('h3', $t('村民库里的人'), 'guide-sub'),
         ]
       : []
     return [
-      el('h2', '请几位居民住进来'),
+      el('h2', $t('请几位居民住进来')),
       el('p', why),
       el('p', using, 'guide-note guide-using'),
       ...wishPart,
-      free.length ? grid : el('p', '正在读取村民库…', 'dim'),
+      free.length ? grid : el('p', $t('正在读取村民库…'), 'dim'),
       el(
         'p',
-        `以后可以随时点${phone() ? '「居民」' : '地图左上角的「邀请」'}新建自己的村民，或从村民库再请几位。`,
+        $t`以后可以随时点${phone() ? $t('「居民」') : $t('地图左上角的「邀请」')}新建自己的村民，或从村民库再请几位。`,
         'guide-note'
       ),
     ]
@@ -712,14 +727,14 @@ export function createGuide(d: GuideDeps) {
     text.rows = 5
     text.maxLength = 6000
     text.value = lore
-    text.setAttribute('aria-label', '世界观')
+    text.setAttribute('aria-label', $t('世界观'))
     text.oninput = () => (lore = text.value)
     const chips = el('div', '', 'guide-chips')
     // 一句话建的小镇：建镇时的描述排第一个
     const suggested = d.worldSettings.suggestedWorldview
     const lores: [string, string][] = suggested
       ? [
-          ['建镇时的描述', suggested],
+          [$t('建镇时的描述'), suggested],
           ...LORES.map(([l, v]): [string, string] => [l, v || DEFAULT_WORLDVIEW]),
         ]
       : LORES
@@ -734,15 +749,17 @@ export function createGuide(d: GuideDeps) {
       chips.append(b)
     }
     return [
-      el('h2', '这是个什么样的小镇？'),
-      el('p', `写给居民看的背景，他们会照着生活。可以先用默认的，以后${townEntryHint()}改。`),
+      el('h2', $t('这是个什么样的小镇？')),
+      el('p', $t`写给居民看的背景，他们会照着生活。可以先用默认的，以后${townEntryHint()}改。`),
       chips,
       text,
       ...(skipModel
         ? [
             el(
               'p',
-              '还没连接模型：村民先住下，时间也先停着，可以先用化身逛逛。连上模型后他们就会开始行动。',
+              $t(
+                '还没连接模型：村民先住下，时间也先停着，可以先用化身逛逛。连上模型后他们就会开始行动。'
+              ),
               'guide-note'
             ),
           ]
@@ -763,7 +780,7 @@ export function createGuide(d: GuideDeps) {
     if (!state?.ready || state.worldview !== text)
       steps.push({
         key: 'worldview',
-        label: '保存世界观',
+        label: $t('保存世界观'),
         run: () =>
           new Promise((resolve, reject) =>
             d.worldSettings.saveWorldview(text, (ok, message) =>
@@ -775,17 +792,17 @@ export function createGuide(d: GuideDeps) {
     // 开始前已经住着的人（上次没连模型就请进来的）：这次连上了，一并用上
     const existing = population?.residents.map((r) => r.id) ?? []
     const joined: string[] = []
-    const thinking = choice ? `，用 ${providerName(choice.provider)} 思考` : ''
+    const thinking = choice ? $t`，用 ${providerName(choice.provider)} 思考` : ''
     for (const i of wishes) {
       const line = d.suggestions[i]
       steps.push({
         key: `wish:${i}`,
-        label: `按「${line}」写一位新居民`,
+        label: $t`按「${line}」写一位新居民`,
         run: async (item) => {
           const t = written.get(i) ?? (await writeResident(line, run))
           assertCurrent(run)
           written.set(i, t)
-          item.firstChild!.textContent = `请${t.fields.name}住进来${thinking}`
+          item.firstChild!.textContent = $t`请${t.fields.name}住进来${thinking}`
           joined.push(await join(t.template_id, choice, run))
         },
       })
@@ -795,14 +812,14 @@ export function createGuide(d: GuideDeps) {
       if (!t) continue
       steps.push({
         key: `pick:${id}`,
-        label: `请${t.name}住进来${thinking}`,
+        label: $t`请${t.name}住进来${thinking}`,
         run: async () => joined.push(await join(t.template_id, choice, run)),
       })
     }
     if (choice && existing.length)
       steps.push({
         key: 'existing-model',
-        label: '已住的居民也用这个模型',
+        label: $t('已住的居民也用这个模型'),
         run: async () => {
           for (const id of existing) {
             assertCurrent(run)
@@ -820,7 +837,7 @@ export function createGuide(d: GuideDeps) {
     // 没连模型也让世界跑起来：村民先等模型、时间停着，化身照样能走
     steps.push({
       key: 'run',
-      label: '让世界跑起来',
+      label: $t('让世界跑起来'),
       run: async () => {
         if (!d.speeds.current()) d.speeds.choose(d.normalSpeed)
       },
@@ -884,14 +901,14 @@ export function createGuide(d: GuideDeps) {
       120000
     )
     assertCurrent(run)
-    if (!written.ok || !written.fields) throw Error(written.message || '没能写出这位居民')
+    if (!written.ok || !written.fields) throw Error(written.message || $t('没能写出这位居民'))
     const save_id = newId()
     d.send({ type: 'save_resident_template', request_id: save_id, fields: written.fields })
     const kept = await waitFor((m) =>
       m.type === 'template_saved' && m.request_id === save_id ? m : undefined
     )
     assertCurrent(run)
-    if (!kept.ok || !kept.template) throw Error(kept.message || '没能存进村民库')
+    if (!kept.ok || !kept.template) throw Error(kept.message || $t('没能存进村民库'))
     return kept.template
   }
 
@@ -913,7 +930,7 @@ export function createGuide(d: GuideDeps) {
       true
     )
     assertCurrent(run)
-    if (!preview.ok) throw Error(preview.problems.join('；') || '现在不能加入')
+    if (!preview.ok) throw Error(preview.problems.join($t('；')) || $t('现在不能加入'))
     const op_id = newId()
     d.send({
       type: 'join_resident',

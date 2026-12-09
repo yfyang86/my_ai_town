@@ -10,6 +10,7 @@ import { paintGround, type Ground } from './pixel/terrain'
 import { addPropArtwork, bookCover, PROP_ART_MIN, PROP_ART_SIZE } from './propArt'
 import { village, type MapTheme } from './themes'
 import './pixel/pixel.css'
+import { $t } from 'town-shared/i18n'
 
 /** 画在图上的一件道具：地图坐标；有像素图时带着图和边长，立体场景把它立起来 */
 export interface PlacedProp {
@@ -305,7 +306,7 @@ function bookPile(ids: string[], at: [number, number], cover: (id: string) => st
     transform: `translate(${at[0]} ${at[1]})`,
     role: 'button',
     tabindex: 0,
-    'aria-label': `查看这里的 ${ids.length} 本书`,
+    'aria-label': $t`查看这里的 ${ids.length} 本书`,
   })
   g.appendChild(
     el('rect', { class: 'book-pile-target', x: -34, y: -42, width: 76, height: 80, rx: 6 })
@@ -381,7 +382,7 @@ function drawProps(
         ? cover(p.id)
         : artworkFor(p.id)
     if (artwork) addPropArtwork(shape, artwork, artSize[i])
-    shape.setAttribute('aria-label', unnamed(p) ? '查看道具' : `查看${p.name}`)
+    shape.setAttribute('aria-label', unnamed(p) ? $t('查看道具') : $t`查看${p.name}`)
     gProps.appendChild(shape)
     shapes.set(p.id, shape)
     placed.push({
@@ -421,7 +422,7 @@ function drawProps(
     const text = el(
       'text',
       { class: 'pl', x, y: y - 60, 'data-prop-label': ids[0] },
-      `${ids.length} 本书`
+      $t`${ids.length} 本书`
     )
     gProps.appendChild(text)
     for (const id of ids) labels.set(id, text)

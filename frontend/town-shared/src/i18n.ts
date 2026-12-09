@@ -59,7 +59,7 @@ function translatePage() {
 }
 
 /** 一段写死的页面骨架（innerHTML 放进去的模板）照表换一遍；中文界面什么都不做 */
-export function translateTree(root: Element) {
+export function translateTree(root: Element | DocumentFragment) {
   if (lang === 'zh') return
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {

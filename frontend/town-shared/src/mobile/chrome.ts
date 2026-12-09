@@ -10,6 +10,7 @@ import { isCompact, onBack, onLifecycle } from '../platform'
 import type { SpeedBar } from '../shell/topbar'
 import { bottomSheet, type Snap } from './sheet'
 import './style.css'
+import { $t } from '../i18n.ts'
 
 interface ChromeDeps {
   speeds: SpeedBar
@@ -52,7 +53,7 @@ export function installMobileChrome(d: ChromeDeps) {
   // ---------- 底部六个入口 ----------
   const dock = el('nav', '', 'mobile-dock')
   dock.id = 'mobile-dock'
-  dock.setAttribute('aria-label', '主要入口')
+  dock.setAttribute('aria-label', $t('主要入口'))
   // 底部入口的图标和电脑上的一样，是平涂像素画（地图右上角的两个圆钮仍用线条图标）
   const entry = (name: string, icon: PixelName, label: string, action: () => void) => {
     const b = button('', action)
@@ -61,11 +62,11 @@ export function installMobileChrome(d: ChromeDeps) {
     dock.append(b)
     return b
   }
-  entry('residents', 'people', '居民', () => {
+  entry('residents', 'people', $t('居民'), () => {
     closePopover()
     d.open.residents()
   })
-  const eventsBtn = entry('events', 'chat', '动态', () => {
+  const eventsBtn = entry('events', 'chat', $t('动态'), () => {
     closePopover()
     if (d.events.expanded()) d.events.collapse()
     else {
@@ -74,7 +75,7 @@ export function installMobileChrome(d: ChromeDeps) {
     }
     syncDock()
   })
-  const avatarBtn = entry('avatar', 'avatar', '化身', () => {
+  const avatarBtn = entry('avatar', 'avatar', $t('化身'), () => {
     closePopover()
     // 进入对话框在地图中间，先收起压在它上面的村民卡和事件列表
     d.infoPanel.collapse()
@@ -83,16 +84,16 @@ export function installMobileChrome(d: ChromeDeps) {
     d.avatar.openEntry()
   })
   avatarBtn.classList.add('dock-avatar')
-  entry('props', 'chest', '道具', () => {
+  entry('props', 'chest', $t('道具'), () => {
     closePopover()
     d.open.props()
   })
-  const booksBtn = entry('books', 'book', '书报', () => {
+  const booksBtn = entry('books', 'book', $t('书报'), () => {
     closePopover()
     d.open.books()
   })
-  d.watchBooks(countBadge(booksBtn, '书报'))
-  const menuBtn = entry('menu', 'bars', '菜单', () => {
+  d.watchBooks(countBadge(booksBtn, $t('书报')))
+  const menuBtn = entry('menu', 'bars', $t('菜单'), () => {
     closePopover()
     d.menu.toggle()
   })
@@ -113,8 +114,8 @@ export function installMobileChrome(d: ChromeDeps) {
     zoom?.querySelector<HTMLButtonElement>('.zoom-readout')?.click()
   })
   fit.append(gameIcon('fit', true))
-  fit.setAttribute('aria-label', '回到整图')
-  fit.title = '回到整图'
+  fit.setAttribute('aria-label', $t('回到整图'))
+  fit.title = $t('回到整图')
   const tilt = button('', () => {
     if (popover?.el === zoom) return void closePopover()
     closePopover()
@@ -123,8 +124,8 @@ export function installMobileChrome(d: ChromeDeps) {
     popover = { el: zoom, close: () => zoom.classList.remove('show-pitch') }
   })
   tilt.append(gameIcon('tilt', true))
-  tilt.setAttribute('aria-label', '俯角')
-  tilt.title = '俯角：也可以两根手指同时上下拖动'
+  tilt.setAttribute('aria-label', $t('俯角'))
+  tilt.title = $t('俯角：也可以两根手指同时上下拖动')
   fabs.append(fit, tilt)
   // 圆钮上的按下不能漏给地图，否则会被当成拖动的起点
   for (const type of ['pointerdown', 'dblclick'])

@@ -6,6 +6,7 @@ import { $, htmlText } from '../settings/page'
 import { residentModelProblem } from './residentModelValidation'
 import { saveInTurn, trackOtherResidents } from './residentModelOthers'
 import type { CardPageDeps, TabPage } from './tabs'
+import { $t } from '../i18n.ts'
 
 const sameChoice = (a: ModelChoice, b: ModelChoice | null) =>
   a?.provider === b?.provider && a?.model === b?.model
@@ -21,7 +22,7 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
   const providerId = `resident-model-provider-${suffix}`
   const modelId = `resident-model-name-${suffix}`
   const listId = `resident-model-list-${suffix}`
-  el.innerHTML = `
+  el.innerHTML = $t`
     <h2>${name}用的模型</h2>
     <p class="hint">${name}每次做决定、整理记忆都会调用这个模型。</p>
     <div class="form-row">
@@ -79,7 +80,7 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
   function renderProviderState() {
     const chosen = !!provider.value
     model.disabled = !chosen
-    model.placeholder = chosen ? '' : '先选服务'
+    model.placeholder = chosen ? '' : $t('先选服务')
     // 内置模型没有要配置的
     goto.hidden = !chosen || provider.value === BUILTIN
     const conf = configured.find((item) => item.id === provider.value)
@@ -87,20 +88,20 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
     providerState.textContent = !chosen
       ? configured.length
         ? ''
-        : '还没有配置任何模型服务，先到右上角「设定 → 模型服务」配置。'
+        : $t('还没有配置任何模型服务，先到右上角「设定 → 模型服务」配置。')
       : provider.value === BUILTIN
-        ? '随游戏自带，在这台设备上运行，不用密钥也不花钱'
+        ? $t('随游戏自带，在这台设备上运行，不用密钥也不花钱')
         : conf?.key_mask
-          ? `这个服务已配置密钥 ${conf.key_mask}`
+          ? $t`这个服务已配置密钥 ${conf.key_mask}`
           : preset && !needsKey(preset, conf?.base_url)
-            ? '本地服务，不需要密钥'
-            : '这个服务还没有配置密钥'
+            ? $t('本地服务，不需要密钥')
+            : $t('这个服务还没有配置密钥')
   }
 
   function renderCurrent() {
     current.textContent = saved
-      ? `当前使用：${labelOf(saved)}`
-      : `还没选模型。${deps.resident.name}在选好之前不会行动。`
+      ? $t`当前使用：${labelOf(saved)}`
+      : $t`还没选模型。${deps.resident.name}在选好之前不会行动。`
     current.className = 'form-status rm-current ' + (saved ? 'ok' : 'drop')
   }
 
@@ -114,15 +115,15 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
     const targets = otherTargets()
     applyOthers.hidden = targets.length === 0
     applyOthers.textContent = targets.every((t) => t.unbound)
-      ? `保存，并套用到其他 ${targets.length} 位还没选的村民`
-      : `保存，并让其他 ${targets.length} 位村民也换成这个模型`
+      ? $t`保存，并套用到其他 ${targets.length} 位还没选的村民`
+      : $t`保存，并让其他 ${targets.length} 位村民也换成这个模型`
     applyOthers.disabled = applying
   }
 
   function fill() {
     const bound = saved && configured.some((item) => item.id === saved?.provider)
     // 「请选择」只是提示：藏起来不进列表，框里显示成浅色
-    const prompt = new Option('请选择', '')
+    const prompt = new Option($t('请选择'), '')
     prompt.hidden = prompt.disabled = true
     provider.replaceChildren(
       ...(bound ? [] : [prompt]),
@@ -186,7 +187,7 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
     const targets = [{ id: deps.resident.id, name: deps.resident.name }, ...otherTargets()]
     applying = true
     renderApplyOthers()
-    setStatus('保存中…')
+    setStatus($t('保存中…'))
     saveInTurn(
       targets,
       choice,
@@ -197,9 +198,9 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
       (count, failed) => {
         applying = false
         renderApplyOthers()
-        const failures = failed.map((f) => `${f.name}（${f.message}）`).join('、')
+        const failures = failed.map((f) => $t`${f.name}（${f.message}）`).join($t('、'))
         setStatus(
-          `已给 ${count} 位村民设好。${failures ? `没设好：${failures}` : ''}`,
+          $t`已给 ${count} 位村民设好。${failures ? $t`没设好：${failures}` : ''}`,
           failed.length ? 'drop' : 'ok'
         )
       }
@@ -207,20 +208,20 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
   }
 
   return {
-    title: `${deps.resident.name}用的模型`,
+    title: $t`${deps.resident.name}用的模型`,
     el,
     isDirty: () => dirty,
     save() {
       const choice = checkedChoice()
       if (!choice) return
       // 先写「保存中…」：没连上时回执立刻回来，结果不能被它盖掉
-      setStatus('保存中…')
+      setStatus($t('保存中…'))
       deps.save(
         { type: 'set_resident_model', resident: deps.resident.id, model: choice },
         (ok, message) => {
           if (ok) {
             markSaved(choice)
-            setStatus(`✓ ${deps.resident.name}的模型已保存，下一次请求生效。`, 'ok')
+            setStatus($t`✓ ${deps.resident.name}的模型已保存，下一次请求生效。`, 'ok')
           } else setStatus('✗ ' + message, 'drop')
         }
       )
@@ -228,7 +229,7 @@ export function createResidentModelPage(deps: CardPageDeps): TabPage {
     discard() {
       dirty = false
       fill()
-      setStatus('已放弃修改，恢复为已保存的模型选择')
+      setStatus($t('已放弃修改，恢复为已保存的模型选择'))
       deps.onDirty()
     },
     onShow() {

@@ -1,5 +1,6 @@
 // 游戏页用到的小镇接口：世界进程没了时重新打开（换新地址接着连），离开时保存并关闭。
 import type { MapEntry } from './mapDocument'
+import { $t } from './i18n.ts'
 
 /** 自动重开时发现这个小镇是被另一个页面进的小镇挤掉的：不抢回来，由玩家决定回不回来 */
 export class TownDisplaced extends Error {}
@@ -13,7 +14,7 @@ async function post<T>(id: string, action: string, body: unknown, keepalive = fa
   })
   const data = await response.json().catch(() => null)
   if (response.ok) return data as T
-  const message = data?.error ?? `小镇服务返回 ${response.status}`
+  const message = data?.error ?? $t`小镇服务返回 ${response.status}`
   throw response.status === 409 && action === 'open' ? new TownDisplaced(message) : Error(message)
 }
 

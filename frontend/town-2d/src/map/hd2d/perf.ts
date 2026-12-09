@@ -1,4 +1,5 @@
 import type * as THREE from 'three'
+import { $t } from 'town-shared/i18n'
 
 // GPU 计时：浏览器给 EXT_disjoint_timer_query_webgl2 时，按段记 GPU 时间。
 // 两个用处：开发版地址带 ?hd-perf 时右上角浮层显示每个 pass 的耗时；画质选「自动」时量开头一段的平均帧耗时，
@@ -137,7 +138,7 @@ export class PerfOverlay {
     if (now - this.last < 1000) return
     this.last = now
     if (!this.timer.available) {
-      this.el.textContent = 'GPU 计时：这个浏览器不支持'
+      this.el.textContent = $t('GPU 计时：这个浏览器不支持')
       return
     }
     const rows = [...this.timer.samples].map(([label, list]) => {
@@ -147,7 +148,7 @@ export class PerfOverlay {
     const total = this.timer.average(Math.min(30, this.timer.frames.length))
     this.el.textContent = [
       ...rows,
-      `${'合计'.padEnd(9)} ${total?.toFixed(2).padStart(6) ?? '   —'} ms`,
+      `${$t('合计').padEnd(9)} ${total?.toFixed(2).padStart(6) ?? '   —'} ms`,
     ].join('\n')
   }
 

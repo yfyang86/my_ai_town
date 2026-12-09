@@ -1,5 +1,6 @@
 import type { GameModeAction } from './protocol'
 import type { Receipt } from './connection'
+import { $t } from './i18n.ts'
 
 const EVENT = 'town-game-mode-control'
 interface Request {
@@ -16,7 +17,7 @@ export function requestGameModeControl(node: HTMLElement, command: GameModeActio
       detail: { command, done: (ok, message) => resolve({ ok, message }) },
     })
     node.dispatchEvent(event)
-    if (!event.defaultPrevented) resolve({ ok: false, message: '当前画面不能操作小镇。' })
+    if (!event.defaultPrevented) resolve({ ok: false, message: $t('当前画面不能操作小镇。') })
   })
 }
 
@@ -31,7 +32,7 @@ export function bindGameModeControls(
     (event) => {
       const request = event as CustomEvent<Request>
       request.preventDefault()
-      if (readonly) request.detail.done(false, '录像只供观看，不能改变原小镇。')
+      if (readonly) request.detail.done(false, $t('录像只供观看，不能改变原小镇。'))
       else send(request.detail.command, request.detail.done)
     },
     { signal }

@@ -9,19 +9,20 @@ import { caption, input, marker, personaDetails } from './form'
 import { modelLine } from './modelLine'
 import { peopleCount } from './recommend'
 import type { ResidentsContext, ViewHandle } from './state'
+import { $t } from '../i18n.ts'
 
 /** 搜索框停止输入这么久之后才向服务器要结果 */
 const SEARCH_DELAY_MS = 250
 const KINDS: [LibraryKind, string][] = [
-  ['all', '全部'],
-  ['builtin', '自带的'],
-  ['custom', '自己建的'],
+  ['all', $t('全部')],
+  ['builtin', $t('自带的')],
+  ['custom', $t('自己建的')],
 ]
 
 /** 搜索框：改了就记下，停止输入一会儿再请求，列表回来时只重画结果 */
 function searchBox(ctx: ResidentsContext) {
   const { filter } = ctx.state
-  const search = input(filter.query, '搜索姓名、介绍或标签', 60)
+  const search = input(filter.query, $t('搜索姓名、介绍或标签'), 60)
   search.type = 'search'
   let timer: number | undefined
   search.oninput = () => {
@@ -36,7 +37,7 @@ function plainToolbar(ctx: ResidentsContext) {
   const { filter } = ctx.state
   const bar = el('div', '', 'rv-toolbar')
   const kind = el('select')
-  kind.setAttribute('aria-label', '村民类型')
+  kind.setAttribute('aria-label', $t('村民类型'))
   for (const [v, label] of KINDS) kind.append(new Option(label, v, false, filter.kind === v))
   kind.onchange = () => {
     filter.kind = KINDS.find(([v]) => v === kind.value)?.[0] ?? 'all'
@@ -50,12 +51,12 @@ function plainToolbar(ctx: ResidentsContext) {
     filter.include_archived = archivedBox.checked
     ctx.requestLibrary()
   }
-  archived.append(archivedBox, document.createTextNode(' 含收起的'))
+  archived.append(archivedBox, document.createTextNode($t(' 含收起的')))
   bar.append(
     searchBox(ctx),
     kind,
     archived,
-    button('＋ 新建村民', () => ctx.newVillager('library'), 'primary')
+    button($t('＋ 新建村民'), () => ctx.newVillager('library'), 'primary')
   )
   return bar
 }
@@ -78,12 +79,12 @@ function plainCard(ctx: ResidentsContext, c: TemplateCard, onPick: (id: string) 
   if (c.tags.length) card.append(el('p', c.tags.join(' · '), 'dim'))
   const actions = el('div', '', 'row')
   if (c.status === 'available') {
-    const pick = button(picked ? '已选 ✓' : '选这位', () => onPick(c.template_id))
+    const pick = button(picked ? $t('已选 ✓') : $t('选这位'), () => onPick(c.template_id))
     pick.className = picked ? 'primary' : ''
     pick.setAttribute('aria-pressed', String(picked))
     actions.append(pick)
   }
-  actions.append(button('详情', () => ctx.showTemplate(c.template_id)))
+  actions.append(button($t('详情'), () => ctx.showTemplate(c.template_id)))
   if (c.status === 'joined' && c.resident_id) actions.append(ctx.locateButton(c.resident_id))
   card.append(actions)
   return card
@@ -98,7 +99,7 @@ function tray(ctx: ResidentsContext, rerender: () => void) {
   const names = state.picks.map((id) => state.cards.find((c) => c.template_id === id)?.name ?? id)
   const free = freeHomes(ctx)
   const words = el('div', '', 'rv-tray-words')
-  words.append(el('b', `已选 ${state.picks.length} 位：${namesOf(names)}`))
+  words.append(el('b', $t`已选 ${state.picks.length} 位：${namesOf(names)}`))
   words.append(
     modelLine({
       options: deps.modelOptions(),
@@ -111,14 +112,14 @@ function tray(ctx: ResidentsContext, rerender: () => void) {
     })
   )
   if (free !== null && state.picks.length > free)
-    words.append(el('span', `住宅只剩 ${free} 间，先少选几位`, 'drop'))
+    words.append(el('span', $t`住宅只剩 ${free} 间，先少选几位`, 'drop'))
   const go = button(
-    state.inviting ? '正在请…' : `请${peopleCount(state.picks.length)}住进来`,
+    state.inviting ? $t('正在请…') : $t`请${peopleCount(state.picks.length)}住进来`,
     () => void ctx.invite([...state.picks]),
     'primary'
   )
   go.disabled = state.inviting || (free !== null && state.picks.length > free)
-  const clear = button('清空', () => {
+  const clear = button($t('清空'), () => {
     state.picks = []
     rerender()
   })
@@ -143,7 +144,7 @@ export function renderLibrary(ctx: ResidentsContext): ViewHandle {
   function update() {
     const { cards } = ctx.state
     grid.replaceChildren(
-      ...(cards.length ? [] : [el('p', '没有符合条件的人物', 'dim')]),
+      ...(cards.length ? [] : [el('p', $t('没有符合条件的人物'), 'dim')]),
       ...cards.map((c) => plainCard(ctx, c, onPick))
     )
     const next = tray(ctx, update)
@@ -162,18 +163,18 @@ function templateActions(
 ) {
   const actions = el('div', '', 'row')
   if (card?.status === 'available')
-    actions.append(button('加入小镇', () => ctx.startJoin(id), 'primary'))
+    actions.append(button($t('加入小镇'), () => ctx.startJoin(id), 'primary'))
   if (card?.status === 'joined' && card.resident_id)
     actions.append(ctx.locateButton(card.resident_id))
   actions.append(
-    button('复制并修改', () => {
+    button($t('复制并修改'), () => {
       // 副本先照原来的样子长：没捏过的模板按它自己的编号出长相，换了编号也不变样
       const look = t.fields.appearance.look ?? villagerArt()?.lookOf(t.template_id)
       ctx.state.view = {
         kind: 'editor',
         copyFrom: {
           ...t.fields,
-          name: `${t.fields.name}（副本）`,
+          name: $t`${t.fields.name}（副本）`,
           appearance: { ...t.fields.appearance, ...(look ? { look } : {}) },
         },
       }
@@ -182,13 +183,13 @@ function templateActions(
   )
   if (!t.builtin)
     actions.append(
-      button('编辑', () => {
+      button($t('编辑'), () => {
         ctx.state.view = { kind: 'editor', template: t }
         ctx.render()
       })
     )
   actions.append(
-    button(t.archived ? '放回列表' : '收起', () =>
+    button(t.archived ? $t('放回列表') : $t('收起'), () =>
       ctx.deps.send({
         type: 'archive_resident_template',
         request_id: newId(),
@@ -204,16 +205,19 @@ function templateActions(
 function templateSections(f: TemplateFields): [string, string][] {
   return [
     [
-      '介绍',
-      [f.intro, f.age && `年龄 ${f.age}`, f.gender && `性别/称谓 ${f.gender}`]
+      $t('介绍'),
+      [f.intro, f.age && $t`年龄 ${f.age}`, f.gender && $t`性别/称谓 ${f.gender}`]
         .filter(Boolean)
         .join(' · '),
     ],
-    ['性格与说话习惯', [f.tags.join('、'), f.personality, f.speech].filter(Boolean).join('\n')],
-    ['背景', f.background],
     [
-      '驱动力与兴趣',
-      [f.drives, f.interests, f.occupation && `职业背景：${f.occupation}`]
+      $t('性格与说话习惯'),
+      [f.tags.join($t('、')), f.personality, f.speech].filter(Boolean).join('\n'),
+    ],
+    [$t('背景'), f.background],
+    [
+      $t('驱动力与兴趣'),
+      [f.drives, f.interests, f.occupation && $t`职业背景：${f.occupation}`]
         .filter(Boolean)
         .join('\n'),
     ],
@@ -224,13 +228,13 @@ function templateSections(f: TemplateFields): [string, string][] {
 export function renderTemplate(ctx: ResidentsContext, id: string): ViewHandle {
   const { detail } = ctx.state
   const box = el('div', '', 'rv-detail')
-  box.append(button('← 返回村民库', () => ctx.setTab('library')))
+  box.append(button($t('← 返回村民库'), () => ctx.setTab('library')))
   if (!detail) {
-    box.append(el('p', '读取中…', 'dim'))
+    box.append(el('p', $t('读取中…'), 'dim'))
     return { root: box }
   }
   if (!detail.template) {
-    box.append(el('p', detail.error ?? '模板不存在', 'drop'))
+    box.append(el('p', detail.error ?? $t('模板不存在'), 'drop'))
     return { root: box }
   }
   const t = detail.template
@@ -244,7 +248,7 @@ export function renderTemplate(ctx: ResidentsContext, id: string): ViewHandle {
     ),
     el('h2', f.name)
   )
-  const status = card ? templateStatusLabels[card.status] : t.archived ? '已收起' : ''
+  const status = card ? templateStatusLabels[card.status] : t.archived ? $t('已收起') : ''
   box.append(head, ...(status ? [el('p', status, 'dim')] : []), templateActions(ctx, id, t, card))
   const split = el('div', '', 'rv-split')
   const left = el('div')

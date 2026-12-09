@@ -1,6 +1,7 @@
 import { playerText } from '../format'
 import type { NotebookCategory } from './protocol'
 import { el } from '../dom'
+import { $t } from '../i18n.ts'
 
 export const categories: {
   id: NotebookCategory
@@ -11,52 +12,52 @@ export const categories: {
 }[] = [
   {
     id: 'recent',
-    label: '最近记住的事',
+    label: $t('最近记住的事'),
     icon: 'book',
-    description: '按天整理的重要经历，以及当时的想法。',
-    empty: '经历已经记下，还没整理成摘要',
+    description: $t('按天整理的重要经历，以及当时的想法。'),
+    empty: $t('经历已经记下，还没整理成摘要'),
   },
   {
     id: 'people',
-    label: '对人的认识',
+    label: $t('对人的认识'),
     icon: 'person',
-    description: '从相处中留下的印象；认识可能随着新经历改变。',
-    empty: '还没有对某个人形成认识',
+    description: $t('从相处中留下的印象；认识可能随着新经历改变。'),
+    empty: $t('还没有对某个人形成认识'),
   },
   {
     id: 'places',
-    label: '对地方的认识',
+    label: $t('对地方的认识'),
     icon: 'place',
-    description: '记住的地点信息，保留它们的来源和适用范围。',
-    empty: '还没有整理出地点信息',
+    description: $t('记住的地点信息，保留它们的来源和适用范围。'),
+    empty: $t('还没有整理出地点信息'),
   },
   {
     id: 'lessons',
-    label: '知识与经验',
+    label: $t('知识与经验'),
     icon: 'leaf',
-    description: '从阅读和实践中学到的具体内容。',
-    empty: '还没有提炼出知识或经验',
+    description: $t('从阅读和实践中学到的具体内容。'),
+    empty: $t('还没有提炼出知识或经验'),
   },
   {
     id: 'self_knowledge',
-    label: '对自己的认识',
+    label: $t('对自己的认识'),
     icon: 'self',
-    description: '经历之后形成的自我判断，与最初的人设分开记录。',
-    empty: '还没有从经历中形成自我认识',
+    description: $t('经历之后形成的自我判断，与最初的人设分开记录。'),
+    empty: $t('还没有从经历中形成自我认识'),
   },
   {
     id: 'goals',
-    label: '还惦记的事',
+    label: $t('还惦记的事'),
     icon: 'goal',
-    description: '当前目标与承诺；已结束的事项留在后面。',
-    empty: '还没有记下目标或承诺',
+    description: $t('当前目标与承诺；已结束的事项留在后面。'),
+    empty: $t('还没有记下目标或承诺'),
   },
   {
     id: 'events',
-    label: '原始经历',
+    label: $t('原始经历'),
     icon: 'clock',
-    description: '事情发生时的记录。摘要和认识都可以回到这里查依据。',
-    empty: '还没有记录经历',
+    description: $t('事情发生时的记录。摘要和认识都可以回到这里查依据。'),
+    empty: $t('还没有记录经历'),
   },
 ]
 

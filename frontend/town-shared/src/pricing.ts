@@ -2,6 +2,7 @@
 // 只收录在官方价格页核实过的服务；没收录的服务界面上写「价格没有收录」，不猜。
 // 价格会变：核实日期写在每一项旁边，变了改这里。
 import type { ModelChoice } from './protocol'
+import { $t } from './i18n.ts'
 
 /** 元 / 百万 token：缓存命中的输入、没命中的输入、输出 */
 export interface Price {
@@ -50,7 +51,7 @@ export function hourRange(price: Price): string {
 }
 
 function roughRange(low: number, high: number) {
-  if (high < 1) return '不到 ¥1'
+  if (high < 1) return $t('不到 ¥1')
   const step = high >= 20 ? 10 : 1
   const lo = Math.max(step === 1 ? 1 : 10, Math.floor(low / step) * step)
   const hi = Math.ceil(high / step) * step
@@ -60,7 +61,7 @@ function roughRange(low: number, high: number) {
 /** 金额：不到一分钱写「不到 ¥0.01」，其余保留两位 */
 export function yuan(value: number): string {
   if (value <= 0) return '¥0'
-  if (value < 0.01) return '不到 ¥0.01'
+  if (value < 0.01) return $t('不到 ¥0.01')
   return `¥${value.toFixed(2)}`
 }
 

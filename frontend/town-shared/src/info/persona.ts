@@ -4,13 +4,14 @@ import { statusLine } from '../dom'
 import { $, htmlText } from '../settings/page'
 import { renderMarkdown } from '../settings/markdown'
 import type { CardPageDeps, TabPage } from './tabs'
+import { $t } from '../i18n.ts'
 
 export function createPersonaPage(deps: CardPageDeps): TabPage {
   const el = document.createElement('section')
   el.className = 'spage'
   const name = htmlText(deps.resident.name)
   // 左侧编辑人设原文，右侧显示 Markdown 预览
-  el.innerHTML = `
+  el.innerHTML = $t`
     <h2>${name} · 人设</h2>
     <p class="hint">写给${name}自己看的设定：性格、说话方式、来小镇之前的经历，可以用 # 写小标题。保存后，${name}下一次想事情时就会用上。</p>
     <div class="persona-tabs">
@@ -53,27 +54,27 @@ export function createPersonaPage(deps: CardPageDeps): TabPage {
   }
 
   return {
-    title: `${deps.resident.name}的人设`,
+    title: $t`${deps.resident.name}的人设`,
     el,
     isDirty: () => dirty,
     save() {
       // 回执对应的是发出去的这份原文；等回执时又改的内容仍算未保存
       const text = ta.value
       // 先写「保存中…」：没连上时回执立刻回来，结果不能被它盖掉
-      setStatus('保存中…')
+      setStatus($t('保存中…'))
       deps.save({ type: 'set_persona', resident: deps.resident.id, text }, (ok, message) => {
         if (ok) {
           saved = text
           dirty = ta.value !== saved
           deps.onDirty()
-          setStatus(`✓ ${deps.resident.name}的人设已保存，下一次想事情时就会用上。`, 'ok')
+          setStatus($t`✓ ${deps.resident.name}的人设已保存，下一次想事情时就会用上。`, 'ok')
         } else setStatus('✗ ' + message, 'drop')
       })
     },
     discard() {
       dirty = false
       fill(saved)
-      setStatus('已放弃修改，恢复为已保存的人设')
+      setStatus($t('已放弃修改，恢复为已保存的人设'))
       deps.onDirty()
     },
     onShow() {

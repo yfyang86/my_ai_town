@@ -11,6 +11,7 @@ import {
 import { $, query } from '../dom'
 import './panel.css'
 import { pixelIcon, setPixelIcon, type PixelName } from '../game/pixel'
+import { $t } from '../i18n.ts'
 
 /** 时钟牌上的天气图：晴天夜里画月亮 */
 function weatherIcon(kind: string, night: boolean): PixelName {
@@ -45,7 +46,7 @@ export function createWeatherPanel(
   const dialog = document.createElement('dialog')
   dialog.className = 'weather-dialog'
   dialog.setAttribute('aria-labelledby', 'weather-title')
-  dialog.innerHTML = `<header><div><small>小镇环境</small><h2 id="weather-title">天气</h2></div><button type="button" data-close aria-label="关闭天气面板">关闭</button></header>
+  dialog.innerHTML = $t`<header><div><small>小镇环境</small><h2 id="weather-title">天气</h2></div><button type="button" data-close aria-label="关闭天气面板">关闭</button></header>
     <p data-current></p><p class="weather-hint" data-hint></p>
     <fieldset data-controls><legend>设置世界天气</legend><label>固定为 <select data-kind aria-label="固定天气类型"></select></label>
     <div class="weather-actions"><button type="button" data-fixed>应用固定天气</button><button type="button" data-natural>恢复自然变化</button></div>
@@ -86,15 +87,15 @@ export function createWeatherPanel(
     if (trigger.hidden && dialog.open) dialog.close()
     if (view) {
       setPixelIcon(icon, weatherIcon(view.kind, night))
-      const label = `${weatherLabels[view.kind]}${view.mode === 'fixed' ? ' · 固定' : ''}`
-      trigger.setAttribute('aria-label', `天气：${label}`)
-      trigger.title = `${label}：点开可以换成固定的天气，或者恢复自然变化`
+      const label = `${weatherLabels[view.kind]}${view.mode === 'fixed' ? $t(' · 固定') : ''}`
+      trigger.setAttribute('aria-label', $t`天气：${label}`)
+      trigger.title = $t`${label}：点开可以换成固定的天气，或者恢复自然变化`
       get<HTMLElement>('current').textContent =
-        `当前：${weatherLabels[view.kind]} · ${view.mode === 'natural' ? '自然变化' : '固定天气'}`
+        $t`当前：${weatherLabels[view.kind]} · ${view.mode === 'natural' ? $t('自然变化') : $t('固定天气')}`
       get<HTMLElement>('hint').textContent =
         view.kind === 'thunderstorm'
-          ? '雷暴期间停止露天久留和聊天。移动、进屋、吃喝与救助仍然允许。'
-          : '普通雨雪不会强制中断活动。居民可以继续，也可以选择室内地点。'
+          ? $t('雷暴期间停止露天久留和聊天。移动、进屋、吃喝与救助仍然允许。')
+          : $t('普通雨雪不会强制中断活动。居民可以继续，也可以选择室内地点。')
     }
     get<HTMLFieldSetElement>('controls').disabled = !online || !ready || !view || !!pending
   }
@@ -108,13 +109,13 @@ export function createWeatherPanel(
     clearTimeout(timer)
     timer = setTimeout(() => {
       if (!pending) return
-      status.replaceChildren(document.createTextNode('尚未收到保存回执。'))
+      status.replaceChildren(document.createTextNode($t('尚未收到保存回执。')))
       const retry = document.createElement('button')
-      retry.textContent = '重试同一请求'
+      retry.textContent = $t('重试同一请求')
       retry.onclick = () => {
         if (online && pending) {
           send(pending)
-          status.textContent = '正在确认保存结果…'
+          status.textContent = $t('正在确认保存结果…')
           waitForReceipt()
         }
       }
@@ -131,7 +132,7 @@ export function createWeatherPanel(
       mode,
       ...(mode === 'fixed' && isWeatherKind(kind.value) ? { kind: kind.value } : {}),
     }
-    status.textContent = '正在保存…'
+    status.textContent = $t('正在保存…')
     render()
     send(pending)
     waitForReceipt()
@@ -190,7 +191,7 @@ export function createWeatherPanel(
       online = false
       ready = false
       render()
-      if (pending) status.textContent = '连接中断，重连后可重试同一请求。'
+      if (pending) status.textContent = $t('连接中断，重连后可重试同一请求。')
     },
     onReset() {
       view = undefined

@@ -655,14 +655,14 @@ export class HdScene {
     this.sceneDepth = post.sceneDepth
     // 画场景之前先画倒影：这时镜头已经按这一帧挪好
     this.sceneDepth.prepare = (renderer) => {
-      this.gpu.time('踩踏图', () => {
+      this.gpu.time($t('踩踏图'), () => {
         this.trail.add(this.footprints())
         this.trail.update(renderer, this.weather.snowFalling)
       })
       // 第一帧主画面还没画过阴影贴图：这时画倒影（倒影里不更新阴影），带阴影的材质采样到的是空贴图，
       // 整批绘制被丢掉，Chrome 报几百条“纹理格式和采样器类型对不上”，报满上限后后面真的 WebGL 错误也不报了。
       // 这一帧先不画倒影，下一帧照常
-      this.gpu.time('倒影', () =>
+      this.gpu.time($t('倒影'), () =>
         this.reflection.render(
           renderer,
           this.scene,
@@ -2851,16 +2851,16 @@ export class HdScene {
       gpu.on = true
       this.overlay = new PerfOverlay(this.container, gpu)
       const names = new Map<object, string>([
-        [this.volumetric, '体积光'],
-        [this.bokeh, '散景'],
-        [this.bloom, '泛光'],
-        [this.grade, '调色'],
-        [this.finish, 'LUT 颗粒'],
+        [this.volumetric, $t('体积光')],
+        [this.bokeh, $t('散景')],
+        [this.bloom, $t('泛光')],
+        [this.grade, $t('调色')],
+        [this.finish, $t('LUT 颗粒')],
       ])
-      for (const p of this.tiltShift) names.set(p, '移轴')
+      for (const p of this.tiltShift) names.set(p, $t('移轴'))
       for (const pass of this.composer.passes) {
         if (pass === this.sceneDepth) continue
-        const label = names.get(pass) ?? '色调映射'
+        const label = names.get(pass) ?? $t('色调映射')
         const render = pass.render.bind(pass) as (...args: unknown[]) => void
         pass.render = ((...args: unknown[]) =>
           gpu.time(label, () => render(...args))) as typeof pass.render
@@ -2873,7 +2873,7 @@ export class HdScene {
         prepare?.(args[0] as THREE.WebGLRenderer)
         scene.prepare = undefined
         try {
-          gpu.time('场景', () => render(...args))
+          gpu.time($t('场景'), () => render(...args))
         } finally {
           scene.prepare = prepare
         }
@@ -2883,7 +2883,7 @@ export class HdScene {
     this.composer.render = (deltaTime?: number) => {
       const measuring = !perPass && this.measuring()
       if (!perPass) gpu.on = measuring
-      if (measuring) gpu.begin('整帧')
+      if (measuring) gpu.begin($t('整帧'))
       render(deltaTime)
       if (measuring) gpu.end()
       gpu.endFrame()
@@ -2921,7 +2921,7 @@ export class HdScene {
     this.measureFrom = performance.now()
     this.setQuality(next)
     this.onNotice?.(
-      `画面有点吃力（每帧约 ${avg.toFixed(0)} 毫秒），这次先把画质降到「${qualityLabels[next]}」；设定 · 显示里可以改`
+      $t`画面有点吃力（每帧约 ${avg.toFixed(0)} 毫秒），这次先把画质降到「${qualityLabels[next]}」；设定 · 显示里可以改`
     )
   }
 

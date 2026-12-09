@@ -10,6 +10,7 @@ import type { NeedKind } from '../protocol'
 import type { MiracleKind } from '../avatar/types'
 import type { MiracleOption } from '../miracles'
 import './focus.css'
+import { $t } from '../i18n.ts'
 
 export interface FocusActions {
   talk(): void
@@ -56,15 +57,15 @@ export function createFocus(map: GameMap, container: HTMLElement, actions: Focus
     verbs.append(b)
     return b
   }
-  const revive = verb('spark', '复活', () => actions.miracle('revive'))
+  const revive = verb('spark', $t('复活'), () => actions.miracle('revive'))
   revive.classList.add('main')
-  const talk = verb('chat', '说话', actions.talk)
+  const talk = verb('chat', $t('说话'), actions.talk)
   talk.classList.add('main')
-  const follow = verb('eye', '跟随', actions.follow)
-  const possess = verb('person', '附身', actions.possess)
-  const card = verb('book', '资料', actions.card)
+  const follow = verb('eye', $t('跟随'), actions.follow)
+  const possess = verb('person', $t('附身'), actions.possess)
+  const card = verb('book', $t('资料'), actions.card)
   // 活人的神力：点开选项单，选了就进入化身、走过去施展
-  const powers = verb('spark', '神力', () => {
+  const powers = verb('spark', $t('神力'), () => {
     sheet.hidden = !sheet.hidden
     powers.setAttribute('aria-expanded', String(!sheet.hidden))
   })
@@ -84,7 +85,7 @@ export function createFocus(map: GameMap, container: HTMLElement, actions: Focus
     if (sheet.dataset.key === key) return
     sheet.dataset.key = key
     sheet.replaceChildren(
-      el('p', '✦ 神力', 'focus-miracles-head'),
+      el('p', $t('✦ 神力'), 'focus-miracles-head'),
       ...options
         .filter((o) => o.kind !== 'revive')
         .map((o) => {
@@ -97,7 +98,7 @@ export function createFocus(map: GameMap, container: HTMLElement, actions: Focus
           b.append(el('b', o.label), el('small', o.note))
           return b
         }),
-      el('p', '化身会走过去；在场的人会看到', 'focus-miracles-foot')
+      el('p', $t('化身会走过去；在场的人会看到'), 'focus-miracles-foot')
     )
   }
   // 按下不能漏给地图：不然松手时地图当成点了空地，把选中取消了
@@ -155,7 +156,9 @@ export function createFocus(map: GameMap, container: HTMLElement, actions: Focus
       talk.hidden = !state.canTalk
       possess.hidden = !state.canPossess
       follow.setAttribute('aria-pressed', String(state.following))
-      follow.querySelector('.focus-label')!.textContent = state.following ? '跟随中' : '跟随'
+      follow.querySelector('.focus-label')!.textContent = state.following
+        ? $t('跟随中')
+        : $t('跟随')
       card.setAttribute('aria-expanded', String(state.cardOpen))
       emote.hidden = !state.alert
       if (state.alert) {
