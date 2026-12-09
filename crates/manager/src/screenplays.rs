@@ -4,6 +4,12 @@
 //! 排演的记录也在这里：`screenplays/<编号>/takes/<一条的编号>/take.json` 记这一条是哪场戏、带了什么设置、
 //! 怎么收的、花了多少；旁边的 `transcript/`、`recordings/` 是排演用的临时世界留下的记录和录像，
 //! 收的时候从那个世界的目录里搬过来（临时世界随后删掉）。一条没人采纳的排演只是参考，不动剧本。
+//!
+//! 留的稿也在这里：`screenplays/<编号>/versions/<稿的编号>.json` 是某一刻整份剧本的原样，带一句为什么留
+//! （写作者自己留的，或者采纳模型的大改动之前自动留的）。模型给的东西每次不一样，退回去不能靠再算一遍，
+//! 只能靠留下的这一份。回到某一稿之前先把手上的再留一稿，所以「回去」本身也退得回来；
+//! 照某一稿另写一份是新开一个剧本，排演的记录跟着抄过去，原来的不动。角色在排演里「知道的」每次都从
+//! 剧本现算（关键的事、故事时间），所以剧本回到哪一稿，角色知道的就跟到哪一稿，不另存。
 use crate::error::ApiError;
 use crate::storage::{safe_id, write_json};
 use protocol::Screenplay;
@@ -15,6 +21,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const FILE: &str = "screenplay.json";
 const TAKES: &str = "takes";
 const TAKE_FILE: &str = "take.json";
+const VERSIONS: &str = "versions";
+/// 一个剧本最多留多少稿；满了先丢最早的自动留的，再丢最早的
+const VERSIONS_MAX: usize = 60;
+const VERSION_LABEL_CHARS: usize = 60;
 /// 排演用的临时世界留下、要搬进记录里的两个目录
 const TAKE_DIRS: [&str; 2] = [host::transcript::TRANSCRIPT_DIR, "recordings"];
 
@@ -110,6 +120,149 @@ impl Screenplays {
     pub fn remove(&self, id: &str) -> Result<Value, ApiError> {
         let dir = self.dir(id)?;
         match fs::remove_dir_all(&dir) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
+        Ok(json!({ "ok": true }))
+    }
+
+    fn version_path(&self, id: &str, version: &str) -> Result<PathBuf, ApiError> {
+        let name = safe_id(version).map_err(|_| ApiError::bad("这一稿的编号无效"))?;
+        Ok(self.dir(id)?.join(VERSIONS).join(format!("{name}.json")))
+    }
+
+    fn read_version(&self, id: &str, version: &str) -> Result<Value, ApiError> {
+        crate::storage::read_json(&self.version_path(id, version)?)
+            .map_err(|_| ApiError::new(404, "没有这一稿"))
+    }
+
+    /// 留的稿，最近的在前（不带剧本本身）
+    fn version_rows(&self, id: &str) -> Result<Vec<Value>, ApiError> {
+        let mut rows = Vec::new();
+        if let Ok(entries) = fs::read_dir(self.dir(id)?.join(VERSIONS)) {
+            for entry in entries.flatten() {
+                if let Ok(mut record) = crate::storage::read_json(&entry.path()) {
+                    let play = record["screenplay"].take();
+                    record["title"] = play["title"].clone();
+                    record["scenes"] = play["scenes"].as_array().map_or(0, Vec::len).into();
+                    record.as_object_mut().map(|o| o.remove("screenplay"));
+                    rows.push(record);
+                }
+            }
+        }
+        rows.sort_by_key(|r| std::cmp::Reverse(r["at"].as_u64()));
+        Ok(rows)
+    }
+
+    pub fn versions(&self, id: &str) -> Result<Value, ApiError> {
+        self.load(id)?;
+        Ok(json!({ "versions": self.version_rows(id)? }))
+    }
+
+    /// 一稿的原样：页面拿去和手上的比
+    pub fn version(&self, id: &str, version: &str) -> Result<Value, ApiError> {
+        Ok(json!({ "version": self.read_version(id, version)? }))
+    }
+
+    /// 把盘上现在这份留一稿。`label` 是为什么留，`auto` 是不是程序替写作者留的
+    pub fn keep(&self, id: &str, body: &Value) -> Result<Value, ApiError> {
+        let play = self.load(id)?;
+        let label: String = body["label"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .chars()
+            .take(VERSION_LABEL_CHARS)
+            .collect();
+        let at = now_ms();
+        let mut version = format!("v{at}");
+        while self.version_path(id, &version)?.exists() {
+            version.push('x');
+        }
+        let path = self.version_path(id, &version)?;
+        fs::create_dir_all(path.parent().expect("versions directory"))?;
+        let record = json!({
+            "id": version, "at": at, "label": label,
+            "auto": body["auto"].as_bool().unwrap_or(false),
+            "screenplay": play,
+        });
+        write_json(&path, &record)?;
+        // 太多了：先丢最早的自动留的
+        let rows = self.version_rows(id)?;
+        if rows.len() > VERSIONS_MAX {
+            let oldest = |auto: bool| rows.iter().rev().find(|r| r["auto"] == auto);
+            if let Some(id_) = oldest(true)
+                .or(oldest(false))
+                .and_then(|r| r["id"].as_str())
+            {
+                let _ = fs::remove_file(self.version_path(id, id_)?);
+            }
+        }
+        Ok(json!({ "ok": true, "version": version }))
+    }
+
+    /// 回到某一稿：手上的先留一稿（所以这一步也退得回来），再把那一稿写成现在的
+    pub fn restore(&self, id: &str, version: &str) -> Result<Value, ApiError> {
+        let record = self.read_version(id, version)?;
+        let mut play: Screenplay = serde_json::from_value(record["screenplay"].clone())
+            .map_err(|e| ApiError::bad(format!("这一稿读不了：{e}")))?;
+        play.validate().map_err(ApiError::bad)?;
+        // 来回几次以后别把名字一层套一层
+        let label = record["label"]
+            .as_str()
+            .filter(|l| !l.is_empty() && !l.starts_with("回到"));
+        let kept = self.keep(
+            id,
+            &json!({
+                "auto": true,
+                "label": match label {
+                    Some(label) => format!("回到「{label}」之前"),
+                    None => "回到早先一稿之前".to_string(),
+                },
+            }),
+        )?;
+        let current = self.load(id)?;
+        play.updated_at = now_ms().max(current.updated_at + 1);
+        let value = serde_json::to_value(&play).map_err(|e| ApiError::bad(e.to_string()))?;
+        write_json(&self.dir(id)?.join(FILE), &value)?;
+        Ok(json!({ "screenplay": value, "kept": kept["version"] }))
+    }
+
+    /// 照某一稿（`current` 是盘上现在这份）另写一份：新开一个剧本，排演的记录抄过去，原来的不动
+    pub fn branch(&self, id: &str, version: &str, body: &Value) -> Result<Value, ApiError> {
+        let mut play: Screenplay = if version == "current" {
+            self.load(id)?
+        } else {
+            serde_json::from_value(self.read_version(id, version)?["screenplay"].clone())
+                .map_err(|e| ApiError::bad(format!("这一稿读不了：{e}")))?
+        };
+        let new_id = body["id"].as_str().unwrap_or_default();
+        let dir = self.dir(new_id)?;
+        if dir.exists() {
+            return Err(ApiError::bad("这个剧本编号已经有了"));
+        }
+        let title = body["title"].as_str().map(str::trim).unwrap_or_default();
+        play.title = if title.is_empty() {
+            format!("{} · 另一稿", play.title.trim())
+                .chars()
+                .take(60)
+                .collect()
+        } else {
+            title.chars().take(60).collect()
+        };
+        play.id = new_id.to_string();
+        play.updated_at = now_ms();
+        play.validate().map_err(ApiError::bad)?;
+        fs::create_dir_all(&dir)?;
+        let value = serde_json::to_value(&play).map_err(|e| ApiError::bad(e.to_string()))?;
+        write_json(&dir.join(FILE), &value)?;
+        copy_tree(&self.dir(id)?.join(TAKES), &dir.join(TAKES))?;
+        Ok(json!({ "ok": true, "id": new_id, "title": play.title }))
+    }
+
+    pub fn remove_version(&self, id: &str, version: &str) -> Result<Value, ApiError> {
+        match fs::remove_file(self.version_path(id, version)?) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
@@ -294,4 +447,23 @@ fn with_thoughts(lines: &Value, kinds: &Value) -> Value {
         out.push(line);
     }
     json!(out)
+}
+
+/// 把一个目录原样抄一份（排演的记录跟着另写的那一份走）；源头没有就什么都不做
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    let entries = match fs::read_dir(from) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    fs::create_dir_all(to)?;
+    for entry in entries.flatten() {
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_tree(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
 }

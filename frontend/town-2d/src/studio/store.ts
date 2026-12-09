@@ -24,6 +24,10 @@ export interface Store {
   /** 立刻存（离开页面、开始排演之前） */
   flush(): Promise<boolean>
   onChange(listener: (structure: boolean) => void): void
+  /** 把现在这份留一稿（先存好）。label 是为什么留；返回这一稿的编号 */
+  keep(label: string, auto: boolean): Promise<string>
+  /** 回到留过的某一稿：管理服务先把手上的留一稿，再把那一稿换成现在的 */
+  goBack(version: string): Promise<void>
 }
 
 export function createStore(play: Screenplay): Store {
@@ -80,6 +84,32 @@ export function createStore(play: Screenplay): Store {
     },
     onChange(listener) {
       listeners.push(listener)
+    },
+    async keep(label, auto) {
+      if (!(await store.flush())) throw Error(store.save.message || '没存上，先别留稿')
+      const made = await api<{ version: string }>(`/screenplays/${store.play.id}/versions`, {
+        label,
+        auto,
+      })
+      return made.version
+    },
+    async goBack(version) {
+      if (!(await store.flush())) throw Error(store.save.message || '没存上，先别回去')
+      const reply = await api<{ screenplay: Screenplay }>(
+        `/screenplays/${store.play.id}/versions/${version}/restore`,
+        {}
+      )
+      // 各栏手上拿的是同一个对象：就地换内容，不换对象
+      const play = store.play as unknown as Record<string, unknown>
+      for (const key of Object.keys(play)) delete play[key]
+      Object.assign(play, reply.screenplay)
+      const s = store.selection
+      if (s.kind === 'scene' && !store.play.scenes.some((x) => x.id === s.id))
+        store.selection = store.play.scenes[0]
+          ? { kind: 'scene', id: store.play.scenes[0].id }
+          : { kind: 'play' }
+      store.save = { state: 'saved', message: '' }
+      emit(true)
     },
   }
   return store
