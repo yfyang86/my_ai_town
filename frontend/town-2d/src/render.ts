@@ -50,6 +50,7 @@ import { PROP_HALF, WalkRoutes } from './map/route'
 import { LEGACY_UNITS_PER_METRE, OUTDOOR_SPACE, roomRect } from './map/grid'
 import { village, type MapTheme } from './map/themes'
 import { el } from 'town-shared/svg'
+import { $t } from 'town-shared/i18n'
 import type { DepthBlur, Quality } from 'town-shared/quality'
 import type { WeatherKind } from 'town-shared/weather/types'
 // 地图装配：静态图层、人物/气泡、镜头各自拥有状态；公共观察接口保持不变。
@@ -619,8 +620,16 @@ export class TownMap {
         this.applyTilt()
         if (this.viewInsets) this.hd.setFocusInsets(this.viewInsets.top, this.viewInsets.bottom)
         this.camera.setViewPresets([
-          { label: '街景', title: '低角度看广场与街巷', apply: () => this.showCameraPreset(false) },
-          { label: '俯视', title: '从上方看全镇布局', apply: () => this.showCameraPreset(true) },
+          {
+            label: $t('街景'),
+            title: $t('低角度看广场与街巷'),
+            apply: () => this.showCameraPreset(false),
+          },
+          {
+            label: $t('俯视'),
+            title: $t('从上方看全镇布局'),
+            apply: () => this.showCameraPreset(true),
+          },
         ])
       })
       .catch((error) => {

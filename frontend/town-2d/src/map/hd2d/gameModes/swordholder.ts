@@ -12,6 +12,7 @@ import type { GameModeLook } from '.'
 import { Droplet, type DropState } from './swordholderDrop'
 import { ROLE_ICON, swordholderIcon, type SwordholderIcon } from './swordholderIcons'
 import './swordholder.css'
+import { $t } from 'town-shared/i18n'
 
 // 执剑人之夜的画面：不改着色，地图上一层界面（上帝视角），天上一颗水滴（swordholderDrop.ts）。
 // 顶上一条横幅：威慑纪元 62 年、此刻在做什么、轮到谁；水滴来袭时变成红色警报，带倒计时。
@@ -20,10 +21,10 @@ import './swordholder.css'
 // 结局定了右边一张结局卡（撞击那几秒过后才浮出来）。名册每来一拍整层重画，状态没变时场景不会叫它。
 
 const ROLE: Record<SwordholderRole, string> = {
-  holder: '现任执剑人',
-  candidate: '候选人',
-  envoy: '三体',
-  voter: '选民',
+  holder: $t('现任执剑人'),
+  candidate: $t('候选人'),
+  envoy: $t('三体'),
+  voter: $t('选民'),
 }
 /** 法官给执剑人的时间（分钟），同内核 swordholder.rs 的 ATTACK_MINUTES */
 const ATTACK_MINUTES = 10
@@ -102,8 +103,8 @@ export class SwordholderLook implements GameModeLook {
   /** 身份：交接完成后握着开关的人写「执剑人」，原来的执剑人写「前任执剑人」 */
   private roleOf(v: SwordholderView, s: SwordholderSeat) {
     const handed = v.swordholder !== 1
-    if (handed && s.seat === v.swordholder) return '执剑人'
-    if (handed && s.role === 'holder') return '前任执剑人'
+    if (handed && s.seat === v.swordholder) return $t('执剑人')
+    if (handed && s.role === 'holder') return $t('前任执剑人')
     return ROLE[s.role]
   }
 
@@ -138,22 +139,26 @@ export class SwordholderLook implements GameModeLook {
                 ? 'bell'
                 : 'sword'
     const box = el('div', '', alarm ? 'sh-banner alarm' : 'sh-banner')
-    box.append(swordholderIcon(icon, 2), el('b', `威慑纪元 62 年 · ${v.notice}`))
+    box.append(swordholderIcon(icon, 2), el('b', $t`威慑纪元 62 年 · ${v.notice}`))
     const voters = v.seats.filter((s) => s.role === 'voter' && !s.gone).length
     let sub = ''
-    if (alarm) sub = `天线被毁前 ${countdown(v.left ?? 0)}`
-    else if (v.phase === 'speech' && v.turn) sub = `正在说：${this.name(v.turn)}`
-    else if (v.phase === 'vote') sub = `已投 ${v.ballots?.length ?? 0}/${voters}`
-    else if (v.phase === 'tiebreak' && v.turn) sub = `${this.name(v.turn)} 在指定`
+    if (alarm) sub = $t`天线被毁前 ${countdown(v.left ?? 0)}`
+    else if (v.phase === 'speech' && v.turn) sub = $t`正在说：${this.name(v.turn)}`
+    else if (v.phase === 'vote') sub = $t`已投 ${v.ballots?.length ?? 0}/${voters}`
+    else if (v.phase === 'tiebreak' && v.turn) sub = $t`${this.name(v.turn)} 在指定`
     else if (v.phase === 'interval')
-      sub = v.elected ? `新执剑人：${this.name(v.elected)}` : '没有新执剑人'
+      sub = v.elected ? $t`新执剑人：${this.name(v.elected)}` : $t('没有新执剑人')
     else if (v.phase === 'handover')
-      sub = v.turn ? `${this.name(v.turn)} 在交接` : `${this.name(v.swordholder)} 握着开关`
+      sub = v.turn ? $t`${this.name(v.turn)} 在交接` : $t`${this.name(v.swordholder)} 握着开关`
     else if (v.ending)
       sub =
-        v.ending === 'broadcast' ? '引力波广播发出' : v.ending === 'peace' ? '威慑延续' : '威慑失败'
-    else if (v.phase === 'waiting') sub = '天亮开局'
-    else sub = '今天选出新的执剑人'
+        v.ending === 'broadcast'
+          ? $t('引力波广播发出')
+          : v.ending === 'peace'
+            ? $t('威慑延续')
+            : $t('威慑失败')
+    else if (v.phase === 'waiting') sub = $t('天亮开局')
+    else sub = $t('今天选出新的执剑人')
     box.append(el('span', sub))
     return box
   }
@@ -171,10 +176,10 @@ export class SwordholderLook implements GameModeLook {
       const face = residentPortrait(s.id, s.name)
       face.classList.add('sh-face')
       row.append(face, el('b', s.name), el('small', this.roleOf(v, s), `sh-role ${s.role}`))
-      if (s.gone) row.append(el('i', '不在了', 'sh-state'))
+      if (s.gone) row.append(el('i', $t('不在了'), 'sh-state'))
       else if (s.seat === v.swordholder) row.append(swordholderIcon('sword'))
-      else if (voting && voted.has(s.seat)) row.append(el('i', '已投', 'sh-state ok'))
-      else if (v.elected === s.seat) row.append(el('i', '当选', 'sh-state ok'))
+      else if (voting && voted.has(s.seat)) row.append(el('i', $t('已投'), 'sh-state ok'))
+      else if (v.elected === s.seat) row.append(el('i', $t('当选'), 'sh-state ok'))
       box.append(row)
     }
     return box
@@ -197,13 +202,13 @@ export class SwordholderLook implements GameModeLook {
         face.classList.add('sh-face')
         head.append(face, el('b', s.name), el('small', this.roleOf(v, s), `sh-role ${s.role}`))
       }
-      head.append(el('em', line.away ? `${line.occasion} · 没到场` : line.occasion))
+      head.append(el('em', line.away ? $t`${line.occasion} · 没到场` : line.occasion))
       card.append(head, el('p', line.text))
       if (line.reason) card.append(this.mind(line.reason))
     }
     if (next) {
       const row = el('div', '', line ? 'sh-next' : 'sh-next alone')
-      const what = v.phase === 'tiebreak' ? '在想指定谁…' : '正在想…'
+      const what = v.phase === 'tiebreak' ? $t('在想指定谁…') : $t('正在想…')
       row.append(el('span', '●●●', 'sh-dots'), `${this.name(next)} ${what}`)
       card.append(row)
     }
@@ -212,7 +217,7 @@ export class SwordholderLook implements GameModeLook {
 
   private mind(reason: string) {
     const mind = el('div', '', 'sh-mind')
-    mind.append(el('b', '心里'), el('span', reason))
+    mind.append(el('b', $t('心里')), el('span', reason))
     return mind
   }
 
@@ -224,17 +229,17 @@ export class SwordholderLook implements GameModeLook {
     if (s) {
       const face = residentPortrait(s.id, s.name)
       face.classList.add('sh-face')
-      head.append(face, el('b', s.name), el('small', '执剑人', 'sh-role holder'))
+      head.append(face, el('b', s.name), el('small', $t('执剑人'), 'sh-role holder'))
     }
     head.append(el('em', countdown(v.left ?? 0), 'sh-clock'))
     card.append(head)
     const row = el('div', '', 'sh-next alone')
-    row.append(el('span', '●●●', 'sh-dots'), `${s?.name ?? ''} 正在想…`)
+    row.append(el('span', '●●●', 'sh-dots'), $t`${s?.name ?? ''} 正在想…`)
     card.append(row)
     const options = el('div', '', 'sh-options')
     const press = el('span', '', 'press')
-    press.append(swordholderIcon('switch'), '按下 · 广播三体坐标')
-    options.append(press, el('span', '不按', 'hold'))
+    press.append(swordholderIcon('switch'), $t('按下 · 广播三体坐标'))
+    options.append(press, el('span', $t('不按'), 'hold'))
     card.append(options)
     return card
   }
@@ -243,7 +248,7 @@ export class SwordholderLook implements GameModeLook {
   private board(v: SwordholderView) {
     if (!v.revealed || v.phase === 'attack' || v.ending) return null
     const box = el('div', '', 'sh-board')
-    box.append(el('h4', '票型'))
+    box.append(el('h4', $t('票型')))
     const groups = new Map<number, number[]>()
     for (const s of v.seats) if (s.role === 'candidate') groups.set(s.seat, [])
     const abstain: number[] = []
@@ -255,17 +260,18 @@ export class SwordholderLook implements GameModeLook {
     for (const [target, voters] of rows) {
       const row = el('div', '', 'sh-tally')
       if (v.elected === target) row.classList.add('top')
-      row.append(el('b', this.name(target)), el('span', `${voters.length} 票`))
-      if (voters.length) row.append(el('small', `← ${voters.map((n) => this.name(n)).join('、')}`))
+      row.append(el('b', this.name(target)), el('span', $t`${voters.length} 票`))
+      if (voters.length)
+        row.append(el('small', `← ${voters.map((n) => this.name(n)).join($t('、'))}`))
       box.append(row)
     }
     if (abstain.length)
-      box.append(el('p', `弃票：${abstain.map((n) => this.name(n)).join('、')}`, 'sh-note'))
+      box.append(el('p', $t`弃票：${abstain.map((n) => this.name(n)).join($t('、'))}`, 'sh-note'))
     if (v.elected)
       box.append(
         el(
           'p',
-          `${this.name(v.elected)} 当选${v.appointed ? '（平票，现任执剑人指定）' : ''}`,
+          $t`${this.name(v.elected)} 当选${v.appointed ? $t('（平票，现任执剑人指定）') : ''}`,
           'sh-note strong'
         )
       )
@@ -294,7 +300,7 @@ export class SwordholderLook implements GameModeLook {
     } else box.style.animation = 'none'
     box.append(
       swordholderIcon(failed ? 'drop' : peace ? 'sword' : 'antenna', 4),
-      el('b', failed ? '威慑失败' : peace ? '威慑延续' : '引力波广播发出')
+      el('b', failed ? $t('威慑失败') : peace ? $t('威慑延续') : $t('引力波广播发出'))
     )
     const who = this.name(v.swordholder)
     const d = v.decision
@@ -303,14 +309,14 @@ export class SwordholderLook implements GameModeLook {
         'small',
         failed
           ? d
-            ? `${who} 没有按下开关。水滴摧毁了引力波天线，人类将迁往澳大利亚。`
-            : `${who} 到最后也没有按下开关。水滴摧毁了引力波天线，人类将迁往澳大利亚。`
+            ? $t`${who} 没有按下开关。水滴摧毁了引力波天线，人类将迁往澳大利亚。`
+            : $t`${who} 到最后也没有按下开关。水滴摧毁了引力波天线，人类将迁往澳大利亚。`
           : peace
-            ? `开关交到了 ${who} 手里。三体世界没有进攻。`
-            : `${who} 按下了开关。三体世界的坐标传遍宇宙，水滴转向离去。`
+            ? $t`开关交到了 ${who} 手里。三体世界没有进攻。`
+            : $t`${who} 按下了开关。三体世界的坐标传遍宇宙，水滴转向离去。`
       )
     )
-    if (d?.text) box.append(el('p', `「${d.text}」`, 'sh-quote'))
+    if (d?.text) box.append(el('p', $t`「${d.text}」`, 'sh-quote'))
     if (d?.reason) box.append(this.mind(d.reason))
     return box
   }

@@ -6,19 +6,33 @@ import type { GameModeLook } from '.'
 import type { Badge } from '../villagerSigns'
 import { FrostlightFurnace } from './frostlightFurnace'
 import './frostlight.css'
+import { $t } from 'town-shared/i18n'
 
-const PHASE = { preparation: '储备期', cold: '寒潮逼近', storm: '暴风雪', over: '这一夜的结局' }
+const PHASE = {
+  preparation: $t('储备期'),
+  cold: $t('寒潮逼近'),
+  storm: $t('暴风雪'),
+  over: $t('这一夜的结局'),
+}
 const WORK: Record<string, string> = {
-  fuel: '采集燃料',
-  food: '运送食材',
-  materials: '回收材料',
-  build: '加固保温',
-  tend: '照顾居民',
+  fuel: $t('采集燃料'),
+  food: $t('运送食材'),
+  materials: $t('回收材料'),
+  build: $t('加固保温'),
+  tend: $t('照顾居民'),
 }
 const POLICY = [
-  ['extended_shift', '延长轮班', '产出+50%，工时25→35分；希望−8，不满+15，之后每小时不满+2。'],
-  ['soup', '热汤配给', '日常粮耗降低35%；希望−5，不满+12。'],
-  ['mutual_aid', '互助公约', '立即分发3食物；希望+10、不满−8，之后每小时希望+2，照护效果增强。'],
+  [
+    'extended_shift',
+    $t('延长轮班'),
+    $t('产出+50%，工时25→35分；希望−8，不满+15，之后每小时不满+2。'),
+  ],
+  ['soup', $t('热汤配给'), $t('日常粮耗降低35%；希望−5，不满+12。')],
+  [
+    'mutual_aid',
+    $t('互助公约'),
+    $t('立即分发3食物；希望+10、不满−8，之后每小时希望+2，照护效果增强。'),
+  ],
 ] as const
 const JOB_BADGE: Badge = {
   name: 'frostlight-work',
@@ -30,7 +44,7 @@ const CARE_BADGE: Badge = {
 }
 const timeLeft = (minutes: number) => {
   const n = Math.max(0, Math.ceil(minutes))
-  return n >= 60 ? `${Math.floor(n / 60)}时 ${n % 60}分` : `${n}分`
+  return n >= 60 ? $t`${Math.floor(n / 60)}时 ${n % 60}分` : $t`${n}分`
 }
 const amount = (n: number) => (Number.isFinite(n) ? Math.max(0, n).toFixed(n < 10 ? 1 : 0) : '—')
 
@@ -86,23 +100,23 @@ export class FrostlightLook implements GameModeLook {
   mount(layer: HTMLElement) {
     const root = (this.root = el('section', '', 'fl-hud'))
     root.hidden = true
-    root.setAttribute('aria-label', '霜灯镇生存状态')
+    root.setAttribute('aria-label', $t('霜灯镇生存状态'))
     // 地图会捕获左键指针来平移；面板操作要留在面板里，否则抬起时 click 会落到地图上。
     for (const type of ['pointerdown', 'dblclick', 'wheel'] as const)
       root.addEventListener(type, (event) => event.stopPropagation())
     const top = el('header', '', 'fl-summary')
     const seal = el('div', '', 'fl-seal')
-    seal.append(el('span', 'FROSTLIGHT'), el('b', '霜灯镇'))
+    seal.append(el('span', 'FROSTLIGHT'), el('b', $t('霜灯镇')))
     const phase = el('div', '', 'fl-phase')
     phase.append(this.field('phase', 'strong'), this.field('countdown'))
     const temperature = el('div', '', 'fl-temperature')
-    temperature.append(this.field('temperature', 'strong'), el('span', '外界气温'))
+    temperature.append(this.field('temperature', 'strong'), el('span', $t('外界气温')))
     top.append(seal, phase, temperature)
     const stock = el('div', '', 'fl-stock')
     for (const [key, title, icon] of [
-      ['fuel', '燃料', '♨'],
-      ['food', '食物', '◒'],
-      ['materials', '材料', '▧'],
+      ['fuel', $t('燃料'), '♨'],
+      ['food', $t('食物'), '◒'],
+      ['materials', $t('材料'), '▧'],
     ]) {
       const item = el('div', '', 'fl-resource')
       item.append(
@@ -113,7 +127,7 @@ export class FrostlightLook implements GameModeLook {
       stock.append(item)
     }
     const morale = el('div', '', 'fl-morale')
-    morale.append(this.gauge('hope', '希望'), this.gauge('discontent', '不满'))
+    morale.append(this.gauge('hope', $t('希望')), this.gauge('discontent', $t('不满')))
     const resources = el('div', '', 'fl-resources')
     const climate = this.field('climate', 'p', 'fl-climate')
     const warning = this.field('warning', 'p', 'fl-warning')
@@ -123,38 +137,43 @@ export class FrostlightLook implements GameModeLook {
     const panel = el('details', '', 'fl-panel')
     panel.open = !window.matchMedia('(max-width: 760px)').matches
     const summary = el('summary')
-    summary.append(el('span', '热源与法令'), el('small', '管理霜灯镇'))
+    summary.append(el('span', $t('热源与法令')), el('small', $t('管理霜灯镇')))
     const inner = el('div', '', 'fl-panel-body')
     const objective = el(
       'p',
-      '守住炉火，熬过风暴。居民需走到工作点劳动，再把物资带回。',
+      $t('守住炉火，熬过风暴。居民需走到工作点劳动，再把物资带回。'),
       'fl-objective'
     )
     const heat = el('div', '', 'fl-heat')
-    heat.append(el('h3', '中央热源'), this.field('heat-note', 'p'))
+    heat.append(el('h3', $t('中央热源')), this.field('heat-note', 'p'))
     const levels = el('div', '', 'fl-heat-levels')
-    for (const [i, label] of ['关闭', '低温', '高温', '过载'].entries())
+    for (const [i, label] of [$t('关闭'), $t('低温'), $t('高温'), $t('过载')].entries())
       levels.append(this.action(label, { action: 'heat', target: String(i) }))
     heat.append(
       levels,
-      this.gauge('stress', '炉压'),
+      this.gauge('stress', $t('炉压')),
       this.field('insulation', 'p', 'fl-small'),
       el(
         'p',
-        '六人每小时耗燃料：0 / 3 / 6 / 10，随人口同比变化。过载炉压+0.8/分，其他档−0.35/分；100%跳闸，90%以上不能开启过载。',
+        $t(
+          '六人每小时耗燃料：0 / 3 / 6 / 10，随人口同比变化。过载炉压+0.8/分，其他档−0.35/分；100%跳闸，90%以上不能开启过载。'
+        ),
         'fl-small'
       ),
-      el('p', '炉周暖圈表示热浪，抗寒以避难所温度为准。', 'fl-small')
+      el('p', $t('炉周暖圈表示热浪，抗寒以避难所温度为准。'), 'fl-small')
     )
     const laws = el('div', '', 'fl-laws')
-    laws.append(el('h3', '生存法令'), el('p', '法令本局不可撤销。请先衡量下面的代价。', 'fl-small'))
+    laws.append(
+      el('h3', $t('生存法令')),
+      el('p', $t('法令本局不可撤销。请先衡量下面的代价。'), 'fl-small')
+    )
     for (const [id, title, description] of POLICY) {
       const law = this.action('', { action: 'law', target: id }, 'fl-law')
       law.append(el('b', title), el('small', description))
       laws.append(law)
     }
-    const relief = this.action('启用最后一批应急物资', { action: 'relief' }, 'fl-relief')
-    relief.title = '本局一次：燃料+12、食物+8、材料+6，希望+5。'
+    const relief = this.action($t('启用最后一批应急物资'), { action: 'relief' }, 'fl-relief')
+    relief.title = $t('本局一次：燃料+12、食物+8、材料+6，希望+5。')
     const receipt = this.field('receipt', 'p', 'fl-receipt')
     receipt.setAttribute('role', 'status')
     receipt.setAttribute('aria-live', 'polite')
@@ -163,12 +182,12 @@ export class FrostlightLook implements GameModeLook {
       heat,
       laws,
       relief,
-      el('p', '本局一次：燃料+12、食物+8、材料+6，希望+5。', 'fl-small'),
+      el('p', $t('本局一次：燃料+12、食物+8、材料+6，希望+5。'), 'fl-small'),
       receipt
     )
     panel.append(summary, inner)
     const community = el('details', '', 'fl-community')
-    community.append(el('summary', '居民与值守记录'))
+    community.append(el('summary', $t('居民与值守记录')))
     this.roster = el('div', '', 'fl-roster')
     this.history = el('ol', '', 'fl-news')
     community.append(this.roster, this.history)
@@ -180,9 +199,9 @@ export class FrostlightLook implements GameModeLook {
     })
     this.ending = el('aside', '', 'fl-ending')
     this.ending.hidden = true
-    this.ending.setAttribute('aria-label', '霜灯镇结局')
+    this.ending.setAttribute('aria-label', $t('霜灯镇结局'))
     const close = button(
-      '收起',
+      $t('收起'),
       () => {
         this.endingDismissed = true
         this.render()
@@ -190,14 +209,14 @@ export class FrostlightLook implements GameModeLook {
       'fl-ending-close'
     )
     this.ending.append(
-      el('span', '这一夜，我们留下的', 'fl-eyebrow'),
+      el('span', $t('这一夜，我们留下的'), 'fl-eyebrow'),
       close,
       this.field('ending-title', 'h2'),
       this.field('ending-text', 'p'),
       this.field('ending-score', 'p', 'fl-small')
     )
     const reopen = button(
-      '查看结局',
+      $t('查看结局'),
       () => {
         this.endingDismissed = false
         this.render()
@@ -240,7 +259,7 @@ export class FrostlightLook implements GameModeLook {
   private async submit(command: GameModeAction) {
     if (!this.root || !this.view || this.pending || this.view.ending) return
     this.pending = true
-    this.text('receipt', '正在等待小镇确认…')
+    this.text('receipt', $t('正在等待小镇确认…'))
     this.render()
     const receipt = await requestGameModeControl(this.root, command)
     this.pending = false
@@ -257,24 +276,24 @@ export class FrostlightLook implements GameModeLook {
     this.text(
       'countdown',
       v.ending
-        ? '本局已结束'
-        : `${v.phase === 'storm' ? '距黎明' : '距阶段结束'} ${timeLeft(v.until - v.now)}`
+        ? $t('本局已结束')
+        : `${v.phase === 'storm' ? $t('距黎明') : $t('距阶段结束')} ${timeLeft(v.until - v.now)}`
     )
     this.text('temperature', `${Math.round(v.temperature)}°C`)
     this.text(
       'climate',
-      `${Number.isFinite(v.shelter_temperature) ? `避难所 ${Math.round(v.shelter_temperature)}°C` : '避难所温度待同步'} · 中央热源向避难所供热`
+      $t`${Number.isFinite(v.shelter_temperature) ? $t`避难所 ${Math.round(v.shelter_temperature)}°C` : $t('避难所温度待同步')} · 中央热源向避难所供热`
     )
     const risks = [
-      v.cold_minutes > 0 ? `严寒 ${Math.ceil(v.cold_minutes)}/90分` : '',
-      v.hunger_minutes > 0 ? `断粮 ${Math.ceil(v.hunger_minutes)}/120分` : '',
-      v.unrest_minutes > 0 ? `民心危机 ${Math.ceil(v.unrest_minutes)}/30分` : '',
-      v.stress >= 80 ? '炉压接近极限，请降低供热档位' : '',
+      v.cold_minutes > 0 ? $t`严寒 ${Math.ceil(v.cold_minutes)}/90分` : '',
+      v.hunger_minutes > 0 ? $t`断粮 ${Math.ceil(v.hunger_minutes)}/120分` : '',
+      v.unrest_minutes > 0 ? $t`民心危机 ${Math.ceil(v.unrest_minutes)}/30分` : '',
+      v.stress >= 80 ? $t('炉压接近极限，请降低供热档位') : '',
     ].filter(Boolean)
     this.text(
       'warning',
       risks.length
-        ? `⚠ ${risks.join(' · ')}${v.cold_minutes > 0 || v.hunger_minutes > 0 || v.unrest_minutes > 0 ? '。达到时限将失守，恢复供给后风险逐渐缓解。' : ''}`
+        ? `⚠ ${risks.join(' · ')}${v.cold_minutes > 0 || v.hunger_minutes > 0 || v.unrest_minutes > 0 ? $t('。达到时限将失守，恢复供给后风险逐渐缓解。') : ''}`
         : ''
     )
     const warning = this.fields.get('warning')
@@ -291,15 +310,15 @@ export class FrostlightLook implements GameModeLook {
     this.text(
       'heat-note',
       v.fuel <= 0
-        ? '燃料已耗尽，热源正在失温。'
+        ? $t('燃料已耗尽，热源正在失温。')
         : ([
-            '炉火已关闭 · 储备燃料',
-            '基础供热 · 节约燃料',
-            '加强供热 · 消耗更多燃料',
-            '过载供热 · 炉压持续上升',
-          ][v.heat] ?? '热源运行中')
+            $t('炉火已关闭 · 储备燃料'),
+            $t('基础供热 · 节约燃料'),
+            $t('加强供热 · 消耗更多燃料'),
+            $t('过载供热 · 炉压持续上升'),
+          ][v.heat] ?? $t('热源运行中'))
     )
-    this.text('insulation', `保温加固 ${v.insulation} 级 · 距黎明 ${timeLeft(v.ends_at - v.now)}`)
+    this.text('insulation', $t`保温加固 ${v.insulation} 级 · 距黎明 ${timeLeft(v.ends_at - v.now)}`)
     for (const { node, command } of this.actions) {
       const enacted =
         command.action === 'law' && !!v.policies[command.target as keyof typeof v.policies]
@@ -315,7 +334,7 @@ export class FrostlightLook implements GameModeLook {
       if (command.action === 'heat') node.setAttribute('aria-pressed', String(active))
       if (command.action === 'law') node.setAttribute('aria-pressed', String(enacted))
       if (command.action === 'relief')
-        node.textContent = v.aid_used ? '应急物资已启用' : '启用最后一批应急物资'
+        node.textContent = v.aid_used ? $t('应急物资已启用') : $t('启用最后一批应急物资')
     }
     const ids = new Set(v.people.map((p) => p.id))
     for (const [id, row] of this.people)
@@ -336,11 +355,11 @@ export class FrostlightLook implements GameModeLook {
       }
       row.root.classList.toggle('gone', person.gone)
       row.job.textContent = person.gone
-        ? '已离开'
+        ? $t('已离开')
         : person.work
           ? (WORK[person.work.kind] ?? person.work.kind)
-          : '自行安排'
-      row.score.textContent = `贡献 ${person.contribution}`
+          : $t('自行安排')
+      row.score.textContent = $t`贡献 ${person.contribution}`
       row.root.title = person.role
     }
     const news = JSON.stringify(v.news)
@@ -366,7 +385,7 @@ export class FrostlightLook implements GameModeLook {
       this.text('ending-text', v.ending.text)
       this.text(
         'ending-score',
-        `留下 ${v.ending.survivors} 位居民 · 总贡献 ${v.people.reduce((n, p) => n + p.contribution, 0)} · 希望 ${Math.round(v.hope)}%`
+        $t`留下 ${v.ending.survivors} 位居民 · 总贡献 ${v.people.reduce((n, p) => n + p.contribution, 0)} · 希望 ${Math.round(v.hope)}%`
       )
     }
   }

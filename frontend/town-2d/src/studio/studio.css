@@ -1307,3 +1307,49 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 稿本：留过的稿 */
+.sp-versions {
+  max-width: 820px;
+  margin: 0 auto;
+}
+.sp-versions .sp-supa-row input {
+  flex: 1 1 260px;
+}
+.sp-version {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-s);
+}
+.sp-version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+.sp-version-diff {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.sp-version-diff li:first-child {
+  margin-left: -18px;
+  list-style: none;
+  color: var(--text-2);
+}
+
+/* 样式里写的字：英文界面换掉（i18n.ts 把语言写在 <html lang> 上） */
+:root:lang(en) .sp-thought::before {
+  content: 'Thinks: ';
+}
+:root:lang(en) .sp-parenthetical::before {
+  content: '(';
+}
+:root:lang(en) .sp-parenthetical::after {
+  content: ')';
+}
+:root:lang(en) .sp-alt span::before {
+  content: 'or: ';
+}

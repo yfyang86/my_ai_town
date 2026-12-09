@@ -11,11 +11,12 @@ import {
 } from '../providers'
 import type { SettingsPage } from '../settingsCenter'
 import { $, type PageDeps } from './page'
+import { $t } from '../i18n.ts'
 
 export function createModelPage(deps: PageDeps): SettingsPage {
   const el = document.createElement('section')
   el.className = 'spage'
-  el.innerHTML = `
+  el.innerHTML = $t`
     <h2>默认模型</h2>
     <p class="hint">新请进来的村民默认用它，写人设、生成人物也用它。每位村民可以在自己角色卡的「模型」里换。</p>
     <div class="form-row">
@@ -57,10 +58,10 @@ export function createModelPage(deps: PageDeps): SettingsPage {
       return
     }
     provState.textContent = conf?.key_mask
-      ? `该服务已配置密钥 ${conf.key_mask}`
+      ? $t`该服务已配置密钥 ${conf.key_mask}`
       : preset && !needsKey(preset, conf?.base_url)
-        ? '本地服务，无需密钥'
-        : '该服务尚未配置密钥'
+        ? $t('本地服务，无需密钥')
+        : $t('该服务尚未配置密钥')
   }
 
   function fillModels() {
@@ -85,14 +86,14 @@ export function createModelPage(deps: PageDeps): SettingsPage {
 
   function renderCurrent() {
     current.textContent = active
-      ? `当前：${presetOf(active.provider)?.name ?? active.provider} / ${active.model}`
+      ? $t`当前：${presetOf(active.provider)?.name ?? active.provider} / ${active.model}`
       : builtin
-        ? '尚未指定模型；村民可以用内置模型，写人设、生成人物要用在线的模型服务。'
-        : '尚未指定模型；未指定时调用会失败并等待。'
+        ? $t('尚未指定模型；村民可以用内置模型，写人设、生成人物要用在线的模型服务。')
+        : $t('尚未指定模型；未指定时调用会失败并等待。')
     if (configured.length === 0) {
       current.textContent += builtin
-        ? '　还没有配置在线的模型服务，可以在左侧「模型服务」中填写。'
-        : '　尚未配置任何模型服务，请先在左侧「模型服务」中配置。'
+        ? $t('　还没有配置在线的模型服务，可以在左侧「模型服务」中填写。')
+        : $t('　尚未配置任何模型服务，请先在左侧「模型服务」中配置。')
     }
   }
 
@@ -117,17 +118,17 @@ export function createModelPage(deps: PageDeps): SettingsPage {
   return {
     id: 'model',
     group: 'model',
-    navLabel: '默认模型',
-    title: '默认模型',
+    navLabel: $t('默认模型'),
+    title: $t('默认模型'),
     el,
     isDirty: () => dirty,
     save() {
       if (!sel.value) {
-        setStatus('尚未配置任何模型服务，请先到「模型服务」页配置', 'drop')
+        setStatus($t('尚未配置任何模型服务，请先到「模型服务」页配置'), 'drop')
         return
       }
       if (!model.value.trim()) {
-        setStatus('模型名不能为空', 'drop')
+        setStatus($t('模型名不能为空'), 'drop')
         return
       }
       // 这里是非村民工具模型，不参与村民路由。
@@ -142,7 +143,7 @@ export function createModelPage(deps: PageDeps): SettingsPage {
           : providerRow(provider)
       )
       // 先写「保存中…」：没连上时回执立刻回来，结果不能被它盖掉
-      setStatus('保存中…')
+      setStatus($t('保存中…'))
       deps.save(
         { type: 'set_model_config', active: choice, providers, keys: [] },
         (ok, message) => {
@@ -151,7 +152,7 @@ export function createModelPage(deps: PageDeps): SettingsPage {
             dirty = false
             deps.onDirty()
             renderCurrent()
-            setStatus('✓ 默认模型已保存；已经住着的村民还用各自的模型。', 'ok')
+            setStatus($t('✓ 默认模型已保存；已经住着的村民还用各自的模型。'), 'ok')
           } else setStatus('✗ ' + message, 'drop')
         }
       )
@@ -159,7 +160,7 @@ export function createModelPage(deps: PageDeps): SettingsPage {
     discard() {
       dirty = false
       fill()
-      setStatus('已放弃修改，恢复为已保存的默认模型')
+      setStatus($t('已放弃修改，恢复为已保存的默认模型'))
       deps.onDirty()
     },
     handleMsg(msg: ServerMsg) {

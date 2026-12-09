@@ -11,6 +11,7 @@ import {
 import type { VillagerLook } from '../protocol'
 import { createLookEditor, lookFor } from '../residents/look'
 import type { CardPageDeps, TabPage } from './tabs'
+import { $t } from '../i18n.ts'
 
 export function createLookPage(deps: CardPageDeps): TabPage {
   const { resident } = deps
@@ -23,10 +24,10 @@ export function createLookPage(deps: CardPageDeps): TabPage {
   const editor = createLookEditor(saved, () => deps.onDirty())
   const isDirty = () => lookKey(editor.value()) !== lookKey(saved)
   page.append(
-    el('h2', `${resident.name} · 长相`),
+    el('h2', $t`${resident.name} · 长相`),
     el(
       'p',
-      `挑发型、衣服、颜色和配饰，再在小格子里点出衣服上的花纹。只改${resident.name}，村民库里的模板不变；保存后小镇里马上换上。`,
+      $t`挑发型、衣服、颜色和配饰，再在小格子里点出衣服上的花纹。只改${resident.name}，村民库里的模板不变；保存后小镇里马上换上。`,
       'hint'
     ),
     editor.root,
@@ -40,18 +41,18 @@ export function createLookPage(deps: CardPageDeps): TabPage {
   })
 
   return {
-    title: `${resident.name}的长相`,
+    title: $t`${resident.name}的长相`,
     el: page,
     isDirty,
     save() {
       const population = currentPopulation()
       const registration = registrationOf(resident.id)
       if (!population || !registration) {
-        setStatus('✗ 还没读到居民名单，稍后再保存', 'drop')
+        setStatus($t('✗ 还没读到居民名单，稍后再保存'), 'drop')
         return
       }
       const look = editor.value()
-      setStatus('保存中…')
+      setStatus($t('保存中…'))
       deps.save(
         {
           type: 'set_resident_appearance',
@@ -71,7 +72,7 @@ export function createLookPage(deps: CardPageDeps): TabPage {
     },
     discard() {
       editor.set(saved)
-      setStatus('已放弃修改，恢复为保存过的长相')
+      setStatus($t('已放弃修改，恢复为保存过的长相'))
       deps.onDirty()
     },
     onShow: () => editor.wake(),

@@ -22,6 +22,7 @@ import {
   type ScreenSetting,
 } from 'town-shared/screenplay/types'
 import type { Store } from './store'
+import { $t } from 'town-shared/i18n'
 
 /** 回车之后下一段是什么 */
 const NEXT: Record<ScreenElementKind, ScreenElementKind> = {
@@ -33,12 +34,12 @@ const NEXT: Record<ScreenElementKind, ScreenElementKind> = {
   note: 'action',
 }
 const PLACEHOLDER: Record<ScreenElementKind, string> = {
-  action: '动作：看得见、听得见的事',
-  character: '人物',
-  parenthetical: '括注',
-  dialogue: '对白',
-  transition: '转场',
-  note: '批注（不算正文）',
+  action: $t('动作：看得见、听得见的事'),
+  character: $t('人物'),
+  parenthetical: $t('括注'),
+  dialogue: $t('对白'),
+  transition: $t('转场'),
+  note: $t('批注（不算正文）'),
 }
 
 function grow(area: HTMLTextAreaElement) {
@@ -72,7 +73,7 @@ export function createEditor(store: Store) {
     const e = elements[index]
     const row = el('div', '', `sp-el sp-${e.kind}`)
     const kind = button(ELEMENT_WORD[e.kind], () => setKind(scene, index, 1), 'sp-kind')
-    kind.title = '点一下或按 Tab 换种类'
+    kind.title = $t('点一下或按 Tab 换种类')
     kind.tabIndex = -1
     const area = el('textarea')
     area.rows = 1
@@ -130,13 +131,13 @@ export function createEditor(store: Store) {
         const line = el('div', '', 'sp-alt')
         line.append(
           el('span', alt),
-          button('换上', () => {
+          button($t('换上'), () => {
             const current = e.text
             e.text = alt
             e.alts![n] = current
             sceneChanged(scene, true)
           }),
-          button('删', () => {
+          button($t('删'), () => {
             e.alts!.splice(n, 1)
             sceneChanged(scene, true)
           })
@@ -234,7 +235,7 @@ export function createEditor(store: Store) {
     }
     const place = el('input')
     place.value = locationName(play, scene)
-    place.placeholder = '地点'
+    place.placeholder = $t('地点')
     place.setAttribute('list', 'sp-locations')
     place.disabled = locked
     place.onchange = () => {
@@ -245,7 +246,7 @@ export function createEditor(store: Store) {
     }
     const time = el('input')
     time.value = scene.time ?? ''
-    time.placeholder = '日 / 夜'
+    time.placeholder = $t('日 / 夜')
     time.className = 'sp-time'
     time.setAttribute('list', 'sp-times')
     time.disabled = locked
@@ -263,7 +264,7 @@ export function createEditor(store: Store) {
     const synopsis = el('textarea')
     synopsis.className = 'sp-synopsis'
     synopsis.rows = 1
-    synopsis.placeholder = '梗概：这场戏发生什么，转折在哪'
+    synopsis.placeholder = $t('梗概：这场戏发生什么，转折在哪')
     synopsis.value = scene.synopsis ?? ''
     synopsis.disabled = locked
     synopsis.oninput = () => {
@@ -298,7 +299,8 @@ export function createEditor(store: Store) {
     for (const l of store.play.locations) places.append(new Option(l.name))
     const times = el('datalist')
     times.id = 'sp-times'
-    for (const t of ['日', '夜', '清晨', '黄昏', '午后', '深夜']) times.append(new Option(t))
+    for (const t of [$t('日'), $t('夜'), $t('清晨'), $t('黄昏'), $t('午后'), $t('深夜')])
+      times.append(new Option(t))
     blocks.clear()
     const nodes: HTMLElement[] = [places, times]
     store.play.scenes.forEach((scene, i) => {
@@ -308,7 +310,7 @@ export function createEditor(store: Store) {
     })
     nodes.push(
       button(
-        '＋ 加一场',
+        $t('＋ 加一场'),
         () => {
           const made = newScene(freshId('s', store.play.scenes))
           store.play.scenes.push(made)

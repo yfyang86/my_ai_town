@@ -10,8 +10,9 @@ import { VILLAGER_HALF, villagerArt, villagerPortrait } from './hd2d/villagerSpr
 import { avatarLookKey } from './hd2d/avatarLooks'
 import { standUpright, uprightRatio } from './upright'
 import { ResidentGroups, type GroupMember } from './residentGroups'
+import { $t } from 'town-shared/i18n'
 
-const conditionLabels = { injury: '受伤', illness: '患病', poison: '中毒' }
+const conditionLabels = { injury: $t('受伤'), illness: $t('患病'), poison: $t('中毒') }
 /** 动作词前的小图标，让脚下的字一眼看出是「在做的事」；状态（中毒等）不加。停留不显示 */
 const VERB_ICONS: Record<VerbKind, string> = {
   goto: '\u279C',
@@ -241,7 +242,9 @@ export class ResidentLayer {
     this.positions.set(member.id, [worldX, worldY])
     const [x, y] = this.project([worldX, worldY])
     v.name.textContent =
-      member.kind === 'avatar' ? `${member.appearance?.marker ?? '我'} ${member.name}` : member.name
+      member.kind === 'avatar'
+        ? `${$t(member.appearance?.marker ?? '我')} ${member.name}`
+        : member.name
     v.g.classList.toggle('vavatar', member.kind === 'avatar')
     if (member.appearance) v.mark.style.setProperty('--avatar-color', member.appearance.color)
     // 化身按所选颜色对应的那套外观画小人和头像
@@ -272,10 +275,10 @@ export class ResidentLayer {
     const conditions = member.body?.conditions.map((c) => conditionLabels[c.kind]).join(' / ')
     const special = dead
       ? member.body?.wound
-        ? '遇害'
-        : '已死亡'
+        ? $t('遇害')
+        : $t('已死亡')
       : incapacitated
-        ? '需要救助'
+        ? $t('需要救助')
         : conditions
     const status = special || member.verb
     // 停留不写在名字下面，只在多人名单里写
@@ -300,7 +303,7 @@ export class ResidentLayer {
     const noModel = member.resident_agent?.state === 'no_model'
     v.wait.classList.toggle('vnomodel', noModel)
     if (noModel || stopped || isWaiting(member)) {
-      v.wait.textContent = noModel ? '等模型' : stopped ? '‖' : '…'
+      v.wait.textContent = noModel ? $t('等模型') : stopped ? '‖' : '…'
       v.wait.removeAttribute('display')
     } else v.wait.setAttribute('display', 'none')
     if (dead || incapacitated || member.chat) this.bubbles.dropBubble(member.id)

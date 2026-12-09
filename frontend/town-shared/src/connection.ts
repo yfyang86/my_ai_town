@@ -1,6 +1,7 @@
 import type { ClientMsg, ServerMsg } from './protocol'
 import { newId } from './ids'
 import { TownDisplaced } from './townApi'
+import { $t } from './i18n.ts'
 
 /** 保存结果：成功与否和说明 */
 export type Receipt = (ok: boolean, message: string) => void
@@ -46,7 +47,7 @@ export interface GameConnection {
 }
 
 /** 断线时还没有回执的保存：服务器可能已经处理，也可能没有收到 */
-const UNCONFIRMED = '小镇的连接断了，没收到保存结果；连上后请确认是否已保存'
+const UNCONFIRMED = $t('小镇的连接断了，没收到保存结果；连上后请确认是否已保存')
 /** 连续连不上这么多次，就当世界进程已经不在了 */
 const REOPEN_AFTER = 2
 
@@ -76,11 +77,11 @@ export function createConnection(
   const isOpen = () => verified && ws !== null && ws.readyState === WebSocket.OPEN
   const send = (command: ClientMsg) => {
     if (ws && isOpen()) ws.send(JSON.stringify(command))
-    else events.local('未连接，无法下发', true)
+    else events.local($t('未连接，无法下发'), true)
   }
   const save = (command: SaveCommand, receipt: Receipt) => {
     if (!ws || !isOpen()) {
-      receipt(false, '未连接，未发送')
+      receipt(false, $t('未连接，未发送'))
       return
     }
     const request_id = newId()
@@ -158,7 +159,7 @@ export function createConnection(
       try {
         message = JSON.parse(event.data)
       } catch {
-        events.local('收到无法解析的服务端消息，已忽略', true)
+        events.local($t('收到无法解析的服务端消息，已忽略'), true)
         return
       }
       if (identity && !verified) {
@@ -169,7 +170,7 @@ export function createConnection(
         ) {
           stopped = true
           ws?.close()
-          events.local('地图与世界身份不一致，请返回小镇列表重新进入', true)
+          events.local($t('地图与世界身份不一致，请返回小镇列表重新进入'), true)
           return
         }
         verified = true

@@ -1,6 +1,7 @@
 // HD-2D 像素头像按长相编号出图：捏过长相的用长相本身当编号，没捏过的用模板编号；
 // 只知道居民编号时通过登记表找。画法在 town-2d（villagerSprite.ts），启动时登记进来。
 import type { PopulationView, ResidentRegistration, VillagerLook } from './protocol'
+import { $t } from './i18n.ts'
 
 export type Facing = 'down' | 'right' | 'up' | 'left'
 
@@ -158,7 +159,7 @@ export function residentPortrait(id: string, name: string) {
   if (src) {
     const img = document.createElement('img')
     img.src = src
-    img.alt = `${name}的像素头像`
+    img.alt = $t`${name}的像素头像`
     frame.append(img)
   } else frame.textContent = name.slice(0, 1)
   return frame
@@ -170,6 +171,6 @@ export function portraitOf(id: string, name: string, imageClass: string): HTMLEl
   const img = document.createElement('img')
   img.className = imageClass
   img.src = url
-  img.alt = `${name}的像素头像`
+  img.alt = $t`${name}的像素头像`
   return img
 }

@@ -4,6 +4,7 @@ import type { GameMap } from '../gameMap'
 import type { ClientMsg } from '../protocol'
 import type { ShellPanel } from './panel'
 import { newId } from '../ids'
+import { $t } from '../i18n.ts'
 
 interface SettingsCenter {
   showPage(id: string): void
@@ -26,7 +27,9 @@ export function createSettingsSession(
   let center: SettingsCenter | null = null
   /** 顶栏写明返回地图后世界怎样继续 */
   function showResume() {
-    $('settings-resume').textContent = speedBefore ? '返回地图后继续运行' : '返回地图后保持暂停'
+    $('settings-resume').textContent = speedBefore
+      ? $t('返回地图后继续运行')
+      : $t('返回地图后保持暂停')
   }
   /** 世界重置或设定改变后不再恢复进入前的速度 */
   function forgetSpeed() {
@@ -72,7 +75,7 @@ export function createSettingsSession(
       if (!center) return
       if (center.isDirty()) {
         // 不静默丢弃：确定 = 放弃修改返回，取消 = 继续编辑
-        if (!confirm('设定里有未保存的修改。\n「确定」放弃修改并返回地图；「取消」继续编辑。'))
+        if (!confirm($t('设定里有未保存的修改。\n「确定」放弃修改并返回地图；「取消」继续编辑。')))
           return
         center.discardAll()
       }

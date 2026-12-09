@@ -5,6 +5,7 @@ import { pendingTalk, runningTalk } from './view'
 
 import type { AvatarTab, AvatarTarget, BulletinTargets } from './ui-types'
 import { postsHere } from './bulletin'
+import { $t } from '../i18n.ts'
 
 type Actor = NonNullable<AvatarState['actor']>
 
@@ -33,14 +34,14 @@ export function avatarTargets(
       void execute({ kind: 'action', revision: a.revision, action: draft })
     if (p.portable)
       return {
-        label: `拾取${p.name}`,
+        label: $t`拾取${p.name}`,
         run: () =>
           act({ intent: { verb: '拾取' }, inventory: { operation: 'pick_up', items: [p.id] } }),
       }
     // 张贴处，或者没有张贴处的公告栏：走到跟前就是来贴公告的。公告栏的「查看公告栏」留在背包的附近物品里
     if (bulletin && postsHere(bulletin.spots, p)) {
       const { board } = bulletin.spots
-      return { label: `${p.name} · 张贴公告`, run: () => bulletin.open(board) }
+      return { label: $t`${p.name} · 张贴公告`, run: () => bulletin.open(board) }
     }
     const v = p.actions[0]
     // 只能对别人用的（复活、伤人），化身也没有身体可用的：打开背包选对象
@@ -61,7 +62,7 @@ export function avatarTargets(
     const item = p.contents?.[0]
     if (item)
       return {
-        label: `取回${item.name}`,
+        label: $t`取回${item.name}`,
         run: () =>
           act({
             intent: { verb: '取回' },
@@ -104,7 +105,7 @@ export function avatarTargets(
       // 开着化身神力时，倒在跟前的死者的主动作是复活
       if (n.dead && cast) {
         list.push({
-          prompt: { id: `person:${n.id}`, kind: 'person', target: n.id, label: `复活${n.name}` },
+          prompt: { id: `person:${n.id}`, kind: 'person', target: n.id, label: $t`复活${n.name}` },
           run: () => cast(n.id, 'revive'),
         })
         continue
@@ -123,16 +124,16 @@ export function avatarTargets(
           target: n.id,
           label: invitation
             ? invitation.initiator === a.id
-              ? `等待${n.name}回应`
-              : `${n.name}邀请你交谈`
+              ? $t`等待${n.name}回应`
+              : $t`${n.name}邀请你交谈`
             : available
-              ? `和${n.name}交谈`
+              ? $t`和${n.name}交谈`
               : chat
-                ? `加入${n.name}的交谈`
-                : `${n.name} · ${n.busy ?? '暂时无法交谈'}`,
+                ? $t`加入${n.name}的交谈`
+                : `${n.name} · ${n.busy ?? $t('暂时无法交谈')}`,
           muted: !available && !chat,
           // 开着化身神力时，活着的人另有 F：治愈、补满
-          ...(cast && !n.dead && { alt: { key: 'F', label: '神力' } }),
+          ...(cast && !n.dead && { alt: { key: 'F', label: $t('神力') } }),
         },
         run: () => {
           if (invitation) openTab('chat')
@@ -144,14 +145,14 @@ export function avatarTargets(
                 operation: 'offer',
                 partner_id: n.id,
                 interaction: { kind: 'talk' },
-                message: '你好，方便聊一会儿吗？',
+                message: $t('你好，方便聊一会儿吗？'),
               },
             })
           else if (chat)
             void execute({
               kind: 'interact',
               revision: a.revision,
-              command: { operation: 'join', interaction_id: chat.id, message: '我也来聊聊。' },
+              command: { operation: 'join', interaction_id: chat.id, message: $t('我也来聊聊。') },
             })
         },
       })
@@ -185,7 +186,7 @@ export function avatarTargets(
           id: `person:${n.id}`,
           kind: 'person',
           target: n.id,
-          label: n.blocked ? `隔着东西，绕过去和${n.name}说话` : `走过去和${n.name}说话`,
+          label: n.blocked ? $t`隔着东西，绕过去和${n.name}说话` : $t`走过去和${n.name}说话`,
         },
         run: () => approach(n.id),
       })

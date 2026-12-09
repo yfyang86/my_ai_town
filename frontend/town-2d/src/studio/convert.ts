@@ -2,6 +2,7 @@
 import type { MapEntry } from 'town-shared/mapDocument'
 import type { StoryDraft } from 'town-shared/prefabs/scenario'
 import { SCREENPLAY_VERSION, locationByName, type Screenplay } from 'town-shared/screenplay/types'
+import { $t } from 'town-shared/i18n'
 
 /** 故事草稿 → 分场大纲：一个节拍一场戏，梗概用节拍对所有人说的那段，各人带着自己的目标和秘密 */
 export function fromStory(id: string, draft: StoryDraft, map?: string): Screenplay {
@@ -39,8 +40,8 @@ export function fromStory(id: string, draft: StoryDraft, map?: string): Screenpl
       id: `s${i + 1}`,
       setting: 'int',
       ...(place && { location: place.id }),
-      time: b.minute < 360 || b.minute >= 1140 ? '夜' : '日',
-      synopsis: [b.title, b.announce].filter(Boolean).join('：'),
+      time: b.minute < 360 || b.minute >= 1140 ? $t('夜') : $t('日'),
+      synopsis: [b.title, b.announce].filter(Boolean).join($t('：')),
       present,
       given: present.map((cid) => {
         const c = draft.cast[Number(cid.slice(1)) - 1]

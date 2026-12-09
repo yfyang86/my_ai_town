@@ -3,6 +3,7 @@ import type { AvatarPrompt } from 'town-shared/gameMap'
 import { el } from 'town-shared/svg'
 import { uprightRatio } from './upright'
 import { isTouch } from 'town-shared/platform'
+import { $t } from 'town-shared/i18n'
 // 化身模式的地图提示标签：只画当前对象一个，画在它上方，随地图一起缩放平移；
 // 附近不止一个对象时在后面写「Tab 换人 1 / 7」。点击由 camera 按 data-prompt 命中。
 
@@ -84,7 +85,7 @@ export class PromptLayer {
       x += text(g, x, p.alt.label, 'aprompt-text')
     }
     if (prompts.length > 1) {
-      const word = prompts.every((q) => q.kind === 'person') ? '换人' : '切换'
+      const word = prompts.every((q) => q.kind === 'person') ? $t('换人') : $t('切换')
       x += GAP * 2
       if (keys) x += keycap(g, x, 'Tab', 26) + GAP
       x += text(g, x, `${word} ${index + 1} / ${prompts.length}`, 'aprompt-more')

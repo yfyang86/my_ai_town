@@ -2,6 +2,7 @@ import type { WeatherKind } from '../weather/types'
 import { EFFECT_ASSETS, rainAmbienceVolume, resolveFootstepSurface } from './catalog'
 import { ambienceAt } from './scene'
 import { readSwitch, saveSwitch } from './preference'
+import { $t } from '../i18n.ts'
 
 const ENABLED_KEY = 'ai-town:effects-enabled'
 const STEP_INTERVAL_MS = 460
@@ -36,13 +37,13 @@ export function createEffectsController(button: HTMLButtonElement) {
   const state = button.querySelector<HTMLElement>('.toggle-state')
   const updateButton = () => {
     // 写明是音效、开着还是关着：只有符号时分不清音乐和音效，也看不出是状态还是按钮
-    if (state) state.textContent = enabled ? '开' : '关'
-    else button.textContent = enabled ? '♪ 音效：开' : '♪ 音效：关'
-    button.setAttribute('aria-label', enabled ? '音效：开' : '音效：关')
+    if (state) state.textContent = enabled ? $t('开') : $t('关')
+    else button.textContent = enabled ? $t('♪ 音效：开') : $t('♪ 音效：关')
+    button.setAttribute('aria-label', enabled ? $t('音效：开') : $t('音效：关'))
     button.setAttribute('aria-pressed', String(enabled))
     button.title = enabled
-      ? '环境音与化身音效已开启（点击关闭）'
-      : '环境音与化身音效已关闭（点击开启）'
+      ? $t('环境音与化身音效已开启（点击关闭）')
+      : $t('环境音与化身音效已关闭（点击开启）')
   }
   const release = (audio: HTMLAudioElement) => {
     oneShots.delete(audio)

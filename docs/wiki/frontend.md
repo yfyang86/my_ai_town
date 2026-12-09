@@ -69,6 +69,18 @@ The world stays paused until the player presses play.
 
 `platform.ts` sets on `<html>`: `data-layout` (`compact` ≤ 719 px, else `wide`), `data-input` (`touch` / `mouse`), `data-shell` (`android` / `mac` / `windows`, only inside app shells). Branch on these and nothing else.
 
+## Interface language (`town-shared/src/i18n.ts`)
+
+Chinese is the source text; English is a lookup keyed by that source text.
+
+- Wrap anything a person reads: `$t('留一稿')`, or with values `` $t`第 ${n} 场` `` (the key is the template with `{0}`, `{1}`…: `'第 {0} 场': 'Scene {0}'`). Add the English line to `town-shared/src/i18n/en.ts`. A key with no English shows the Chinese, so a half-translated page still works; `window.__missingTranslations` lists what an English page looked up and did not find, and `tests/i18n.test.mjs` fails on a wrapped string with no English line or with different blanks.
+- The language is fixed when the page loads (`localStorage['town.lang']`, else the browser language: `zh*` → Chinese, anything else → English) and changing it reloads, so module-level constants are safe. Outside a browser (tests) it is always Chinese. `langSwitch()` is the 中文 / English box; `locale` is for dates.
+- Text written in `.html` files is translated once at load by the same table; a template set through `innerHTML` needs `translateTree(root)` after it. Text in CSS `content` switches on `:root:lang(en)`.
+- **Do not wrap data**: values stored in settings or saves, strings that are compared or parsed (`'试法：'`, the stored `'标准' / '减少'` display values, Fountain keywords in `screenplay/fountain.ts`), text read back from the server. Translate the label, keep the value.
+- **Covered**: the whole client — home page, town builder, story editor, settings, the game screen (HUD, panels, game-mode views, records, help) and the studio. The game shell's HTML fragments (`gameShell.html`, `shell/plain.html`) go through `translateTree` when inserted. **Not translated, on purpose or not yet**: built-in towns, villagers, props and prefab stories (data), anything the world sends (names, event text, thoughts, speech, error messages), the kernel's prompts in `crates/`. A server value shown as a label is translated at the display site by its Chinese value (`$t(msg.period)`), never changed in place.
+- **More data that must stay unwrapped** (found the hard way): GLSL source with Chinese comments, the default worldview, intent verbs sent with an action, the avatar marker, persona notes and pose names matched against server text, prompt presets and persona word lists. A mechanical re-wrap of a finished file will wrap these again — review the diff of already-covered files before keeping it.
+- Model output is not a matter of the interface language. Studio calls append one line when the script itself is not Chinese (`agent::screenplay::in_script_language`, applied in `host::screenplay`), and a take adds a line to the director's note (`foreign` in `screenplay/stage.ts`), so an English script is drafted, tidied and rehearsed in English whatever the interface shows. Chinese scripts get byte-identical prompts.
+
 ## Tests
 
 `node --test` over `scripts/tests/*.test.mjs` and `frontend/town-shared/tests/*.test.mjs`; `tsc --noEmit` per package; prettier over `frontend` and `scripts`.

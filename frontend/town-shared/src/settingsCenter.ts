@@ -24,6 +24,7 @@ import type { RosterFrame } from './shell/panel'
 /** 保存回执：连接按请求编号把 agent_saved / config_saved / error 交给发起方 */
 export type { Receipt } from './connection'
 import type { Receipt, SaveCommand } from './connection'
+import { $t } from './i18n.ts'
 
 export interface SettingsPage {
   id: string
@@ -75,7 +76,8 @@ export function initSettingsCenter(deps: CenterDeps) {
   function setPane(pane: 'nav' | 'page') {
     view.dataset.pane = pane
     if (!deps.game)
-      $('settings-back').textContent = isCompact() && pane === 'page' ? '← 设定' : '← 返回地图'
+      $('settings-back').textContent =
+        isCompact() && pane === 'page' ? $t('← 设定') : $t('← 返回地图')
   }
   function openPage(id: string) {
     showPage(id)
@@ -148,8 +150,8 @@ export function initSettingsCenter(deps: CenterDeps) {
     const what = dirty
       .map((p) => p.dirtySummary?.() || p.title)
       .filter(Boolean)
-      .join('；')
-    savebarHint.textContent = what ? `有未保存的修改：${what}` : '有未保存的修改'
+      .join($t('；'))
+    savebarHint.textContent = what ? $t`有未保存的修改：${what}` : $t('有未保存的修改')
     nav?.setDirty(new Set(dirty.map((p) => p.id)))
   }
 
@@ -157,7 +159,7 @@ export function initSettingsCenter(deps: CenterDeps) {
     if (isCompact() && view.dataset.pane === 'page') setPane('nav')
     else deps.onBack()
   }
-  if (deps.game) iconLabel($('settings-back'), 'close', '关闭')
+  if (deps.game) iconLabel($('settings-back'), 'close', $t('关闭'))
   $('settings-save').onclick = () => {
     for (const p of dirtyPages()) p.save()
   }

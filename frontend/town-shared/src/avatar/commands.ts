@@ -1,5 +1,6 @@
 import type { ClientMsg } from '../protocol'
 import type { AvatarCommand, AvatarState } from './types'
+import { $t } from '../i18n.ts'
 /** One connection owns request receipts, timeout and mutation admission. */
 export function createAvatarCommands({
   context,
@@ -23,7 +24,7 @@ export function createAvatarCommands({
   async function execute(command: AvatarCommand): Promise<boolean> {
     const { online, world, state } = context()
     if (!online || !world) {
-      showToast('连接尚未就绪', true)
+      showToast($t('连接尚未就绪'), true)
       return false
     }
     const mutation = !['view', 'heartbeat'].includes(command.kind)
@@ -36,7 +37,7 @@ export function createAvatarCommands({
     const result = new Promise<boolean>((finish) => {
       const timer = window.setTimeout(() => {
         pending.delete(request_id)
-        showToast('尚未收到结果，请先检查连接；不会自动重复执行。', true)
+        showToast($t('尚未收到结果，请先检查连接；不会自动重复执行。'), true)
         finish(false)
       }, 8000)
       pending.set(request_id, { finish, timer, silent: command.kind === 'resume' })

@@ -1,5 +1,6 @@
 import type { LabelRect } from './labelLayout'
 import { el } from 'town-shared/svg'
+import { $t } from 'town-shared/i18n'
 // 多人标签：名字在屏幕上挨得太近的村民合成一个「南入口 · 8 人」，前面叠几个小头像；
 // 点开是名单（头像、名字、状态），点名单里的人等于在地图上点了他。
 // 分组按名字框算：名字框在世界坐标里的大小就是它在屏幕上的大小换算过来的，拉近镜头名字间距变大，组自然分开。
@@ -134,7 +135,7 @@ export class ResidentGroups {
     }
     cx += FACE - FACE_STEP + TEXT_GAP
     const places = new Set(members.map((m) => m.place))
-    const label = `${places.size === 1 ? `${[...places][0]} · ` : ''}${members.length} 人 ▾`
+    const label = $t`${places.size === 1 ? `${[...places][0]} · ` : ''}${members.length} 人 ▾`
     const text = el('text', { class: 'vgroup-text', x: cx, y: HEIGHT / 2 }, label) as SVGTextElement
     g.appendChild(text)
     const width = cx + text.getComputedTextLength() + TEXT_PAD

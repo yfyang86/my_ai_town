@@ -1,4 +1,5 @@
 import { PLACE_GROUPS } from './placeGroups'
+import { $t } from 'town-shared/i18n'
 
 /** 点选只记录地点种类和数量；尺寸由具体建筑资源和用途自动确定。 */
 type Size = 'small' | 'medium' | 'large'
@@ -127,11 +128,11 @@ type PlaceButton = {
 
 /** 现在不能再加这种地点的原因；能加返回空字符串 */
 function limitReason(limits: CreatorLimits, kind: string, kindCount: number, usage: Usage) {
-  if (usage.places >= limits.max_places) return `地点已达 ${limits.max_places} 处上限`
+  if (usage.places >= limits.max_places) return $t`地点已达 ${limits.max_places} 处上限`
   if (kind === 'home' && usage.homes >= limits.max_homes)
-    return `住宅已达 ${limits.max_homes} 处上限`
+    return $t`住宅已达 ${limits.max_homes} 处上限`
   const maximum = limits.max_by_kind[kind] ?? limits.max_same_kind
-  if (kindCount >= maximum) return `该地点已达 ${maximum} 处上限`
+  if (kindCount >= maximum) return $t`该地点已达 ${maximum} 处上限`
   return ''
 }
 
@@ -153,12 +154,12 @@ function capacityMeter(counts: HTMLElement) {
   return (usage: Usage, limits: CreatorLimits) => {
     const state = usage.places >= limits.max_places ? 'full' : 'normal'
     counts.dataset.state = state
-    label.textContent = '地点'
-    value.textContent = `${usage.places} / ${limits.max_places}${state === 'full' ? ' · 已满' : ''}`
+    label.textContent = $t('地点')
+    value.textContent = `${usage.places} / ${limits.max_places}${state === 'full' ? $t(' · 已满') : ''}`
     track.setAttribute('aria-valuemax', String(limits.max_places))
     track.setAttribute('aria-valuenow', String(usage.places))
     fill.style.width = `${Math.min(100, (usage.places / limits.max_places) * 100)}%`
-    detail.textContent = `住宅 ${usage.homes} / ${limits.max_homes} · 可住 ${usage.homes} 人`
+    detail.textContent = $t`住宅 ${usage.homes} / ${limits.max_homes} · 可住 ${usage.homes} 人`
   }
 }
 
@@ -167,7 +168,7 @@ function placeButton(template: Template, add: () => void): PlaceButton {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'creator-place-card'
-  button.setAttribute('aria-label', `加一处${template.name}`)
+  button.setAttribute('aria-label', $t`加一处${template.name}`)
   const name = document.createElement('span')
   name.textContent = template.name
   const badge = document.createElement('b')
@@ -184,9 +185,9 @@ function layoutGroups(grid: HTMLElement, buttons: PlaceButton[]) {
     heading.className = 'creator-place-heading'
     heading.dataset.placeGroup = group.id
     const title = document.createElement('h4')
-    title.textContent = group.name
+    title.textContent = $t(group.name)
     const hint = document.createElement('small')
-    hint.textContent = group.hint
+    hint.textContent = $t(group.hint ?? '')
     heading.append(title, hint)
     const kinds: readonly string[] = group.kinds
     const groupButtons = buttons.filter((b) => kinds.includes(b.kind)).map((b) => b.button)
@@ -201,8 +202,8 @@ function renderButton({ button, badge }: PlaceButton, name: string, count: numbe
   badge.hidden = count === 0
   button.classList.toggle('has-places', count > 0)
   button.disabled = Boolean(reason)
-  button.title = reason || `加一处${name}`
-  button.setAttribute('aria-label', reason ? `${name}：${reason}` : `加一处${name}`)
+  button.title = reason || $t`加一处${name}`
+  button.setAttribute('aria-label', reason ? $t`${name}：${reason}` : $t`加一处${name}`)
 }
 
 /** 已选地点：每种一个标签，点减号去掉一处 */
@@ -218,7 +219,7 @@ function selectedTokens(
     const remove = document.createElement('button')
     remove.type = 'button'
     remove.textContent = '−'
-    remove.setAttribute('aria-label', `去掉一处${name}`)
+    remove.setAttribute('aria-label', $t`去掉一处${name}`)
     remove.onclick = () => removeOne(place)
     token.append(`${name} ×${place.count}`, remove)
     return token
@@ -244,7 +245,7 @@ export function createPlacePicker(
       const place = selections.find((p) => p.kind === template.kind)
       const reason = limitReason(limits, template.kind, place?.count ?? 0, usage)
       if (reason) {
-        status(`${reason}，请先减掉一处。`)
+        status($t`${reason}，请先减掉一处。`)
         return
       }
       if (place) place.count++
@@ -268,7 +269,7 @@ export function createPlacePicker(
       renderButton(b, nameOf(b.kind), count, limitReason(limits, b.kind, count, usage))
     }
     selected.replaceChildren(...selectedTokens(selections, nameOf, removeOne))
-    if (!usage.places) selected.textContent = '还没有地点，点上面的图标添加。'
+    if (!usage.places) selected.textContent = $t('还没有地点，点上面的图标添加。')
   }
   return {
     value: () => automaticPlaces(selections),

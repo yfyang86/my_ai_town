@@ -318,6 +318,31 @@ fn screenplay(app: &App, req: &Request, rest: &str, get: bool) -> Result<Respons
         }
         (true, "takes") => ok(app.screenplays.takes(id)?),
         (false, "takes") => start_take(app, id, &body(req)?),
+        // 留的稿：列出来、留一稿
+        (true, "versions") => ok(app.screenplays.versions(id)?),
+        (false, "versions") => {
+            let request = body(req)?;
+            let _serial = app.town_lock(id);
+            ok(app.screenplays.keep(id, &request)?)
+        }
+        _ if action.starts_with("versions/") => {
+            let rest = &action["versions/".len()..];
+            let (version, action) = rest.split_once('/').unwrap_or((rest, ""));
+            match (get, action) {
+                (true, "") => ok(app.screenplays.version(id, version)?),
+                (false, "restore") => {
+                    body(req)?;
+                    let _serial = app.town_lock(id);
+                    ok(app.screenplays.restore(id, version)?)
+                }
+                (false, "branch") => ok(app.screenplays.branch(id, version, &body(req)?)?),
+                (false, "delete") => {
+                    body(req)?;
+                    ok(app.screenplays.remove_version(id, version)?)
+                }
+                _ => Err(ApiError::new(404, "操作不存在")),
+            }
+        }
         _ => match action.strip_prefix("takes/") {
             Some(rest) => {
                 let (take, action) = rest.split_once('/').unwrap_or((rest, ""));

@@ -3,6 +3,7 @@
 // 名册慢一拍时以内核的回执为准。化身的「F 神力」菜单、地图上选中村民的「神力」钮和角色卡共用。
 import type { MiracleKind } from './avatar/types'
 import type { NeedKind, RosterMember } from './protocol'
+import { $t } from './i18n.ts'
 
 export interface MiracleOption {
   kind: MiracleKind
@@ -12,7 +13,7 @@ export interface MiracleOption {
   enabled: boolean
 }
 
-const CONDITION_WORD = { injury: '受伤', illness: '疾病', poison: '中毒' } as const
+const CONDITION_WORD = { injury: $t('受伤'), illness: $t('疾病'), poison: $t('中毒') } as const
 /** 补满的三项；健康归治愈管 */
 const REFILLED: NeedKind[] = ['fullness', 'energy', 'water']
 
@@ -25,31 +26,31 @@ export function miracleOptions(m: Pick<RosterMember, 'body' | 'needs'>): Miracle
   const low = needs.filter((n) => REFILLED.includes(n.kind) && n.value < 100)
   const healable = !!health && (conditions.length > 0 || health.value < 100)
   const healNote = !health
-    ? '这个世界关掉了健康'
+    ? $t('这个世界关掉了健康')
     : !healable
-      ? '身体无恙'
-      : `${conditions.length ? `解除${conditions.join('、')}，` : ''}健康 ${Math.round(health.value)} → 100`
+      ? $t('身体无恙')
+      : $t`${conditions.length ? $t`解除${conditions.join($t('、'))}，` : ''}健康 ${Math.round(health.value)} → 100`
   return [
     {
       kind: 'revive',
-      label: '复活',
-      note: dead ? '四项回满，伤病清除' : '还活着',
+      label: $t('复活'),
+      note: dead ? $t('四项回满，伤病清除') : $t('还活着'),
       enabled: dead,
     },
     {
       kind: 'heal',
-      label: '治愈',
-      note: dead ? '先复活' : healNote,
+      label: $t('治愈'),
+      note: dead ? $t('先复活') : healNote,
       enabled: !dead && healable,
     },
     {
       kind: 'refill',
-      label: '补满',
+      label: $t('补满'),
       note: dead
-        ? '先复活'
+        ? $t('先复活')
         : low.length
-          ? `${low.map((n) => `${n.need} ${Math.round(n.value)}`).join('、')} → 100`
-          : '都是满的',
+          ? `${low.map((n) => `${n.need} ${Math.round(n.value)}`).join($t('、'))} → 100`
+          : $t('都是满的'),
       enabled: !dead && low.length > 0,
     },
   ]

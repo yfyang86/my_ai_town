@@ -1,5 +1,6 @@
 // 地图画质：只影响本机画面，存在浏览器里。「自动」在触屏设备上用「中」，省电、不容易发热。
 import { isTouch } from './platform'
+import { $t } from './i18n.ts'
 
 export type QualityChoice = 'auto' | 'ultra' | 'high' | 'mid' | 'low'
 export type Quality = Exclude<QualityChoice, 'auto'>
@@ -8,18 +9,18 @@ const KEY = 'town-2d:hd-quality'
 const CHOICES: QualityChoice[] = ['auto', 'ultra', 'high', 'mid', 'low']
 
 export const qualityLabels: Record<QualityChoice, string> = {
-  auto: '自动',
-  ultra: '极致',
-  high: '高',
-  mid: '中',
-  low: '低',
+  auto: $t('自动'),
+  ultra: $t('极致'),
+  high: $t('高'),
+  mid: $t('中'),
+  low: $t('低'),
 }
 export const qualityNotes: Record<QualityChoice, string> = {
-  auto: '按设备选：手机、平板用「中」，电脑用「高」；跑不动时自动降一档',
-  ultra: '给 Apple 芯片和独立显卡的电脑：体积光、倒影更细，散景采样加倍，草丛最密',
-  high: '最高 2 倍分辨率：散景景深、体积光和晨雾、水面倒影、多重采样都开',
-  mid: '最高 1.5 倍分辨率：两遍高斯的移轴模糊，海面只反射天色，草丛一半',
-  low: '1 倍分辨率：只留地面灯光、时段光色和像素采样，最省电',
+  auto: $t('按设备选：手机、平板用「中」，电脑用「高」；跑不动时自动降一档'),
+  ultra: $t('给 Apple 芯片和独立显卡的电脑：体积光、倒影更细，散景采样加倍，草丛最密'),
+  high: $t('最高 2 倍分辨率：散景景深、体积光和晨雾、水面倒影、多重采样都开'),
+  mid: $t('最高 1.5 倍分辨率：两遍高斯的移轴模糊，海面只反射天色，草丛一半'),
+  low: $t('1 倍分辨率：只留地面灯光、时段光色和像素采样，最省电'),
 }
 
 export function storedQuality(): QualityChoice {
@@ -56,14 +57,14 @@ const BLUR_KEY = 'town-2d:hd-blur'
 const BLURS: DepthBlur[] = ['off', 'light', 'cinema']
 
 export const depthBlurLabels: Record<DepthBlur, string> = {
-  off: '关',
-  light: '轻',
-  cinema: '电影感',
+  off: $t('关'),
+  light: $t('轻'),
+  cinema: $t('电影感'),
 }
 export const depthBlurNotes: Record<DepthBlur, string> = {
-  off: '整个画面都清楚',
-  light: '离焦点远的地方稍微柔一点；焦点跟着选中的人',
-  cinema: '像拍微缩模型：焦点上下和远处都糊，人站在画面边上时另一半全糊',
+  off: $t('整个画面都清楚'),
+  light: $t('离焦点远的地方稍微柔一点；焦点跟着选中的人'),
+  cinema: $t('像拍微缩模型：焦点上下和远处都糊，人站在画面边上时另一半全糊'),
 }
 
 export function storedDepthBlur(): DepthBlur {

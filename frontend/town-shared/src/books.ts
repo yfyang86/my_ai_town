@@ -9,6 +9,7 @@ import { createContentManager } from './props/content'
 import type { PropCatalog, PropView } from './props/types'
 import type { ClientMsg, ServerMsg } from './protocol'
 import type { ShellPanel } from './shell/panel'
+import { $t } from './i18n.ts'
 
 const SEEN_KEY = 'town:books-seen:'
 
@@ -110,7 +111,7 @@ export function initBooks(deps: {
   function close() {
     if (!lifecycle.isOpen()) return true
     if (content.isDirty()) {
-      if (!window.confirm('写了一半的内容还没保存，离开就没有了。确定离开吗？')) return false
+      if (!window.confirm($t('写了一半的内容还没保存，离开就没有了。确定离开吗？'))) return false
       content.discard()
     }
     lifecycle.close()

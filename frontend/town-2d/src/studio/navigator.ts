@@ -2,6 +2,7 @@
 import { button, el } from 'town-shared/dom'
 import { STATUS_WORD, freshId, headingText, type ScreenScene } from 'town-shared/screenplay/types'
 import type { Store } from './store'
+import { $t } from 'town-shared/i18n'
 
 type Tab = 'scenes' | 'characters' | 'locations'
 
@@ -14,9 +15,9 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
   function tabs() {
     const bar = el('div', '', 'ui-seg sp-tabs')
     const items: [Tab, string][] = [
-      ['scenes', `场次 ${store.play.scenes.length}`],
-      ['characters', `人物 ${store.play.characters.length}`],
-      ['locations', `地点 ${store.play.locations.length}`],
+      ['scenes', $t`场次 ${store.play.scenes.length}`],
+      ['characters', $t`人物 ${store.play.characters.length}`],
+      ['locations', $t`地点 ${store.play.locations.length}`],
     ]
     for (const [id, label] of items) {
       const b = button(label, () => {
@@ -42,13 +43,13 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
     const top = el('div', '', 'sp-nav-top')
     top.append(
       el('b', String(number)),
-      el('span', headingText(play, scene) || '还没写场景头', 'sp-nav-heading'),
+      el('span', headingText(play, scene) || $t('还没写场景头'), 'sp-nav-heading'),
       el('i', STATUS_WORD[scene.status], `sp-status sp-status-${scene.status}`)
     )
     item.append(top)
     if (scene.line) item.append(el('em', scene.line, 'sp-nav-line'))
     if (scene.synopsis) item.append(el('p', scene.synopsis))
-    if (names.length) item.append(el('small', names.join('、')))
+    if (names.length) item.append(el('small', names.join($t('、'))))
     const go = () => {
       store.select({ kind: 'scene', id: scene.id })
       d.reveal(scene.id)
@@ -86,12 +87,12 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
     const body = el('div', '', 'sp-nav-body')
     if (tab === 'scenes') {
       const tools = el('div', '', 'sp-nav-tools')
-      const view = button(board ? '列表' : '卡片板', () => {
+      const view = button(board ? $t('列表') : $t('卡片板'), () => {
         board = !board
         root.classList.toggle('board', board)
         render()
       })
-      tools.append(view, el('span', '拖动可以换次序'))
+      tools.append(view, el('span', $t('拖动可以换次序')))
       const list = el('div', '', board ? 'sp-board' : 'sp-list')
       play.scenes.forEach((s, i) => list.append(sceneItem(s, i + 1)))
       body.append(tools, list)
@@ -103,7 +104,7 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
         item.append(
           el('b', c.name),
           el('span', c.intro || c.occupation || ''),
-          el('i', `${scenes} 场`)
+          el('i', $t`${scenes} 场`)
         )
         item.classList.toggle(
           'selected',
@@ -114,10 +115,10 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
       body.append(
         list,
         button(
-          '＋ 加一个人物',
+          $t('＋ 加一个人物'),
           () => {
             const id = freshId('c', play.characters)
-            play.characters.push({ id, name: `人物${play.characters.length + 1}` })
+            play.characters.push({ id, name: $t`人物${play.characters.length + 1}` })
             store.selection = { kind: 'character', id }
             store.touch(true)
           },
@@ -132,7 +133,7 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
         item.append(
           el('b', l.name),
           el('span', l.place ? `→ ${l.place}` : ''),
-          el('i', `${scenes} 场`)
+          el('i', $t`${scenes} 场`)
         )
         item.classList.toggle(
           'selected',
@@ -143,10 +144,10 @@ export function createNavigator(store: Store, d: { reveal: (sceneId: string) => 
       body.append(
         list,
         button(
-          '＋ 加一个地点',
+          $t('＋ 加一个地点'),
           () => {
             const id = freshId('l', play.locations)
-            play.locations.push({ id, name: `地点${play.locations.length + 1}` })
+            play.locations.push({ id, name: $t`地点${play.locations.length + 1}` })
             store.selection = { kind: 'location', id }
             store.touch(true)
           },

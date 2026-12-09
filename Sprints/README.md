@@ -57,17 +57,20 @@ An optional ruleset on the storyline mode, built from SRD 5.1. The plan, scope a
 | 19 | Drafted encounters sized to the party, milestone kinds mixed by default, grace period for late declarations | merged into `dev` |
 | 20 | Upstream cherry-picked again: Frostlight mode, music controls, save protection, setup recovery kept by the world | merged into `dev` |
 
-## Third roadmap: 编剧室, screenwriting with a cast that plays (sprints 21–28)
+## Third roadmap: 编剧室, screenwriting with a cast that plays (sprints 21–29)
 
 A writing desk where the screenplay is the document and the town is the rehearsal room: set up a script, have the cast play a scene, tune, and harvest what is worth keeping. The plan, design, risks and open decisions are in `screenwriting/plan.md`.
 
 | Sprint | Theme | State |
 | --- | --- | --- |
-| 21 | Script and desk: screenplay document, studio page, Fountain, outline draft, played-scene spike | merged into `dev` |
-| 22 | The stage: `screenplay` mode, takes on temporary worlds | merged into `dev` |
-| 23 | Direction: director commands, notes, what each character knows, rehearsal and table read | merged into `dev` |
-| 24 | Harvest: takes with subtext, compare, keep lines, what-ifs | merged into `dev` |
-| 25 | Reports, export, release | merged into `dev` |
-| 26 | Threads: key events, who knows what by when, timeline and relationship graph | merged into `dev` |
-| 27 | Time bar on the graph: a range of scenes, replay in story, script or dream order | merged into `dev` |
-| 28 | Supa: polish or restructure storylines (interweaving, parallel, …) and narration (first / second person, …) | merged into `dev` |
+| 21 | Script and desk: screenplay document, studio page, Fountain, outline draft, played-scene spike | merged into `main` |
+| 22 | The stage: `screenplay` mode, takes on temporary worlds | merged into `main` |
+| 23 | Direction: director commands, notes, what each character knows, rehearsal and table read | merged into `main` |
+| 24 | Harvest: takes with subtext, compare, keep lines, what-ifs | merged into `main` |
+| 25 | Reports, export, release | merged into `main` |
+| 26 | Threads: key events, who knows what by when, timeline and relationship graph | merged into `main` |
+| 27 | Time bar on the graph: a range of scenes, replay in story, script or dream order | merged into `main` |
+| 28 | Supa: polish or restructure storylines (interweaving, parallel, …) and narration (first / second person, …) | merged into `main` |
+| 29 | Kept versions (稿本): undo for Supa storylines, go back to a version, write another script from one | merged into `main` |
+| 30 | Interface language, English \| Chinese: language layer and switch; home page, town builder, story editor, settings and the Writers' Room in English; model output follows the script's language | merged into `main` |
+| 31 | The game screen in English: HUD, panels, villager and prop pages, avatar, game-mode views; language row in Settings → Display | merged into `main` |

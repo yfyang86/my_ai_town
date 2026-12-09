@@ -2,6 +2,7 @@
 // 一个都没连时说明会先住下，并给「连接模型」。村民库托盘、空镇卡片共用。
 import { button, el } from '../dom'
 import type { ModelOption } from '../models/session'
+import { $t } from '../i18n.ts'
 
 export function modelLine(o: {
   options: ModelOption[]
@@ -12,15 +13,15 @@ export function modelLine(o: {
   const line = el('span', '', 'model-line')
   if (!o.current) {
     line.append(
-      '还没连模型：他们会先住下，连上后才开始行动。',
-      button('连接模型', o.connect, 'ui-link')
+      $t('还没连模型：他们会先住下，连上后才开始行动。'),
+      button($t('连接模型'), o.connect, 'ui-link')
     )
     return line
   }
-  line.append(`用 ${o.current.name} · ${o.current.model} 思考，以后可以给每个人单独换。`)
+  line.append($t`用 ${o.current.name} · ${o.current.model} 思考，以后可以给每个人单独换。`)
   if (o.options.length > 1) {
     const pick = el('select')
-    pick.setAttribute('aria-label', '换一个模型')
+    pick.setAttribute('aria-label', $t('换一个模型'))
     o.options.forEach((option, i) =>
       pick.append(
         new Option(`${option.name} · ${option.model}`, String(i), false, option === o.current)

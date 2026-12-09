@@ -4,6 +4,7 @@
 import type { StageScene } from '../protocol.ts'
 import { stageCast } from './stage.ts'
 import { cueName, type ScreenElement, type ScreenScene, type Screenplay } from './types.ts'
+import { $t } from '../i18n.ts'
 
 /** 一句排出来的话 */
 export interface SpokenLine {
@@ -30,15 +31,15 @@ export function takeElements(lines: SpokenLine[]): ScreenElement[] {
   for (const l of lines) {
     const name = l.name.trim()
     if (l.exit) {
-      out.push({ kind: 'action', text: `${name}下。` })
+      out.push({ kind: 'action', text: $t`${name}下。` })
       continue
     }
     const { aside, text } = splitLine(l.text)
     if (!text) {
-      if (aside) out.push({ kind: 'action', text: `${name}${aside}。` })
+      if (aside) out.push({ kind: 'action', text: $t`${name}${aside}。` })
       continue
     }
-    if (aside.length > ASIDE_CHARS) out.push({ kind: 'action', text: `${name}${aside}。` })
+    if (aside.length > ASIDE_CHARS) out.push({ kind: 'action', text: $t`${name}${aside}。` })
     out.push({ kind: 'character', text: name })
     if (aside && aside.length <= ASIDE_CHARS) out.push({ kind: 'parenthetical', text: aside })
     out.push({ kind: 'dialogue', text })
@@ -84,7 +85,7 @@ export interface WhatIf {
 
 const withNote = (scene: StageScene, note: string): StageScene => ({
   ...scene,
-  direction: [scene.direction?.trim(), `这一条的要求：${note}`].filter(Boolean).join('\n'),
+  direction: [scene.direction?.trim(), $t`这一条的要求：${note}`].filter(Boolean).join('\n'),
 })
 
 /** 这场戏可以换哪几种试法：谁先开口、把挡着的事加重、瞒着的事让另一个人早知道、把瞒着的事换给别人。
@@ -99,19 +100,19 @@ export function whatIfs(base: StageScene): WhatIf[] {
     if (second)
       out.push({
         id: 'first',
-        label: `${second.name}先开口`,
-        scene: withNote(base, `这回${second.name}先开口，别人等他说完再接`),
+        label: $t`${second.name}先开口`,
+        scene: withNote(base, $t`这回${second.name}先开口，别人等他说完再接`),
       })
   }
   const blocked = cast.findIndex((p) => p.obstacle?.trim())
   if (blocked >= 0)
     out.push({
       id: 'harder',
-      label: `${cast[blocked].name}没有退路`,
+      label: $t`${cast[blocked].name}没有退路`,
       scene: {
         ...base,
         cast: patch(blocked, {
-          obstacle: `${cast[blocked].obstacle!.trim()}——而且这回没有退路：今天办不成就再没机会。`,
+          obstacle: $t`${cast[blocked].obstacle!.trim()}——而且这回没有退路：今天办不成就再没机会。`,
         }),
       },
     })
@@ -121,11 +122,11 @@ export function whatIfs(base: StageScene): WhatIf[] {
     const secret = cast[hider].hides!.trim()
     out.push({
       id: 'known',
-      label: `${cast[other].name}早就知道${cast[hider].name}瞒着的事`,
+      label: $t`${cast[other].name}早就知道${cast[hider].name}瞒着的事`,
       scene: {
         ...base,
         cast: patch(other, {
-          knows: [cast[other].knows?.trim(), `你已经知道${cast[hider].name}瞒着的事：${secret}`]
+          knows: [cast[other].knows?.trim(), $t`你已经知道${cast[hider].name}瞒着的事：${secret}`]
             .filter(Boolean)
             .join('\n'),
         }),
@@ -133,7 +134,7 @@ export function whatIfs(base: StageScene): WhatIf[] {
     })
     out.push({
       id: 'swap',
-      label: `瞒着的事换给${cast[other].name}`,
+      label: $t`瞒着的事换给${cast[other].name}`,
       scene: {
         ...base,
         cast: cast.map((p, i) => {

@@ -1,6 +1,7 @@
 // 和小镇断开时地图上方的提示：正在重新连接 → 正在从存档重新打开 → 已重新连上（几秒后收起）。
 // 时钟牌下的连接提示写同样的话；断开期间 <html data-offline>，「世界已暂停」那条先不出。
 import { $, button, el } from '../dom'
+import { $t } from '../i18n.ts'
 
 /** 「已重新连上」留多久（毫秒） */
 const BACK_SHOWN = 3000
@@ -23,22 +24,22 @@ export function createReconnectHint(map: HTMLElement) {
     lost() {
       reopened = false
       document.documentElement.toggleAttribute('data-offline', true)
-      say('小镇的连接断了，正在重新连接…', '正在重新连接…')
+      say($t('小镇的连接断了，正在重新连接…'), $t('正在重新连接…'))
     },
     reopening() {
       reopened = true
-      say('小镇的连接断了，正在从存档重新打开…', '正在重新打开小镇…')
+      say($t('小镇的连接断了，正在从存档重新打开…'), $t('正在重新打开小镇…'))
     },
     back() {
       document.documentElement.toggleAttribute('data-offline', false)
-      say(reopened ? '已重新连上小镇，世界从刚才的存档接着来' : '已重新连上小镇', '')
+      say(reopened ? $t('已重新连上小镇，世界从刚才的存档接着来') : $t('已重新连上小镇'), '')
       timer = window.setTimeout(() => (hint.hidden = true), BACK_SHOWN)
     },
     /** 另一个页面进了别的小镇，这里先停了：说清原因，回不回来由玩家决定 */
     displaced(message: string, comeBack: () => Promise<void>) {
       window.clearTimeout(timer)
       hint.hidden = true
-      $('conn-text').textContent = '已停下'
+      $('conn-text').textContent = $t('已停下')
       const card = el('div', '', 'displaced-card')
       card.setAttribute('role', 'alertdialog')
       // 卡片上的按下不能漏给地图，否则会被当成拖动的起点，按钮点不动
@@ -46,10 +47,10 @@ export function createReconnectHint(map: HTMLElement) {
         card.addEventListener(type, (e) => e.stopPropagation())
       const status = el('p', '', 'dim')
       const back = button(
-        '回到这个小镇',
+        $t('回到这个小镇'),
         () => {
           back.disabled = true
-          status.textContent = '正在打开…'
+          status.textContent = $t('正在打开…')
           comeBack().then(
             () => card.remove(),
             (error: Error) => {
@@ -60,12 +61,12 @@ export function createReconnectHint(map: HTMLElement) {
         },
         'primary'
       )
-      const home = button('选择小镇', () => location.assign('./'))
+      const home = button($t('选择小镇'), () => location.assign('./'))
       const actions = el('div', '', 'displaced-actions')
       actions.append(back, home)
       card.append(
-        el('b', '这个小镇先停了'),
-        el('p', `${message}。回到这里会把那边的小镇存好关掉。`),
+        el('b', $t('这个小镇先停了')),
+        el('p', $t`${message}。回到这里会把那边的小镇存好关掉。`),
         actions,
         status
       )

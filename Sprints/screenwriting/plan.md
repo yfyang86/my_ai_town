@@ -137,6 +137,8 @@ Reached from the launcher beside 故事模式. Phone layout is reading and direc
 | 26 | Threads (added after the epoch) | Key events in the script with who learns them when; timeline and relationship graph; model proposals from the outline; known events carried onto the stage |
 | 27 | Time bar (added after the epoch) | Story-time and dream orders in the script; graph limited to a range of scenes with what happened in it; replay in story, script or dream order |
 | 28 | Supa (added after the epoch) | Polish or refactor storylines (interweave, parallel, reverse, frame, multiple viewpoints, linear) and narration (first person, second person, observer, unreliable, none); proposals the writer adopts in parts |
+| 29 | Kept versions (added after the epoch) | Whole-script versions kept by the writer or automatically before a model's large change; undo for Supa storylines; go back; write another script from a version; no version-control vocabulary on the page |
+| 30 | Interface language (added after the epoch) | The Writers' Room in English and Chinese; drafting, tidying and rehearsing follow the language the script is written in; long English blurbs no longer stop a take |
 
 Each sprint ends usable on its own: after 21 it is a script editor with an AI outline; after 22 a scene can be played.
 

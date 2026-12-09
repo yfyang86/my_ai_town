@@ -6,6 +6,7 @@ import { plannerKinds, tidyPlan } from '../../../../scripts/mapgen/plan.mjs'
 import library from '../../../../data/mapgen/templates.json'
 import { api, TownApiError } from './api'
 import type { ParseResult } from './creatorTypes'
+import { $t } from 'town-shared/i18n'
 
 type Request = typeof api
 type Generated = { document: { content_hash: string }; report: unknown }
@@ -26,11 +27,13 @@ function generateInWorker(
       if (error) reject(error)
       else resolve(result!)
     }
-    const abort = () => done(new TownApiError('生成已取消', 'GENERATION_CANCELLED'))
+    const abort = () => done(new TownApiError($t('生成已取消'), 'GENERATION_CANCELLED'))
     // 生成器自己按 max_ms 计时；这里再兜一层，线程卡住时也能结束
     const timer = setTimeout(
       () =>
-        done(new TownApiError('地图生成超过计算时间，请减少地点或空间要求', 'GENERATION_TIMEOUT')),
+        done(
+          new TownApiError($t('地图生成超过计算时间，请减少地点或空间要求'), 'GENERATION_TIMEOUT')
+        ),
       PARAMETERS.max_ms + 5000
     )
     signal?.addEventListener('abort', abort, { once: true })
@@ -42,7 +45,7 @@ function generateInWorker(
     }
     worker.onerror = (event) => {
       event.preventDefault()
-      done(new TownApiError(event.message || '地图计算出错', 'GENERATION_FAILED'))
+      done(new TownApiError(event.message || $t('地图计算出错'), 'GENERATION_FAILED'))
     }
     if (signal?.aborted) abort()
     else worker.postMessage({ spec })

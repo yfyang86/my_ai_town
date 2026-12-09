@@ -79,6 +79,7 @@ import { createAgentView } from './info/agent'
 import { createStage } from './info/stage'
 import { createCardTabs, type CardEditorDeps, type CardTab } from './info/tabs'
 import './info/card.css'
+import { $t } from './i18n.ts'
 
 export function initInfoPanel(deps: InfoPanelDeps) {
   const panel = $('info-panel')
@@ -95,14 +96,14 @@ export function initInfoPanel(deps: InfoPanelDeps) {
   const miracleBtns = [...miracleBox.querySelectorAll<HTMLButtonElement>('button')]
   // 「状态」标题最右边的「调整」：暂停时直接拨身体数值
   const adjustBtn = query<HTMLButtonElement>(panel, '#info-adjust')
-  lineLabel(reviveBtn, 'spark', '复活')
-  lineLabel(talkBtn, 'chat', '说话')
-  lineLabel(followBtn, 'eye', '跟随')
-  lineLabel(possessBtn, 'person', '附身')
-  lineLabel($('info-memory'), 'memory', '回忆')
-  lineLabel($('info-diary'), 'clock', '经历')
-  lineLabel($('info-chat'), 'chat', '聊过的')
-  lineLabel($('info-collapse'), 'close', '收起')
+  lineLabel(reviveBtn, 'spark', $t('复活'))
+  lineLabel(talkBtn, 'chat', $t('说话'))
+  lineLabel(followBtn, 'eye', $t('跟随'))
+  lineLabel(possessBtn, 'person', $t('附身'))
+  lineLabel($('info-memory'), 'memory', $t('回忆'))
+  lineLabel($('info-diary'), 'clock', $t('经历'))
+  lineLabel($('info-chat'), 'chat', $t('聊过的'))
+  lineLabel($('info-collapse'), 'close', $t('收起'))
   possessBtn.onclick = () => {
     if (selectedId) deps.onPossess(selectedId)
   }
@@ -139,7 +140,7 @@ export function initInfoPanel(deps: InfoPanelDeps) {
   const adjust = createBodyAdjust($('info-adjust-body'), {
     apply: (values, done) => {
       const id = selectedId
-      if (!id) return done(false, '没有选中村民')
+      if (!id) return done(false, $t('没有选中村民'))
       // 成功时世界日志会广播「观察者调整了……」，这里不再另记一条
       deps.onAdjustBody(id, values, (ok, message) => {
         done(ok, message)
@@ -185,7 +186,9 @@ export function initInfoPanel(deps: InfoPanelDeps) {
     if (!alive && adjust.isOpen()) adjust.close()
     adjustBtn.disabled = worldSpeed > 0 && !adjust.isOpen()
     adjustBtn.title =
-      worldSpeed > 0 ? '先暂停世界，再调身体数值' : `直接调${m?.name ?? ''}的饱腹、精力、水分和健康`
+      worldSpeed > 0
+        ? $t('先暂停世界，再调身体数值')
+        : $t`直接调${m?.name ?? ''}的饱腹、精力、水分和健康`
     adjustBtn.setAttribute('aria-expanded', String(adjust.isOpen()))
     adjust.setPaused(worldSpeed === 0)
   }
@@ -263,12 +266,12 @@ export function initInfoPanel(deps: InfoPanelDeps) {
     const options = miraclesFor(m)
     const dead = m.body?.life === 'dead'
     reviveBtn.hidden = !options || !dead
-    reviveBtn.title = `你的化身会走过去，让${m.name}活过来`
+    reviveBtn.title = $t`你的化身会走过去，让${m.name}活过来`
     miracleBox.hidden = !options || dead
     for (const b of miracleBtns) {
       const o = options?.find((x) => x.kind === b.dataset.miracle)
       b.disabled = !o?.enabled
-      b.title = o ? `${o.note}；你的化身会走过去` : ''
+      b.title = o ? $t`${o.note}；你的化身会走过去` : ''
     }
   }
 
@@ -296,8 +299,8 @@ export function initInfoPanel(deps: InfoPanelDeps) {
     if (!id) {
       if (following) setFollowing(false)
       setCollapsed(true)
-      $('info-name').textContent = '未选中村民'
-      $('info-place').textContent = '点击地图上的村民查看信息'
+      $('info-name').textContent = $t('未选中村民')
+      $('info-place').textContent = $t('点击地图上的村民查看信息')
       $('info-activity').textContent = ''
       $('info-transit').textContent = ''
       $('info-home').textContent = ''
@@ -310,7 +313,7 @@ export function initInfoPanel(deps: InfoPanelDeps) {
   function renderHome() {
     const r = selectedId ? registrations.get(selectedId) : undefined
     $('info-home').textContent = r
-      ? `${r.home ? `住在${r.home_name}` : '还没有家'} · ${r.joined_clock ? `${displayClock(r.joined_clock)} 入村` : '原有居民'}`
+      ? `${r.home ? $t`住在${r.home_name}` : $t('还没有家')} · ${r.joined_clock ? $t`${displayClock(r.joined_clock)} 入村` : $t('原有居民')}`
       : ''
   }
 
@@ -330,8 +333,8 @@ export function initInfoPanel(deps: InfoPanelDeps) {
         : null
       : agent.state === 'budget' || agent.state === 'unconfigured' || speed === 0
         ? null
-        : { label: '继续行动', run: deps.onResumeAgents }
-    query<HTMLElement>(box, 'span').textContent = wait ? wait.text : `${m.name}停下了：${reason}`
+        : { label: $t('继续行动'), run: deps.onResumeAgents }
+    query<HTMLElement>(box, 'span').textContent = wait ? wait.text : $t`${m.name}停下了：${reason}`
     const button = query<HTMLButtonElement>(box, 'button')
     button.hidden = !action
     if (action) {
@@ -344,7 +347,7 @@ export function initInfoPanel(deps: InfoPanelDeps) {
     following = on
     followBtn.classList.toggle('on', following)
     followBtn.setAttribute('aria-pressed', String(following))
-    lineLabel(followBtn, 'eye', following ? '跟随中' : '跟随')
+    lineLabel(followBtn, 'eye', following ? $t('跟随中') : $t('跟随'))
     watchSelected()
     if (on && selectedId && !deps.map.watch) {
       const pos = deps.map.getMemberPos(selectedId)
@@ -368,8 +371,8 @@ export function initInfoPanel(deps: InfoPanelDeps) {
       (id) => id
     )
     if (!entries.length && !selectedId) {
-      $('info-name').textContent = '还没有村民'
-      $('info-place').textContent = '点地图左上角的「邀请」请几位住进来'
+      $('info-name').textContent = $t('还没有村民')
+      $('info-place').textContent = $t('点地图左上角的「邀请」请几位住进来')
     }
     const me = selectedId ? entries.find((e) => e.member.id === selectedId) : undefined
     if (!me) return
@@ -379,11 +382,11 @@ export function initInfoPanel(deps: InfoPanelDeps) {
     possessBtn.disabled = !canPossess(m)
     possessBtn.title = possessBtn.disabled
       ? !deps.avatarAvailable()
-        ? '当前世界尚未开放角色控制'
-        : (m.body?.limitation ?? '村民状态尚未就绪')
-      : '直接接管这名村民；AI 暂停决策'
+        ? $t('当前世界尚未开放角色控制')
+        : (m.body?.limitation ?? $t('村民状态尚未就绪'))
+      : $t('直接接管这名村民；AI 暂停决策')
     talkBtn.hidden = !canTalk(m)
-    talkBtn.title = `你的化身会走过去，${m.name}会停下来等你`
+    talkBtn.title = $t`你的化身会走过去，${m.name}会停下来等你`
     renderMiracles(m)
     worldSpeed = speed
     syncAdjust()
@@ -393,13 +396,13 @@ export function initInfoPanel(deps: InfoPanelDeps) {
     const at = m.at
     $('info-place').textContent = deps.localeName(me.locale)
     $('info-activity').textContent = m.chat
-      ? `正在交谈 · ${m.chat.participants.join('、')}`
+      ? $t`正在交谈 · ${m.chat.participants.join($t('、'))}`
       : m.verb
     renderStop(m, speed)
     // 只在路上时多写一行进度
     $('info-transit').textContent =
       at.kind === 'transit'
-        ? `在路上，去${deps.localeName(at.toward)}（还要约 ${Math.max(1, Math.round(at.total - at.elapsed))} 分钟）`
+        ? $t`在路上，去${deps.localeName(at.toward)}（还要约 ${Math.max(1, Math.round(at.total - at.elapsed))} 分钟）`
         : ''
     $('info-transit').hidden = at.kind !== 'transit'
     renderHome()

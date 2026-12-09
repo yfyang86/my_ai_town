@@ -4,6 +4,7 @@ import type { TemplateFields } from '../protocol'
 import { portraitFor } from '../portraits'
 import { createLookEditor, FALLBACK_LOOK } from './look'
 import { fieldPicks, tagPicker } from './picks'
+import { $t } from '../i18n.ts'
 
 const DEFAULT_COLOR = '#b4691e'
 export const EMPTY_FIELDS: TemplateFields = {
@@ -35,63 +36,70 @@ type TextField =
       wide?: boolean
     }
 const TEXT_FIELDS: TextField[] = [
-  { key: 'name', label: '姓名', kind: 'input', placeholder: '必填，1–20 字', maxLength: 20 },
+  {
+    key: 'name',
+    label: $t('姓名'),
+    kind: 'input',
+    placeholder: $t('必填，1–20 字'),
+    maxLength: 20,
+  },
   {
     key: 'intro',
-    label: '一句话介绍',
+    label: $t('一句话介绍'),
     kind: 'input',
-    placeholder: '供卡片浏览，不超过 80 字',
+    placeholder: $t('供卡片浏览，不超过 80 字'),
     maxLength: 80,
   },
-  { key: 'age', label: '年龄', kind: 'input', placeholder: '可选', maxLength: 12 },
-  { key: 'gender', label: '性别/称谓', kind: 'input', placeholder: '可选', maxLength: 12 },
-  { key: 'tags', label: '性格标签', wide: true },
+  { key: 'age', label: $t('年龄'), kind: 'input', placeholder: $t('可选'), maxLength: 12 },
+  { key: 'gender', label: $t('性别/称谓'), kind: 'input', placeholder: $t('可选'), maxLength: 12 },
+  { key: 'tags', label: $t('性格标签'), wide: true },
   {
     key: 'personality',
-    label: '性格',
+    label: $t('性格'),
     kind: 'textarea',
-    placeholder: '行为倾向，不保证每次决定都符合',
+    placeholder: $t('行为倾向，不保证每次决定都符合'),
     // 选标签会往这里补句子，留高一点
     rows: 3,
     wide: true,
   },
-  { key: 'speech', label: '说话方式', kind: 'textarea', wide: true },
+  { key: 'speech', label: $t('说话方式'), kind: 'textarea', wide: true },
   {
     key: 'background',
-    label: '背景',
+    label: $t('背景'),
     kind: 'textarea',
-    placeholder: '入村前的自述设定，不写其他村民的私事',
+    placeholder: $t('入村前的自述设定，不写其他村民的私事'),
     rows: 4,
     wide: true,
   },
   {
     key: 'situation',
-    label: '开局处境',
+    label: $t('开局处境'),
     kind: 'textarea',
-    placeholder:
-      '可选。来到这里时真实身处的情况，比如“今早醒来躺在陌生的沙滩上，不知道怎么来的”；会作为已经发生的事告诉村民',
+    placeholder: $t(
+      '可选。来到这里时真实身处的情况，比如“今早醒来躺在陌生的沙滩上，不知道怎么来的”；会作为已经发生的事告诉村民'
+    ),
     rows: 3,
     wide: true,
   },
   {
     key: 'drives',
-    label: '驱动力',
+    label: $t('驱动力'),
     kind: 'textarea',
-    placeholder: '长期倾向，不是已完成的目标',
+    placeholder: $t('长期倾向，不是已完成的目标'),
     wide: true,
   },
   {
     key: 'interests',
-    label: '兴趣与生活偏好',
+    label: $t('兴趣与生活偏好'),
     kind: 'textarea',
-    placeholder: '常去哪里、闲下来做什么',
+    placeholder: $t('常去哪里、闲下来做什么'),
     wide: true,
   },
   {
     key: 'occupation',
-    label: '职业背景',
+    label: $t('职业背景'),
     kind: 'input',
-    placeholder: '可选；不会自动获得资源、职位或技能',
+    placeholder: $t('可选；不会自动获得资源、职位或技能'),
     maxLength: 40,
     wide: true,
   },
@@ -160,7 +168,7 @@ export function personaForPlayer(text: string) {
 export function personaDetails(text: string) {
   const details = el('details', '', 'rv-persona-details')
   const body = el('pre', personaForPlayer(text), 'rv-persona')
-  details.append(el('summary', '给 AI 看的人设原文'), body)
+  details.append(el('summary', $t('给 AI 看的人设原文')), body)
   return {
     details,
     set: (next: string) => (body.textContent = personaForPlayer(next)),
@@ -204,7 +212,7 @@ export function templateForm(initial: TemplateFields, onInput: () => void, place
     )
     if (f.key === 'gender') {
       const look = el('div', '', 'rv-field wide')
-      look.append(el('span', '长相', 'rv-label'), looks.root)
+      look.append(el('span', $t('长相'), 'rv-label'), looks.root)
       form.append(look)
     }
   }

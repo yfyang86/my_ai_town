@@ -32,6 +32,7 @@ import type { ScreenScene } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 import { createHarvest } from './harvest'
 import type { Store } from './store'
+import { $t } from 'town-shared/i18n'
 
 /** 一句排出来的话：谁说的；exit 是这个人下场了（text 是怎么下的） */
 export interface TakeLine {
@@ -61,18 +62,22 @@ export interface TakeRecord {
 }
 
 const ENDING: Record<TakeEnding, string> = {
-  silence: '没人再接话',
-  exits: '人都下场了',
-  cap: '说到了句数上限',
-  cut: '喊停',
-  script: '对白走完了',
-  lost: '世界断了',
+  silence: $t('没人再接话'),
+  exits: $t('人都下场了'),
+  cap: $t('说到了句数上限'),
+  cut: $t('喊停'),
+  script: $t('对白走完了'),
+  lost: $t('世界断了'),
 }
-const PLAY: Record<StagePlay, string> = { improv: '即兴', rehearse: '排练', read: '围读' }
+const PLAY: Record<StagePlay, string> = {
+  improv: $t('即兴'),
+  rehearse: $t('排练'),
+  read: $t('围读'),
+}
 const PLAY_HINT: Record<StagePlay, string> = {
-  improv: '在场的人照各自带进来的东西即兴演一遍，一人一句。',
-  rehearse: '照写好的对白的次序走：每句归谁就轮到谁，用他自己的口气说那句的意思。',
-  read: '把写好的对白原样念一遍，不调模型，听听顺不顺。',
+  improv: $t('在场的人照各自带进来的东西即兴演一遍，一人一句。'),
+  rehearse: $t('照写好的对白的次序走：每句归谁就轮到谁，用他自己的口气说那句的意思。'),
+  read: $t('把写好的对白原样念一遍，不调模型，听听顺不顺。'),
 }
 /** 这么久没等到回音就当世界没了（毫秒）：入住要等世界把人安顿好 */
 const REPLY_TIMEOUT = 180_000
@@ -103,7 +108,7 @@ function wire(endpoint: string, onMessage: (m: ServerMsg) => void, onClose: () =
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         waiters.delete(w)
-        reject(Error('排演的世界很久没有回音'))
+        reject(Error($t('排演的世界很久没有回音')))
       }, timeout)
       const w = (m: ServerMsg) => {
         const value = pick(m)
@@ -117,7 +122,7 @@ function wire(endpoint: string, onMessage: (m: ServerMsg) => void, onClose: () =
   }
   const opened = new Promise<void>((resolve, reject) => {
     ws.onopen = () => resolve()
-    ws.onerror = () => reject(Error('连不上排演的世界'))
+    ws.onerror = () => reject(Error($t('连不上排演的世界')))
   })
   return { send, wait, opened, close: () => ws.close() }
 }
@@ -179,7 +184,7 @@ export function createStage(store: Store) {
     const state: Run = {
       scene: target.id,
       take: '',
-      status: '正在保存剧本…',
+      status: $t('正在保存剧本…'),
       lines: [],
       view: null,
       names: new Map(),
@@ -202,7 +207,7 @@ export function createStage(store: Store) {
     const finish = async (ending: TakeEnding) => {
       if (finished) return
       finished = true
-      say('正在收这一条…')
+      say($t('正在收这一条…'))
       let lines = state.lines
       let usage: { calls: number; tokens: number } | undefined
       const chat = state.view?.chat
@@ -278,8 +283,8 @@ export function createStage(store: Store) {
       settle({ ending, tokens: usage?.tokens ?? 0 })
     }
     try {
-      if (!(await store.flush())) throw Error(store.save.message || '剧本没存上，先不排')
-      say('正在搭台…')
+      if (!(await store.flush())) throw Error(store.save.message || $t('剧本没存上，先不排'))
+      say($t('正在搭台…'))
       const options = {
         maxLines,
         play: how,
@@ -320,7 +325,7 @@ export function createStage(store: Store) {
             }
           }
           if (view.ended) void finish(view.ended)
-          else say(view.chat ? '正在演' : '就位')
+          else say(view.chat ? $t('正在演') : $t('就位'))
         },
         () => void finish('lost')
       )
@@ -352,7 +357,7 @@ export function createStage(store: Store) {
       })
       for (let step = 0; step < plan.steps.length; step++) {
         const kind = plan.steps[step].kind
-        say(kind === 'join' ? '角色入场…' : '正在搭台…')
+        say(kind === 'join' ? $t('角色入场…') : $t('正在搭台…'))
         await submit({
           type: 'advance_prefab_setup',
           request_id: newId(),
@@ -362,7 +367,7 @@ export function createStage(store: Store) {
         })
       }
       state.command = (action, target, text) => {
-        if (action === 'cut') say('喊停…')
+        if (action === 'cut') say($t('喊停…'))
         line!.send({
           type: 'game_mode_control',
           request_id: newId(),
@@ -372,7 +377,7 @@ export function createStage(store: Store) {
       }
       line.send({ type: 'set_speed', request_id: newId(), speed: 1 })
       if (!over) note = ''
-      say('就位')
+      say($t('就位'))
     } catch (e) {
       error = errorText(e)
       if (state.take) await finish('lost')
@@ -417,26 +422,26 @@ export function createStage(store: Store) {
 
   function lineRow(l: TakeLine) {
     const row = el('p', '', l.exit ? 'sp-take-line exit' : 'sp-take-line')
-    row.append(el('b', l.name), el('span', l.exit ? '（下场）' : l.text))
+    row.append(el('b', l.name), el('span', l.exit ? $t('（下场）') : l.text))
     return row
   }
 
   function noteRow(n: StageNote, names?: Map<string, string>) {
-    const to = n.to ? (names?.get(n.to) ?? n.to) : '大家'
-    return el('p', `导演对${to}（第 ${n.at_line} 句后）：${n.text}`, 'sp-take-note')
+    const to = n.to ? (names?.get(n.to) ?? n.to) : $t('大家')
+    return el('p', $t`导演对${to}（第 ${n.at_line} 句后）：${n.text}`, 'sp-take-note')
   }
 
   /** 一条排演的一行摘要：排法、几句、怎么收的、花了多少 */
   function summary(t: TakeRecord) {
     const r = t.result
-    if (!r) return '没排完'
+    if (!r) return $t('没排完')
     return [
       PLAY[t.setup?.scene?.play ?? 'improv'],
-      `${r.lines.filter((l) => !l.exit).length} 句`,
+      $t`${r.lines.filter((l) => !l.exit).length} 句`,
       ENDING[r.ending] ?? r.ending,
-      `${r.seconds} 秒`,
+      $t`${r.seconds} 秒`,
       r.usage?.calls
-        ? `${r.usage.calls} 次调用 · ${Math.round(r.usage.tokens / 1000)}k tokens`
+        ? $t`${r.usage.calls} 次调用 · ${Math.round(r.usage.tokens / 1000)}k tokens`
         : '',
     ]
       .filter(Boolean)
@@ -463,8 +468,8 @@ export function createStage(store: Store) {
     box.ontoggle = () => (triesOpen = box.open)
     const options = whatIfs(base(target))
     const summary = el('summary')
-    summary.append(el('b', '换个试法'), el('span', `${options.length} 种`))
-    box.append(summary, el('p', '每种只改交给演员的那一份，各排一条，不动剧本。', 'sp-hint'))
+    summary.append(el('b', $t('换个试法')), el('span', $t`${options.length} 种`))
+    box.append(summary, el('p', $t('每种只改交给演员的那一份，各排一条，不动剧本。'), 'sp-hint'))
     const picked = options.filter((w) => tries.has(w.id))
     for (const w of options) {
       const row = el('label', '', 'sp-try')
@@ -477,7 +482,7 @@ export function createStage(store: Store) {
         render()
       }
       const cost = Math.round(estimateTokens(w.scene, maxLines) / 1000)
-      row.append(input, el('span', w.label), el('i', `约 ${cost}k`))
+      row.append(input, el('span', w.label), el('i', $t`约 ${cost}k`))
       box.append(row)
     }
     const cap = el('input')
@@ -490,18 +495,18 @@ export function createStage(store: Store) {
       render()
     }
     const capLine = el('label', '', 'sp-field')
-    capLine.append(el('span', '预算（千 token）'), cap)
+    capLine.append(el('span', $t('预算（千 token）')), cap)
     const fits = withinBudget(
       picked.map((w) => estimateTokens(w.scene, maxLines)),
       budget * 1000
     )
-    const go = button(`照预算排 ${fits} 条`, () => void runTries(target))
+    const go = button($t`照预算排 ${fits} 条`, () => void runTries(target))
     go.disabled = !fits || !!run || !!stageProblem(store.play, target, how)
     const row = el('div', '', 'sp-side-tools')
     row.append(go)
     box.append(capLine, row)
     if (picked.length > fits)
-      box.append(el('p', `预算只够前 ${fits} 种；估的是上限，多半用不完。`, 'sp-hint'))
+      box.append(el('p', $t`预算只够前 ${fits} 种；估的是上限，多半用不完。`, 'sp-hint'))
     return box
   }
 
@@ -511,18 +516,18 @@ export function createStage(store: Store) {
     const live = !!v?.chat && !v.ended
     const box = el('div', '', 'sp-stage-direct')
     const who = el('select')
-    const everyone = el('option', '对大家')
+    const everyone = el('option', $t('对大家'))
     everyone.value = ''
     who.append(everyone)
     for (const id of v?.cast ?? []) {
-      const o = el('option', `对${mine.names.get(id) ?? id}`)
+      const o = el('option', $t`对${mine.names.get(id) ?? id}`)
       o.value = id
       who.append(o)
     }
     who.value = sayingTo
     who.onchange = () => (sayingTo = who.value)
     const text = el('input')
-    text.placeholder = '导演说一句：再冷一点、别急着摊牌……'
+    text.placeholder = $t('导演说一句：再冷一点、别急着摊牌……')
     text.value = saying
     text.oninput = () => (saying = text.value)
     const send = () => {
@@ -535,11 +540,11 @@ export function createStage(store: Store) {
       if (e.key === 'Enter') send()
     }
     const row = el('div', '', 'sp-side-tools')
-    const cue = button('让他现在说', () => sayingTo && mine.command('cue', sayingTo))
-    cue.title = '先在左边选一个人'
+    const cue = button($t('让他现在说'), () => sayingTo && mine.command('cue', sayingTo))
+    cue.title = $t('先在左边选一个人')
     cue.disabled = !live || v?.play === 'rehearse' || v?.play === 'read'
-    const tell = button('说', send)
-    const stop = button('停', () => mine.command('cut'))
+    const tell = button($t('说'), send)
+    const stop = button($t('停'), () => mine.command('cut'))
     for (const b of [who, text, tell, stop]) (b as HTMLButtonElement).disabled = !live
     row.append(tell, cue, stop)
     box.append(who, text, row)
@@ -553,7 +558,7 @@ export function createStage(store: Store) {
     box.ontoggle = () => (craftOpen = box.open)
     const custom = prompts?.settings.performance?.trim()
     const summary = el('summary')
-    summary.append(el('b', '怎么演'), el('span', custom ? '改过' : '默认'))
+    summary.append(el('b', $t('怎么演')), el('span', custom ? $t('改过') : $t('默认')))
     const text = el('textarea')
     text.rows = 6
     text.value = custom || prompts?.defaults.performance || ''
@@ -572,14 +577,14 @@ export function createStage(store: Store) {
     }
     const tools = el('div', '', 'sp-side-tools')
     tools.append(
-      button('存', () =>
+      button($t('存'), () =>
         save(text.value.trim() === prompts?.defaults.performance ? '' : text.value)
       ),
-      button('恢复默认', () => save(''))
+      button($t('恢复默认'), () => save(''))
     )
     box.append(
       summary,
-      el('p', '每个角色每次轮到时都看得到的一段话。所有剧本共用。', 'sp-hint'),
+      el('p', $t('每个角色每次轮到时都看得到的一段话。所有剧本共用。'), 'sp-hint'),
       text,
       tools
     )
@@ -589,7 +594,7 @@ export function createStage(store: Store) {
   function render() {
     root.replaceChildren()
     if (!scene) return
-    root.append(el('h3', '排演'))
+    root.append(el('h3', $t('排演')))
     const mine = run?.scene === scene.id ? run : null
     if (mine) {
       const v = mine.view
@@ -601,17 +606,17 @@ export function createStage(store: Store) {
         live.append(lineRow(l))
       })
       live.append(...notes.map((n) => noteRow(n, mine.names)))
-      const turn = v?.turn && !v.ended ? ` · 轮到${mine.names.get(v.turn) ?? ''}` : ''
+      const turn = v?.turn && !v.ended ? $t` · 轮到${mine.names.get(v.turn) ?? ''}` : ''
       const status = el(
         'p',
-        v && !v.ended ? `${mine.status} · ${v.lines} / ${v.max_lines} 句${turn}` : mine.status,
+        v && !v.ended ? $t`${mine.status} · ${v.lines} / ${v.max_lines} 句${turn}` : mine.status,
         'sp-stage-status'
       )
       if (batch)
         root.append(
           el(
             'p',
-            `换个试法：还有 ${Math.max(0, batch.left - 1)} 条要排，已花 ${Math.round(batch.spent / 1000)}k / ${budget}k tokens`,
+            $t`换个试法：还有 ${Math.max(0, batch.left - 1)} 条要排，已花 ${Math.round(batch.spent / 1000)}k / ${budget}k tokens`,
             'sp-hint'
           )
         )
@@ -627,12 +632,12 @@ export function createStage(store: Store) {
         })
         b.className = how === kind ? 'on' : ''
         b.disabled = kind !== 'improv' && !written
-        if (b.disabled) b.title = '这场戏还没有写好的对白'
+        if (b.disabled) b.title = $t('这场戏还没有写好的对白')
         kinds.append(b)
       }
       if (how !== 'improv' && !written) how = 'improv'
       const problem = stageProblem(store.play, scene, how)
-      const go = button('开拍', () => void start(scene!), 'primary')
+      const go = button($t('开拍'), () => void start(scene!), 'primary')
       go.disabled = !!problem || !!run
       root.append(kinds)
       if (how === 'improv') {
@@ -647,17 +652,17 @@ export function createStage(store: Store) {
           render()
         }
         const capLine = el('label', '', 'sp-field')
-        capLine.append(el('span', '最多几句'), cap)
+        capLine.append(el('span', $t('最多几句')), cap)
         root.append(capLine)
-      } else root.append(el('p', `写好的对白 ${written} 句。`, 'sp-hint'))
+      } else root.append(el('p', $t`写好的对白 ${written} 句。`, 'sp-hint'))
       if (how !== 'read') {
         const once = el('textarea')
         once.rows = 2
-        once.placeholder = '只给这一条的要求（不进剧本）：这回让他先开口、谁都别提那封信……'
+        once.placeholder = $t('只给这一条的要求（不进剧本）：这回让他先开口、谁都别提那封信……')
         once.value = note
         once.oninput = () => (note = once.value)
         const onceLine = el('label', '', 'sp-field long')
-        onceLine.append(el('span', '这一条'), once)
+        onceLine.append(el('span', $t('这一条')), once)
         root.append(onceLine)
       }
       const row = el('div', '', 'sp-side-tools')
@@ -666,10 +671,10 @@ export function createStage(store: Store) {
       // 开拍之前先说大概要花多少：即兴按句数上限估，多半用不完
       if (!problem && how !== 'read') {
         const cost = Math.round(estimateTokens(base(scene), maxLines) / 1000)
-        row.append(el('span', `约 ${cost}k tokens 以内`, 'sp-cost'))
+        row.append(el('span', $t`约 ${cost}k tokens 以内`, 'sp-cost'))
       }
-      const hint = problem ?? (run ? '另一场戏正在排，等它收了再排这一场。' : '')
-      root.append(el('p', hint || `${PLAY_HINT[how]}排出来的只是参考，不动正文。`, 'sp-hint'))
+      const hint = problem ?? (run ? $t('另一场戏正在排，等它收了再排这一场。') : '')
+      root.append(el('p', hint || $t`${PLAY_HINT[how]}排出来的只是参考，不动正文。`, 'sp-hint'))
       if (how !== 'read' && !problem && whatIfs(base(scene)).length) root.append(triesBox(scene))
       if (prompts && how !== 'read') root.append(craftBox())
     }
@@ -677,7 +682,7 @@ export function createStage(store: Store) {
     const past = (takes ?? []).filter((t) => t.scene === scene!.id && t.id !== mine?.take)
     past.forEach((t, i) => root.append(harvest.row(t, past.length - i, past[i + 1], past)))
     if (stageCast(store.play, scene).length && !past.length && !mine && takes)
-      root.append(el('p', '这场戏还没排过。', 'sp-hint'))
+      root.append(el('p', $t('这场戏还没排过。'), 'sp-hint'))
   }
 
   void loadTakes()

@@ -3,6 +3,7 @@ import { pixelIcon } from '../game/pixel'
 import { isCompact, onBack } from '../platform'
 import type { MusicControls, MusicState } from './music'
 import './player.css'
+import { $t } from '../i18n.ts'
 
 /** 播放器与设置页共用同一音量控件；范围值按百分数显示，控制器保持 0–1。 */
 export function musicVolumeControl(music: MusicControls) {
@@ -13,7 +14,7 @@ export function musicVolumeControl(music: MusicControls) {
   range.min = '0'
   range.max = '100'
   range.step = '1'
-  range.setAttribute('aria-label', '音乐音量')
+  range.setAttribute('aria-label', $t('音乐音量'))
   const value = el('output')
   root.append(range, value)
   range.addEventListener('input', () => music.setVolume(Number(range.value) / 100))
@@ -46,46 +47,46 @@ export function createMusicPlayer(
   trigger.setAttribute('aria-haspopup', 'dialog')
   trigger.setAttribute('aria-expanded', 'false')
   const entryText = el('span', '', 'music-entry-title')
-  const compactText = el('span', '音乐', 'music-entry-short')
+  const compactText = el('span', $t('音乐'), 'music-entry-short')
   trigger.append(pixelIcon('note'), entryText, compactText)
   const panel = el('section', '', 'music-player')
   panel.id = `music-player-${options.placement}`
   panel.hidden = true
   panel.setAttribute('role', 'dialog')
   panel.setAttribute('data-music-control', '')
-  panel.setAttribute('aria-label', '音乐播放器')
+  panel.setAttribute('aria-label', $t('音乐播放器'))
   panel.setAttribute('data-map-control', '')
   trigger.setAttribute('aria-controls', panel.id)
   const header = el('header')
-  const heading = el('h2', '小镇电台')
+  const heading = el('h2', $t('小镇电台'))
   heading.tabIndex = -1
-  const dismiss = button('关闭', () => close(), 'music-player-close')
-  dismiss.setAttribute('aria-label', '关闭音乐播放器')
+  const dismiss = button($t('关闭'), () => close(), 'music-player-close')
+  dismiss.setAttribute('aria-label', $t('关闭音乐播放器'))
   header.append(heading, dismiss)
   const title = el('strong', '', 'music-player-title')
   const status = el('p', '', 'music-player-status')
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
   const transport = el('div', '', 'music-transport')
-  const previous = button('上一首', music.previous)
-  const toggle = button('播放音乐', music.toggle, 'music-play-toggle')
-  const next = button('下一首', music.next)
+  const previous = button($t('上一首'), music.previous)
+  const toggle = button($t('播放音乐'), music.toggle, 'music-play-toggle')
+  const next = button($t('下一首'), music.next)
   transport.append(previous, toggle, next)
   const selectLabel = el('label', '', 'music-track-label')
-  selectLabel.append(el('span', '选择曲目'))
+  selectLabel.append(el('span', $t('选择曲目')))
   const select = el('select')
-  select.setAttribute('aria-label', '音乐曲目')
-  const placeholder = new Option('选择一首音乐…', '')
+  select.setAttribute('aria-label', $t('音乐曲目'))
+  const placeholder = new Option($t('选择一首音乐…'), '')
   placeholder.disabled = true
   select.add(placeholder)
   for (const track of music.tracks) select.add(new Option(track.title, track.id))
   select.addEventListener('change', () => music.selectTrack(select.value), { signal })
   selectLabel.append(select)
-  const automatic = button('恢复自动选曲', music.setAutomatic, 'music-automatic')
+  const automatic = button($t('恢复自动选曲'), music.setAutomatic, 'music-automatic')
   const mode = el('p', '', 'music-mode-note')
   const volume = musicVolumeControl(music)
   const volumeRow = el('div', '', 'music-volume-row')
-  volumeRow.append(el('span', '音乐音量'), volume.el)
+  volumeRow.append(el('span', $t('音乐音量')), volume.el)
   panel.append(header, title, status, transport, selectLabel, automatic, mode, volumeRow)
   document.body.append(panel)
 
@@ -160,30 +161,30 @@ export function createMusicPlayer(
   )
   window.addEventListener('resize', place, { signal })
   const render = (state: MusicState) => {
-    const currentTitle = state.track?.title ?? '等待音乐播放'
+    const currentTitle = state.track?.title ?? $t('等待音乐播放')
     const note = !state.enabled
-      ? '音乐已关闭'
+      ? $t('音乐已关闭')
       : state.blocked
-        ? '点击播放，开始收听'
+        ? $t('点击播放，开始收听')
         : state.loading
-          ? '正在载入音乐…'
-          : state.error || (state.track ? '正在播放' : '等待音乐播放')
+          ? $t('正在载入音乐…')
+          : state.error || (state.track ? $t('正在播放') : $t('等待音乐播放'))
     entryText.textContent = state.enabled && state.track ? currentTitle : note
-    trigger.title = `${note}${state.track ? `：${currentTitle}` : ''} · 打开音乐播放器`
+    trigger.title = $t`${note}${state.track ? $t`：${currentTitle}` : ''} · 打开音乐播放器`
     trigger.setAttribute('aria-label', trigger.title)
     trigger.classList.toggle('music-off', !state.enabled)
     title.textContent = currentTitle
     status.textContent = note
     status.classList.toggle('music-error', !!state.error)
-    toggle.textContent = state.blocked || !state.enabled ? '播放音乐' : '关闭音乐'
+    toggle.textContent = state.blocked || !state.enabled ? $t('播放音乐') : $t('关闭音乐')
     toggle.setAttribute('aria-pressed', String(state.enabled && !state.blocked))
     previous.disabled = next.disabled = music.tracks.length < 2
     automatic.disabled = state.mode === 'auto'
-    automatic.textContent = state.mode === 'auto' ? '正在自动选曲' : '恢复自动选曲'
+    automatic.textContent = state.mode === 'auto' ? $t('正在自动选曲') : $t('恢复自动选曲')
     mode.textContent =
       state.mode === 'auto'
-        ? '自动：音乐随小镇、天气与剧情变化。'
-        : '手选：这首曲目循环播放，直到改选或恢复自动。'
+        ? $t('自动：音乐随小镇、天气与剧情变化。')
+        : $t('手选：这首曲目循环播放，直到改选或恢复自动。')
     if (document.activeElement !== select)
       select.value = state.selectedTrack?.id ?? state.track?.id ?? ''
     volume.sync(state.volume)

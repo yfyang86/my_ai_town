@@ -6,20 +6,21 @@ import { button, el } from './dom'
 import type { PropsView } from './pageState'
 import { propPicture } from './picture'
 import type { Action, BodyNeed, Definition, PropCatalog, PropView } from './types'
+import { $t } from '../i18n.ts'
 
 /** 用途筛选：按村民拿它做什么分。分类名和下面 usesOf 的判断要一起改 */
 export const PURPOSES = [
-  { value: '', label: '全部' },
-  { value: 'eat', label: '吃喝' },
-  { value: 'rest', label: '休息' },
-  { value: 'heal', label: '看病' },
-  { value: 'work', label: '干活' },
-  { value: 'read', label: '阅读' },
+  { value: '', label: $t('全部') },
+  { value: 'eat', label: $t('吃喝') },
+  { value: 'rest', label: $t('休息') },
+  { value: 'heal', label: $t('看病') },
+  { value: 'work', label: $t('干活') },
+  { value: 'read', label: $t('阅读') },
 ]
 
 function locationText(p: PropView, localeName: (id: string) => string) {
-  if (p.location?.kind === 'carried') return '随身物品'
-  if (p.location?.kind === 'stored') return '容器内物品'
+  if (p.location?.kind === 'carried') return $t('随身物品')
+  if (p.location?.kind === 'stored') return $t('容器内物品')
   return localeName(p.locale)
 }
 
@@ -61,11 +62,13 @@ function matchesPurpose(view: PropsView, p: PropView) {
 
 /** 格子右上角的状态点：空闲绿、使用中琥珀脉动、其余灰。公告有人在看也还能看，算空闲 */
 function stateOf(view: PropsView, p: PropView) {
-  if (p.withdrawn) return { key: 'off', text: '已撤下' }
-  if (!view.state.connected) return { key: 'off', text: '占用状态未知' }
+  if (p.withdrawn) return { key: 'off', text: $t('已撤下') }
+  if (!view.state.connected) return { key: 'off', text: $t('占用状态未知') }
   if (p.occupants.length && p.readable?.kind === 'bulletin')
-    return { key: 'free', text: '有人在看' }
-  return p.occupants.length ? { key: 'busy', text: '使用中' } : { key: 'free', text: '空闲' }
+    return { key: 'free', text: $t('有人在看') }
+  return p.occupants.length
+    ? { key: 'busy', text: $t('使用中') }
+    : { key: 'free', text: $t('空闲') }
 }
 
 export function renderWorld(view: PropsView, c: PropCatalog, q: string) {
@@ -89,7 +92,7 @@ export function renderWorld(view: PropsView, c: PropCatalog, q: string) {
   if (!items.length) {
     // 一件都没筛出来：只留这句提示，不再挂「0 件」
     const empty = el('div', '', 'ui-empty')
-    empty.append(gameIcon('search'), el('p', '没有符合条件的物品，换个词或放宽筛选试试。'))
+    empty.append(gameIcon('search'), el('p', $t('没有符合条件的物品，换个词或放宽筛选试试。')))
     page.list.append(empty)
     return
   }
@@ -99,7 +102,7 @@ export function renderWorld(view: PropsView, c: PropCatalog, q: string) {
   page.list.append(
     el(
       'p',
-      filtered ? `找到 ${items.length} 件，共 ${total} 件` : `共 ${total} 件物品`,
+      filtered ? $t`找到 ${items.length} 件，共 ${total} 件` : $t`共 ${total} 件物品`,
       'prop-count'
     )
   )
@@ -135,13 +138,13 @@ export function renderWorld(view: PropsView, c: PropCatalog, q: string) {
     const status = stateOf(view, p)
     const tile = button('', () => choose(p), 'ui-tile pw-tile')
     tile.dataset.state = status.key
-    tile.setAttribute('aria-label', `${p.name}，${status.text}`)
+    tile.setAttribute('aria-label', $t`${p.name}，${status.text}`)
     tile.classList.toggle('selected', p.id === state.selected)
     tile.setAttribute('aria-pressed', String(p.id === state.selected))
     tile.append(
       slot(propPicture(p.definition ?? p.id, p.readable ? 'book' : 'bag'), 'sm'),
       el('b', p.name),
-      el('small', p.actions.map((a) => a.label).join('、') || '摆设'),
+      el('small', p.actions.map((a) => a.label).join($t('、')) || $t('摆设')),
       el('i', '', 'pw-state')
     )
     tiles.set(p.id, tile)
@@ -171,7 +174,7 @@ function worldActions(view: PropsView, p: PropView) {
   const locate =
     p.on_map !== false
       ? button(
-          '在地图上定位',
+          $t('在地图上定位'),
           () => {
             view.close()
             deps.onLocate(p.board ?? p.id, p.locale)
@@ -180,9 +183,9 @@ function worldActions(view: PropsView, p: PropView) {
         )
       : null
   const read = p.readable
-    ? button('阅读全文', () => deps.read(p.id), 'primary')
+    ? button($t('阅读全文'), () => deps.read(p.id), 'primary')
     : p.bulletin_board
-      ? button('看上面的公告', () => deps.openBoard(p.id), 'primary')
+      ? button($t('看上面的公告'), () => deps.openBoard(p.id), 'primary')
       : null
   if (read) {
     buttons.push(read)
@@ -192,14 +195,14 @@ function worldActions(view: PropsView, p: PropView) {
     buttons.push(locate)
   }
   const more = el('details', '', 'prop-more')
-  more.append(el('summary', '更多'))
+  more.append(el('summary', $t('更多')))
   const menu = el('div', '', 'prop-more-menu')
-  if (d) menu.append(button('复制并修改', () => view.edit(d), 'ui-btn'))
+  if (d) menu.append(button($t('复制并修改'), () => view.edit(d), 'ui-btn'))
   menu.append(
     button(
-      '移除这个道具',
+      $t('移除这个道具'),
       () => {
-        if (!window.confirm(`确定从小镇移除「${p.name}」？`)) return
+        if (!window.confirm($t`确定从小镇移除「${p.name}」？`)) return
         view.sendWorldCommand('remove_prop', (world_id, request_id) => ({
           type: 'remove_prop',
           request_id,

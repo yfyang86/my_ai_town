@@ -4,6 +4,7 @@ import type { RosterFrame } from '../shell/panel'
 import { personRect, placeBubble, type Rect } from './placement'
 import type { Speech } from './types'
 import './style.css'
+import { $t } from '../i18n.ts'
 type Line = { actor: string; name: string; speech: Speech }
 type Bubble = { line: Line; button: HTMLButtonElement; left: number; choice?: number }
 /** 显示实际台词，连续发言时保留最新一句，完整顺序见历史；暂停后保留最后一句。 */
@@ -121,8 +122,8 @@ export class ChatBubbles {
         const text = document.createElement('span')
         text.textContent = line.speech.text
         button.append(name, text)
-        button.title = '查看这场聊天记录'
-        button.setAttribute('aria-label', `${line.name}说：${line.speech.text}。查看聊天记录`)
+        button.title = $t('查看这场聊天记录')
+        button.setAttribute('aria-label', $t`${line.name}说：${line.speech.text}。查看聊天记录`)
         button.onclick = (e) => {
           e.stopPropagation()
           this.open(line.actor, id)

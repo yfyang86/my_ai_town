@@ -3,6 +3,7 @@ import type { MapDocument } from 'town-shared/mapDocument'
 import { dataFromDocument } from './assets'
 import type { Ground } from './map/pixel/terrain'
 import { TownMap } from './render'
+import { $t } from 'town-shared/i18n'
 
 export function assertHd2dDocument(document: MapDocument) {
   if (
@@ -10,7 +11,7 @@ export function assertHd2dDocument(document: MapDocument) {
     (document.views?.default && document.views.default !== '2d') ||
     document.views?.available?.some((view) => view !== '2d')
   )
-    throw new Error('此地图属于已停用的 3D 版本，存档保留，请使用 HD-2D 小镇')
+    throw new Error($t('此地图属于已停用的 3D 版本，存档保留，请使用 HD-2D 小镇'))
 }
 
 export interface TownMapSetup {

@@ -4,6 +4,7 @@
 import { el } from '../dom'
 import { gameIcon } from '../game/icons'
 import { isCompact, onBack } from '../platform'
+import { $t } from '../i18n.ts'
 
 /** 浮层和下拉框之间、和屏幕边缘之间留的空 */
 const GAP = 6
@@ -215,7 +216,7 @@ function show(select: HTMLSelectElement, keyboard = false) {
   if (sheet) {
     const panel = el('div', '', 'ui-select-sheet')
     panel.append(el('div', '', 'ui-select-grip'))
-    if (label) panel.append(el('h2', label.startsWith('选择') ? label : `选择${label}`))
+    if (label) panel.append(el('h2', label.startsWith('选择') ? label : $t`选择${label}`))
     panel.append(list)
     layer.append(panel)
   } else layer.append(list)

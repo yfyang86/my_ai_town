@@ -8,6 +8,7 @@ import { nextRequestId } from './ids'
 import { iconLabel } from './game/icons'
 import './memory/style.css'
 import { portraitOf } from './portraits'
+import { $t } from './i18n.ts'
 
 interface MemoryDeps {
   send: (obj: ClientMsg) => void
@@ -32,7 +33,7 @@ export function initMemory(deps: MemoryDeps) {
   function request(force = false) {
     if (!resident) return
     if (!force && waitingSince && Date.now() - waitingSince < 6000) return
-    if (waitingSince) view.error('读取记忆暂未回应，正在重试…')
+    if (waitingSince) view.error($t('读取记忆暂未回应，正在重试…'))
     listRequest = nextRequestId()
     waitingSince = Date.now()
     deps.send({ type: 'get_notebook', resident: resident.id, request_id: listRequest, query })
@@ -56,13 +57,13 @@ export function initMemory(deps: MemoryDeps) {
     load(entry, section, offset) {
       return new Promise((resolve, reject) => {
         if (!resident || !lifecycle.isOpen()) {
-          reject(new Error('页面已关闭'))
+          reject(new Error($t('页面已关闭')))
           return
         }
         const request_id = nextRequestId()
         const timer = window.setTimeout(() => {
           pending.delete(request_id)
-          reject(new Error('读取超时，请检查连接'))
+          reject(new Error($t('读取超时，请检查连接')))
         }, 8000)
         pending.set(request_id, { resolve, reject, timer })
         deps.send({
@@ -90,14 +91,14 @@ export function initMemory(deps: MemoryDeps) {
     search.focus()
   }
   $('memory-back').onclick = () => deps.onBack()
-  if (game) iconLabel($('memory-back'), 'close', '关闭')
+  if (game) iconLabel($('memory-back'), 'close', $t('关闭'))
   function reset() {
     listRequest = ''
     waitingSince = 0
     window.clearTimeout(debounce)
     pending.forEach((p) => {
       window.clearTimeout(p.timer)
-      p.reject(new Error('页面已切换'))
+      p.reject(new Error($t('页面已切换')))
     })
     pending.clear()
     query = { category: 'recent', search: '', offset: 0 }
@@ -112,11 +113,11 @@ export function initMemory(deps: MemoryDeps) {
       if (lifecycle.isOpen()) lifecycle.close()
       reset()
       resident = selected
-      $('memory-title').textContent = `${selected.name}的记忆`
+      $('memory-title').textContent = $t`${selected.name}的记忆`
       $('memory-avatar').replaceChildren(
         portraitOf(selected.id, selected.name, 'rv-portrait') ?? ''
       )
-      $('memory-hint').textContent = '经历、认识，以及它们的来处'
+      $('memory-hint').textContent = $t('经历、认识，以及它们的来处')
       view.loading(query)
       lifecycle.open()
     },
@@ -141,7 +142,7 @@ export function initMemory(deps: MemoryDeps) {
           return true
         }
         if (!msg.notebook) {
-          view.error('该村民没有记忆会话')
+          view.error($t('该村民没有记忆会话'))
           return true
         }
         const focus = query.focus
@@ -165,7 +166,7 @@ export function initMemory(deps: MemoryDeps) {
         pending.delete(msg.request_id)
         window.clearTimeout(request.timer)
         if (msg.detail) request.resolve(msg.detail)
-        else request.reject(new Error(msg.error ?? '没有读到这条记录'))
+        else request.reject(new Error(msg.error ?? $t('没有读到这条记录')))
         return true
       }
       return false

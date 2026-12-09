@@ -1,6 +1,7 @@
 // 全部走 OpenAI 兼容传输——base_url 不含 /chat/completions 后缀（host 拼接）。
 // 预置清单按各服务商 2026-11 的官方模型文档维护；玩家添加的模型存在配置里，和预置一起候选。
 import type { ActiveModelChoice, ProviderConfig, ProviderView } from './protocol'
+import { $t } from './i18n.ts'
 
 export interface ProviderPreset {
   id: string
@@ -30,7 +31,7 @@ export const PRESETS: ProviderPreset[] = [
   },
   {
     id: 'zhipu-glm',
-    name: '智谱 GLM',
+    name: $t('智谱 GLM'),
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
     needsKey: true,
     models: [
@@ -55,7 +56,7 @@ export const PRESETS: ProviderPreset[] = [
   },
   {
     id: 'volcengine-ark',
-    name: '火山方舟',
+    name: $t('火山方舟'),
     baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
     needsKey: true,
     models: ['doubao-seed-2-1-turbo-260628', 'glm-5-3-flash-260828'],
@@ -63,7 +64,7 @@ export const PRESETS: ProviderPreset[] = [
   },
   {
     id: 'alibaba-bailian',
-    name: '阿里百炼',
+    name: $t('阿里百炼'),
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     needsKey: true,
     models: [
@@ -81,7 +82,7 @@ export const PRESETS: ProviderPreset[] = [
   },
   {
     id: 'xiaomi-mimo',
-    name: '小米 MiMo',
+    name: $t('小米 MiMo'),
     baseUrl: 'https://api.xiaomimimo.com/v1',
     needsKey: true,
     models: ['mimo-v2.6-pro', 'mimo-v2.6-pro-ultraspeed', 'mimo-v2.6-flash'],
@@ -98,7 +99,7 @@ export const PRESETS: ProviderPreset[] = [
   {
     // 老项目走 Ollama 原生 API；本项目统一 OpenAI 兼容端点
     id: 'ollama',
-    name: 'Ollama（本地）',
+    name: $t('Ollama（本地）'),
     baseUrl: 'http://127.0.0.1:11434/v1',
     needsKey: false,
     models: [],
@@ -114,7 +115,7 @@ export const PRESETS: ProviderPreset[] = [
   },
   {
     id: 'lm-studio',
-    name: 'LM Studio（本地）',
+    name: $t('LM Studio（本地）'),
     baseUrl: 'http://127.0.0.1:1234/v1',
     needsKey: false,
     models: [],
@@ -122,7 +123,7 @@ export const PRESETS: ProviderPreset[] = [
   },
   {
     id: 'custom',
-    name: '自定义（OpenAI 兼容）',
+    name: $t('自定义（OpenAI 兼容）'),
     baseUrl: '',
     needsKey: true,
     models: [],
@@ -131,11 +132,11 @@ export const PRESETS: ProviderPreset[] = [
   {
     // 随游戏带的小模型，世界进程在本机跑；应用带着它时服务端才把它列进配置
     id: 'builtin',
-    name: '内置模型',
+    name: $t('内置模型'),
     baseUrl: '',
     needsKey: false,
-    models: ['小镇村民'],
-    defaultModel: '小镇村民',
+    models: [$t('小镇村民')],
+    defaultModel: $t('小镇村民'),
   },
 ]
 

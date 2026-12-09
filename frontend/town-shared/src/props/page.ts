@@ -18,8 +18,9 @@ import { readPackage, renderLibrary } from './libraryView'
 import { createPropsPageState, type PropsDeps, type PropsView } from './pageState'
 import { PURPOSES, definitionOf, renderWorld } from './worldView'
 import { createPlacing } from './placing'
+import { $t } from '../i18n.ts'
 
-const worldHint = '点选一件物品，看它能做什么、现在能不能用。'
+const worldHint = $t('点选一件物品，看它能做什么、现在能不能用。')
 
 /** 道具页的骨架：页头按钮、筛选条、列表与详情两栏、编辑区、导入文件框 */
 function propsSkeleton(
@@ -35,27 +36,27 @@ function propsSkeleton(
   root.hidden = true
   // 面板可使用整页页头或独立窗口页头
   const toolbar = el('header', '', game ? 'props-toolbar' : 'page-topbar')
-  const heading = el('h1', '道具')
+  const heading = el('h1', $t('道具'))
   heading.id = 'props-title'
-  const status = el('p', '正在读取道具库…', 'prop-status')
+  const status = el('p', $t('正在读取道具库…'), 'prop-status')
   status.setAttribute('aria-live', 'polite')
   const controls = el('div', '', 'props-controls')
   const search = input('', 'prop-search', 'search')
-  search.placeholder = '搜索名称、动作、地点'
+  search.placeholder = $t('搜索名称、动作、地点')
   const searchBox = el('label', '', 'ui-search')
   searchBox.append(gameIcon('search'), search)
   const mode = choice(
-    '显示内容',
+    $t('显示内容'),
     [
-      { value: 'world', label: '场景物品' },
-      { value: 'library', label: '道具库（创作）' },
+      { value: 'world', label: $t('场景物品') },
+      { value: 'library', label: $t('道具库（创作）') },
     ],
     'world',
     actions.filter
   )
-  const location = select([{ id: '', label: '全部地点' }], '', 'prop-location')
-  location.setAttribute('aria-label', '地点')
-  const purpose = choice('用途', PURPOSES, '', actions.filter)
+  const location = select([{ id: '', label: $t('全部地点') }], '', 'prop-location')
+  location.setAttribute('aria-label', $t('地点'))
+  const purpose = choice($t('用途'), PURPOSES, '', actions.filter)
   // 地点和用途只筛场景里的物品，道具库里不出现
   const filters = el('div', '', 'props-filters')
   filters.append(location, purpose.el)
@@ -68,13 +69,13 @@ function propsSkeleton(
   const importFile = input('', 'prop-import', 'file')
   importFile.accept = '.json,application/json'
   importFile.hidden = true
-  const backButton = button(game ? '← 返回' : '← 返回地图', actions.back)
+  const backButton = button(game ? $t('← 返回') : $t('← 返回地图'), actions.back)
   backButton.id = 'props-back'
-  if (game) iconLabel(backButton, 'close', '关闭')
+  if (game) iconLabel(backButton, 'close', $t('关闭'))
   // 创建和导入只在道具库里出现；游戏界面不显示：样式把 developer-tool 隐藏
   const tool = game ? 'developer-tool' : ''
-  const create = button('创建道具', actions.create, tool)
-  const importButton = button('导入道具包', () => importFile.click(), tool)
+  const create = button($t('创建道具'), actions.create, tool)
+  const importButton = button($t('导入道具包'), () => importFile.click(), tool)
   const hintText = el('span', worldHint, 'dim')
   if (game) {
     const title = el('div')
@@ -250,7 +251,7 @@ class PropsPage implements PropsView {
     const p = catalog?.instances.find((i) => i.id === this.cardId)
     const body = this.card.content
     if (!p) {
-      const text = catalog ? '这件物品已不在小镇里。' : '正在读取…'
+      const text = catalog ? $t('这件物品已不在小镇里。') : $t('正在读取…')
       if (this.cardSignature !== text) body.replaceChildren(el('p', text))
       this.cardSignature = text
       return
@@ -260,7 +261,7 @@ class PropsPage implements PropsView {
     if (signature === this.cardSignature) return
     this.cardSignature = signature
     // 镇上其他东西在道具浮窗里看：镜头飞到这件，浮窗列出镇上有什么；地图不支持时开整页
-    const all = button('镇上的道具', () => {
+    const all = button($t('镇上的道具'), () => {
       this.closeCard()
       if (this.placing) this.placing.browse(p.id)
       else this.open(p.id)
@@ -270,7 +271,7 @@ class PropsPage implements PropsView {
       all.className = 'ui-btn ghost'
       buttons.unshift(
         button(
-          '阅读全文',
+          $t('阅读全文'),
           () => {
             this.closeCard()
             this.deps.read(p.id)
@@ -332,7 +333,7 @@ class PropsPage implements PropsView {
   edit(d: Definition | null) {
     const { state, page } = this
     if (!state.catalog || !state.connected) {
-      this.announce('连接后才能编辑道具', true)
+      this.announce($t('连接后才能编辑道具'), true)
       return
     }
     createEditor(
@@ -354,13 +355,13 @@ class PropsPage implements PropsView {
     appearance: Appearance
   ) {
     if (!this.state.connected) {
-      this.announce('连接已断开，请重新连接后保存', true)
+      this.announce($t('连接已断开，请重新连接后保存'), true)
       return
     }
     const request_id = newId()
     this.state.pending.set(request_id, { kind, definition, appearance })
     this.deps.send({ type: kind, request_id, definition })
-    this.announce(kind === 'save_prop' ? '正在保存固定版本…' : '正在校验效果…')
+    this.announce(kind === 'save_prop' ? $t('正在保存固定版本…') : $t('正在校验效果…'))
   }
 
   sendWorldCommand(
@@ -371,7 +372,7 @@ class PropsPage implements PropsView {
     const { catalog, connected, pending } = this.state
     if (!catalog) return false
     if (!connected) {
-      this.announce('连接已断开，无法操作', true)
+      this.announce($t('连接已断开，无法操作'), true)
       return false
     }
     const request_id = newId()
@@ -428,9 +429,9 @@ class PropsPage implements PropsView {
     page.importButton.hidden = !library
     page.filters.hidden = library
     page.list.classList.toggle('as-grid', !library)
-    page.hintText.textContent = library ? '复用道具定义，创建自己的道具。' : worldHint
+    page.hintText.textContent = library ? $t('复用道具定义，创建自己的道具。') : worldHint
     if (!state.catalog) {
-      page.list.append(el('p', '还没收到服务端的道具数据。'))
+      page.list.append(el('p', $t('还没收到服务端的道具数据。')))
       return
     }
     const q = page.search.value.trim().toLowerCase()
@@ -476,11 +477,11 @@ class PropsPage implements PropsView {
     if (placesKey !== this.locationSignature) {
       this.locationSignature = placesKey
       const previous = page.location.value
-      page.location.replaceChildren(new Option('全部地点', ''))
+      page.location.replaceChildren(new Option($t('全部地点'), ''))
       // 公共地点和住宅分两组：住宅一多，公共地点也不会被挤到列表底下
       const groups = [
-        { label: '公共地点', places: next.locations.filter((l) => !l.residential) },
-        { label: '住宅', places: next.locations.filter((l) => l.residential) },
+        { label: $t('公共地点'), places: next.locations.filter((l) => !l.residential) },
+        { label: $t('住宅'), places: next.locations.filter((l) => l.residential) },
       ]
       for (const { label, places } of groups) {
         if (!places.length) continue
@@ -503,7 +504,7 @@ class PropsPage implements PropsView {
     }
     // 数量在列表顶部写了，这里只在有话要说时出声；错误和删除的结果留着
     if (!this.reported && !page.status.classList.contains('error'))
-      this.announce(next.persistent ? '' : '当前运行不保存到磁盘')
+      this.announce(next.persistent ? '' : $t('当前运行不保存到磁盘'))
   }
 
   /** 道具的地点、定义、名字或位置变了才重画地图上的道具 */
@@ -538,7 +539,7 @@ class PropsPage implements PropsView {
       try {
         saveAppearance(`${op.definition.id}@${op.definition.version}`, op.appearance)
       } catch {
-        this.announce('功能已保存，但浏览器未能保存外观。请导出并保留道具包。', true)
+        this.announce($t('功能已保存，但浏览器未能保存外观。请导出并保留道具包。'), true)
       }
       page.editor.hidden = true
       page.mode.value = 'library'
@@ -562,8 +563,8 @@ class PropsPage implements PropsView {
     this.placing?.disconnected()
     this.announce(
       unconfirmed
-        ? '小镇的连接断了，刚才的操作没收到结果；连上后请再看一眼道具列表。'
-        : '小镇的连接断了，正在重新连接；下面是断开前的样子。',
+        ? $t('小镇的连接断了，刚才的操作没收到结果；连上后请再看一眼道具列表。')
+        : $t('小镇的连接断了，正在重新连接；下面是断开前的样子。'),
       unconfirmed
     )
     this.render()

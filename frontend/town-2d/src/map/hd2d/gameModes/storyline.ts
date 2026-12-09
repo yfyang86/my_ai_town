@@ -5,6 +5,7 @@ import { residentPortrait } from 'town-shared/portraits'
 import type { GameModeLook } from '.'
 import { gameModeArt } from './art'
 import './storyline.css'
+import { $t } from 'town-shared/i18n'
 
 // 故事模式的画面：不改着色，地图上一层界面（上帝视角）。
 // 顶上一条横幅：故事的名字、此刻到了哪一幕，左端一条素材画——剧本（开局设置）带自己的素材包
@@ -19,7 +20,7 @@ function stamp(at: number, first: number, days: boolean) {
   const day = Math.floor(at / 1440) - Math.floor(first / 1440) + 1
   const minute = Math.round(at) % 1440
   const hm = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
-  return days ? `第 ${day} 天 ${hm}` : hm
+  return days ? $t`第 ${day} 天 ${hm}` : hm
 }
 
 export class StorylineLook implements GameModeLook {
@@ -87,7 +88,7 @@ export class StorylineLook implements GameModeLook {
       // 整张角色卡放在悬停提示里
       if (full) row.title = full
       row.append(face, el('b', s.name), el('small', sheet ? `${s.role} · ${sheet}` : s.role))
-      if (s.gone) row.append(el('i', '不在了'))
+      if (s.gone) row.append(el('i', $t('不在了')))
       box.append(row)
     }
     return box
@@ -99,7 +100,7 @@ export class StorylineLook implements GameModeLook {
     const first = v.beats[0]?.at ?? 0
     const last = v.beats.at(-1)?.at ?? first
     const days = Math.floor(last / 1440) > Math.floor(first / 1440)
-    box.append(el('h4', '时间线'))
+    box.append(el('h4', $t('时间线')))
     const line = el('ol', '', 'st-beats')
     for (const b of v.beats) {
       const item = el('li', '', b.state)
@@ -109,13 +110,13 @@ export class StorylineLook implements GameModeLook {
     }
     box.append(line)
     if (v.milestones?.length) {
-      box.append(el('h4', '里程碑'))
+      box.append(el('h4', $t('里程碑')))
       const list = el('ul', '', 'st-marks')
       for (const m of v.milestones) {
         const item = el('li', '', m.done ? 'done' : m.missed ? 'missed' : '')
         item.append(el('i', m.done ? '✓' : m.missed ? '✕' : '·'), el('b', m.title))
         const who = this.seat(m.by)?.name
-        item.append(el('small', m.done && m.text ? `${who ?? ''}：${m.text}` : m.detail))
+        item.append(el('small', m.done && m.text ? $t`${who ?? ''}：${m.text}` : m.detail))
         list.append(item)
       }
       box.append(list)
@@ -125,12 +126,12 @@ export class StorylineLook implements GameModeLook {
     if (fight) {
       const result =
         fight.outcome === 'won'
-          ? ' · 打赢了'
+          ? $t(' · 打赢了')
           : fight.outcome === 'lost'
-            ? ' · 打输了'
+            ? $t(' · 打输了')
             : fight.outcome
-              ? ' · 散了'
-              : ` · 第 ${fight.round} 轮`
+              ? $t(' · 散了')
+              : $t` · 第 ${fight.round} 轮`
       box.append(el('h4', `${fight.title}${result}`))
       const list = el('ul', '', 'st-fight')
       fight.zones.forEach((zone, z) => {
@@ -146,10 +147,10 @@ export class StorylineLook implements GameModeLook {
           if (f.hp <= 0) tag.classList.add('down')
           who.append(
             tag,
-            el('small', `${f.hp}/${f.max_hp}${f.state?.length ? ' ' + f.state.join('、') : ''}`)
+            el('small', `${f.hp}/${f.max_hp}${f.state?.length ? ' ' + f.state.join($t('、')) : ''}`)
           )
         }
-        if (!here.length) who.append(el('small', '没有人'))
+        if (!here.length) who.append(el('small', $t('没有人')))
         item.append(who)
         list.append(item)
       })
@@ -158,7 +159,7 @@ export class StorylineLook implements GameModeLook {
     // 开着规则套件：最近掷的几次骰，算式、点数和成败
     const rolls = v.ruleset?.rolls?.slice(-4) ?? []
     if (rolls.length) {
-      box.append(el('h4', '掷骰'))
+      box.append(el('h4', $t('掷骰')))
       const list = el('ul', '', 'st-rolls')
       for (const r of rolls) {
         const item = el('li', '', r.success ? 'done' : r.success === false ? 'missed' : '')
@@ -168,11 +169,13 @@ export class StorylineLook implements GameModeLook {
           el('b', `${this.seat(r.seat)?.name ?? ''} · ${r.what}`),
           el(
             'small',
-            `${r.way}：d20 掷出 ${r.dice.join('、')}` +
-              (r.edge ? `（${r.edge === 'advantage' ? '优势，取高' : '劣势，取低'}）` : '') +
-              `，${sign}${Math.abs(r.modifier)} 共 ${r.total}` +
-              (r.versus !== undefined ? `，对方 ${r.versus}` : '') +
-              (r.dc === undefined ? '' : `，难度 ${r.dc}`)
+            $t`${r.way}：d20 掷出 ${r.dice.join($t('、'))}` +
+              (r.edge
+                ? $t`（${r.edge === 'advantage' ? $t('优势，取高') : $t('劣势，取低')}）`
+                : '') +
+              $t`，${sign}${Math.abs(r.modifier)} 共 ${r.total}` +
+              (r.versus !== undefined ? $t`，对方 ${r.versus}` : '') +
+              (r.dc === undefined ? '' : $t`，难度 ${r.dc}`)
           )
         )
         list.append(item)
@@ -200,16 +203,16 @@ export class StorylineLook implements GameModeLook {
         face.classList.add('st-face')
         head.append(face, el('b', s.name), el('small', s.role))
       }
-      head.append(el('em', line.away ? `${line.occasion} · 没到场` : line.occasion))
+      head.append(el('em', line.away ? $t`${line.occasion} · 没到场` : line.occasion))
       card.append(head, el('p', line.text))
       if (line.reason) {
         const mind = el('div', '', 'st-mind')
-        mind.append(el('b', '心里'), el('span', line.reason))
+        mind.append(el('b', $t('心里')), el('span', line.reason))
         card.append(mind)
       }
     }
     const next = this.seat(v.turn)
-    if (next) card.append(el('div', `●●● ${next.name} 正在想…`, 'st-next'))
+    if (next) card.append(el('div', $t`●●● ${next.name} 正在想…`, 'st-next'))
     return card.childElementCount ? card : null
   }
 }

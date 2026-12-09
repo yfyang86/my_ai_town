@@ -12,6 +12,7 @@ import { detailsOf, type ImportantEvent } from './importantEvents'
 import { isCompact } from './platform'
 import { portraitFor, portraitKey } from './portraits'
 import type { ResidentRegistration, WorldHold } from './protocol'
+import { $t } from './i18n.ts'
 
 /** 手机布局一次只放一张，免得盖满地图 */
 const maxShown = () => (isCompact() ? 1 : 2)
@@ -54,7 +55,9 @@ export function createNotices(
     const names = items.map((e) => e.name)
     const what = first.title.slice(first.name.length)
     const who =
-      items.length === 2 ? names.join('、') : `${names.slice(0, 2).join('、')}等 ${items.length} 人`
+      items.length === 2
+        ? names.join($t('、'))
+        : $t`${names.slice(0, 2).join($t('、'))}等 ${items.length} 人`
     return `${who}${what}`
   }
 
@@ -67,7 +70,7 @@ export function createNotices(
     const names = [...new Set(n.items.map((e) => e.name))]
     body.append(
       el('strong', copy.title, 'notice-title'),
-      el('div', `影响：${names.join('、')}`, 'notice-who'),
+      el('div', $t`影响：${names.join($t('、'))}`, 'notice-who'),
       el('div', copy.line, 'notice-line')
     )
     const details = n.items.map((e) => e.detail).filter((d): d is string => !!d)
@@ -77,7 +80,7 @@ export function createNotices(
     copy.actions.forEach((a, i) =>
       actions.append(button(a.label, () => onFix(a.fix, provider), i === 0 ? 'primary' : ''))
     )
-    actions.append(button('关闭', () => close(n), 'ui-btn ghost'))
+    actions.append(button($t('关闭'), () => close(n), 'ui-btn ghost'))
     body.append(actions)
     box.append(body)
     return box
@@ -106,15 +109,17 @@ export function createNotices(
     )
     const actions = el('div', '', 'notice-actions')
     if (first.kind === 'death' && revive?.ready())
-      actions.append(button('✦ 去复活', () => revive.go(n.items.map((e) => e.actor)), 'primary'))
+      actions.append(
+        button($t('✦ 去复活'), () => revive.go(n.items.map((e) => e.actor)), 'primary')
+      )
     if (who)
       actions.append(
-        button('查看', () => {
+        button($t('查看'), () => {
           onView(who.id)
           close(n)
         })
       )
-    actions.append(button('关闭', () => close(n)))
+    actions.append(button($t('关闭'), () => close(n)))
     box.append(body, actions)
     return box
   }

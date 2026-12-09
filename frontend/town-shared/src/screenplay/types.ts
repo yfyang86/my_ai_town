@@ -1,6 +1,7 @@
 // 编剧室的剧本：和 crates/protocol/src/screenplay.rs 同一个形状（管理服务照那边查）。
 // 剧本是「正本」，写作者自己的文稿；排演出来的东西只有采纳了才进这里。
 import type { ModelChoice } from '../protocol'
+import { $t } from '../i18n.ts'
 
 export const SCREENPLAY_VERSION = 1
 
@@ -97,23 +98,23 @@ export interface ScreenplayRow {
 }
 
 export const SETTING_WORD: Record<ScreenSetting, string> = {
-  int: '内景',
-  ext: '外景',
-  int_ext: '内外景',
+  int: $t('内景'),
+  ext: $t('外景'),
+  int_ext: $t('内外景'),
 }
 export const STATUS_WORD: Record<ScreenSceneStatus, string> = {
-  outline: '大纲',
-  drafted: '写了',
-  played: '排过',
-  locked: '定稿',
+  outline: $t('大纲'),
+  drafted: $t('写了'),
+  played: $t('排过'),
+  locked: $t('定稿'),
 }
 export const ELEMENT_WORD: Record<ScreenElementKind, string> = {
-  action: '动作',
-  character: '人物',
-  parenthetical: '括注',
-  dialogue: '对白',
-  transition: '转场',
-  note: '批注',
+  action: $t('动作'),
+  character: $t('人物'),
+  parenthetical: $t('括注'),
+  dialogue: $t('对白'),
+  transition: $t('转场'),
+  note: $t('批注'),
 }
 export const ELEMENT_KINDS = Object.keys(ELEMENT_WORD) as ScreenElementKind[]
 
@@ -123,7 +124,7 @@ export function freshId(prefix: string, taken: Iterable<{ id: string }>): string
   for (let n = used.size + 1; ; n++) if (!used.has(prefix + n)) return prefix + n
 }
 
-export function newScreenplay(id: string, title = '未命名剧本'): Screenplay {
+export function newScreenplay(id: string, title = $t('未命名剧本')): Screenplay {
   return {
     version: SCREENPLAY_VERSION,
     id,

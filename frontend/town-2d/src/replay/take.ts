@@ -4,6 +4,7 @@
 import { button, el } from 'town-shared/dom'
 import { api } from '../launcher/api'
 import { startReplay, type ReplayInput } from './boot'
+import { $t } from 'town-shared/i18n'
 
 interface Recording {
   header: { started_at: number; ended_at?: number | null }
@@ -28,7 +29,7 @@ export async function playTake(id: string, take: string) {
   const start = first ? ((JSON.parse(first) as { t?: number }).t ?? 0) : 0
   const length = Math.max(1000, (recording.header.ended_at ?? 0) - recording.header.started_at)
   window.__replay!.provide({
-    name: '排演重放',
+    name: $t('排演重放'),
     map: recording.map,
     segments: recording.segments,
     start,
@@ -51,15 +52,15 @@ export async function playTake(id: string, take: string) {
   let speed = 0
   let last = performance.now()
   const bar = el('div', '', 'take-replay-bar')
-  const toggle = button('停', () => {
+  const toggle = button($t('停'), () => {
     playing = !playing
-    toggle.textContent = playing ? '停' : '放'
+    toggle.textContent = playing ? $t('停') : $t('放')
   })
-  const again = button('从头', () => {
+  const again = button($t('从头'), () => {
     aimed = false
     director.seek(start)
     playing = true
-    toggle.textContent = '停'
+    toggle.textContent = $t('停')
   })
   const pace = button('×1', () => {
     speed = (speed + 1) % SPEEDS.length
@@ -76,7 +77,7 @@ export async function playTake(id: string, take: string) {
     if (playing) {
       if (director.time() - start >= length) {
         playing = false
-        toggle.textContent = '放'
+        toggle.textContent = $t('放')
       } else director.play(passed * SPEEDS[speed])
     }
     at.textContent = `${clockText(director.time() - start)} / ${clockText(length)}`

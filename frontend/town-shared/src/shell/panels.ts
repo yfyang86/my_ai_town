@@ -38,6 +38,7 @@ import { rememberPopulation } from '../portraits'
 import { createPanelRegistry, rosterFrame, type RosterMsg, type ShellPanel } from './panel'
 import { createSettingsSession, type SettingsSession } from './settingsSession'
 import { installBackToMaps, installSpeedBar, topbarPanel, type SpeedBar } from './topbar'
+import { $t } from '../i18n.ts'
 
 interface ShellInputs {
   normalSpeed: number
@@ -143,7 +144,7 @@ export function createPanels(input: ShellInputs) {
     onMiracle: (id, kind) => void avatar.miracle(id, kind),
     onAdjustBody: (id, values, done) => {
       const world_id = worldSettings.state()?.world_id
-      if (!world_id) return done(false, '还没读到世界设定')
+      if (!world_id) return done(false, $t('还没读到世界设定'))
       input.save({ type: 'set_resident_body', world_id, resident_id: id, values }, done)
     },
   })
@@ -200,13 +201,13 @@ export function createPanels(input: ShellInputs) {
   const toast = createMapToast($('map'))
   /** 请人入住结束：回到地图，一句话说谁搬进来了、用哪个模型；镜头挪过去 */
   function joined(list: JoinOutcome[], failed: string[], model: ModelOption | null) {
-    for (const reason of failed) events.pushLocal(`没请成：${reason}`, true)
+    for (const reason of failed) events.pushLocal($t`没请成：${reason}`, true)
     if (!list.length) return
     if (pages.residents.isOpen()) pages.residents.close()
     const names = list.map((j) => j.name ?? '').filter(Boolean)
-    const how = model ? `用 ${model.name} 思考` : '连上模型后开始行动'
-    const start = pages.speeds.current() ? '' : ' · 点左上角的 ▶ 让小镇动起来'
-    toast.show(`${namesOf(names)}搬进来了 · ${how}${start}`)
+    const how = model ? $t`用 ${model.name} 思考` : $t('连上模型后开始行动')
+    const start = pages.speeds.current() ? '' : $t(' · 点左上角的 ▶ 让小镇动起来')
+    toast.show($t`${namesOf(names)}搬进来了 · ${how}${start}`)
     lookAt(list[0].resident_id)
   }
   /** 新居民从入口进镇：名册可能晚一帧才带上新人，等一会儿再找 */
@@ -270,7 +271,7 @@ export function createPanels(input: ShellInputs) {
       if (
         unsaved.length &&
         !confirm(
-          `还有没保存的修改：${unsaved.join('、')}。\n「确定」放弃修改并离开；「取消」留下来保存。`
+          $t`还有没保存的修改：${unsaved.join($t('、'))}。\n「确定」放弃修改并离开；「取消」留下来保存。`
         )
       )
         return false
@@ -290,17 +291,17 @@ export function createPanels(input: ShellInputs) {
     const result = await models.connect(
       fix === 'key'
         ? {
-            title: `换个${provider ? ` ${provider} 的` : ''}密钥`,
-            text: '旧的密钥用不了了。贴一个新的，测试通过后村民接着行动。',
-            dismiss: '取消',
-            confirm: '测试并继续',
+            title: $t`换个${provider ? $t` ${provider} 的` : ''}密钥`,
+            text: $t('旧的密钥用不了了。贴一个新的，测试通过后村民接着行动。'),
+            dismiss: $t('取消'),
+            confirm: $t('测试并继续'),
             provider: id,
           }
         : {
-            title: '换一个模型服务',
-            text: '选一个服务、填上密钥，测试通过后用它的村民都改用新的服务接着行动。',
-            dismiss: '取消',
-            confirm: '测试并继续',
+            title: $t('换一个模型服务'),
+            text: $t('选一个服务、填上密钥，测试通过后用它的村民都改用新的服务接着行动。'),
+            dismiss: $t('取消'),
+            confirm: $t('测试并继续'),
           }
     )
     if (result !== 'connected') return
@@ -484,8 +485,8 @@ function register(input: ShellInputs, p: RegisteredParts) {
     events.setClock(msg.clock) // 本地这条也用新世界的时钟，别沿用旧世界的
     events.pushLocal(
       selectedMap.id.startsWith('physiology-')
-        ? `本场景已恢复初始条件，回到 ${msg.clock}，已暂停`
-        : `已重置为空村，回到 ${msg.clock}，已暂停；请村民搬进来后再点开始`
+        ? $t`本场景已恢复初始条件，回到 ${msg.clock}，已暂停`
+        : $t`已重置为空村，回到 ${msg.clock}，已暂停；请村民搬进来后再点开始`
     )
     registry.reset()
   }

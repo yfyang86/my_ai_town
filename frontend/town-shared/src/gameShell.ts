@@ -28,6 +28,7 @@ import { trackMapInsets } from './mapView'
 import { onBack, systemBars } from './platform'
 import { useTownCreation } from './townWorldview'
 import { bindGameModeControls } from './gameModeControls'
+import { $t } from './i18n.ts'
 
 export function startGameShell(
   selectedMap: MapEntry,
@@ -47,7 +48,7 @@ export function startGameShell(
   const game = false
   installLayout()
   $('app-title').textContent = selectedMap.name
-  document.title = `${selectedMap.name} · AI小镇`
+  document.title = $t`${selectedMap.name} · AI小镇`
   const listeners = new AbortController()
   // 重演录像时不连世界，连接换成录像（town-2d 的 replay/）；拍摄页的动态不贴边
   const replay = !!options.connection
@@ -71,14 +72,14 @@ export function startGameShell(
       showConnection(true)
       if (recovered) {
         reconnect.back()
-        events.pushLocal('已重新连上小镇')
+        events.pushLocal($t('已重新连上小镇'))
       }
       panels.registry.connected()
     },
     disconnected() {
       showConnection(false)
       reconnect.lost()
-      events.pushLocal('小镇的连接断了，正在重新连接')
+      events.pushLocal($t('小镇的连接断了，正在重新连接'))
       panels.registry.disconnected()
     },
     reopening: () => reconnect.reopening(),
@@ -86,7 +87,7 @@ export function startGameShell(
     displaced: (message) =>
       reconnect.displaced(message, async () => {
         const entry = await reopenTown(selectedMap.id, false)
-        if (entry.mapHash !== selectedMap.mapHash) throw new Error('地图已变化')
+        if (entry.mapHash !== selectedMap.mapHash) throw new Error($t('地图已变化'))
         selectedMap.endpoint = entry.endpoint
         selectedMap.lease = entry.lease
         connection.resume(entry.endpoint)
@@ -103,7 +104,7 @@ export function startGameShell(
         // 世界进程不在了：请管理服务从存档重新打开，换新地址接着连；之后离开时用新的打开凭证关
         async () => {
           const entry = await reopenTown(selectedMap.id)
-          if (entry.mapHash !== selectedMap.mapHash) throw new Error('地图已变化')
+          if (entry.mapHash !== selectedMap.mapHash) throw new Error($t('地图已变化'))
           selectedMap.endpoint = entry.endpoint
           selectedMap.lease = entry.lease
           return entry.endpoint

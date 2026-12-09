@@ -1,6 +1,7 @@
 import type { AvatarCommand, AvatarLook } from './types'
 import { colorPicker, PRESET_COLORS } from './view'
 import { el } from '../dom'
+import { $t } from '../i18n.ts'
 // 化身外观：地图给出几套像素小人，玩家挑一套。协议里只有颜色，每套外观对应一个固定颜色。
 
 const STORAGE_KEY = 'town.avatar.look-color'
@@ -55,14 +56,14 @@ function lookPicker(
   const root = el('div')
   root.className = 'avatar-looks'
   root.setAttribute('role', 'radiogroup')
-  root.setAttribute('aria-label', '外观')
+  root.setAttribute('aria-label', $t('外观'))
   const colors = looks.map((l) => l.color)
   let value = colors[closestColor(colors, initial)]
   const buttons = looks.map((look, i) => {
     const b = el('button')
     b.type = 'button'
     b.setAttribute('role', 'radio')
-    b.setAttribute('aria-label', `外观 ${i + 1}`)
+    b.setAttribute('aria-label', $t`外观 ${i + 1}`)
     const img = el('img')
     img.src = look.portrait
     img.alt = ''
@@ -109,7 +110,7 @@ export function lookChoice(looks: readonly AvatarLook[] | null) {
   const hasLooks = !!looks?.length
   return {
     hasLooks,
-    caption: hasLooks ? '外观' : '颜色',
+    caption: hasLooks ? $t('外观') : $t('颜色'),
     /** 进入对话框的初始颜色：上次挑的外观、第一套外观或默认色 */
     initial: (hasLooks && rememberedLookColor()) || looks?.[0]?.color || PRESET_COLORS[0],
     picker: (initial: string, onChange: (color: string) => void) =>
@@ -117,7 +118,7 @@ export function lookChoice(looks: readonly AvatarLook[] | null) {
     /** 进入小镇或保存形象的命令；挑的是外观时记住它，下次默认选中 */
     command(kind: 'enter' | 'profile', name: string, color: string): AvatarCommand {
       if (hasLooks) rememberLookColor(color)
-      return { kind, name: name.trim() || '旅人', appearance: { marker: '我', color } }
+      return { kind, name: name.trim() || $t('旅人'), appearance: { marker: '我', color } }
     },
     paintDot: (dot: HTMLElement, color: string) => paintLookDot(dot, looks, color),
   }

@@ -14,6 +14,7 @@ import type { ClientMsg } from '../protocol'
 import type { PauseHint } from '../pauseHint'
 import type { RosterMsg, ShellPanel } from './panel'
 import { newId } from '../ids'
+import { $t } from '../i18n.ts'
 
 /** 点了开始或暂停以后，最多等这么久（毫秒）让名册跟上；还没跟上就以名册为准（命令被拦下、没生效） */
 const CONFIRM_MS = 3000
@@ -37,8 +38,10 @@ export function installSpeedBar(
   $('speeds').replaceChildren(toggle)
   function render(running: boolean) {
     setPixelIcon(icon, running ? 'pause' : 'play')
-    toggle.setAttribute('aria-label', running ? '暂停' : '开始')
-    toggle.title = running ? '暂停世界（空格）' : '开始运行（空格）；没人走动或说话时会自动快进'
+    toggle.setAttribute('aria-label', running ? $t('暂停') : $t('开始'))
+    toggle.title = running
+      ? $t('暂停世界（空格）')
+      : $t('开始运行（空格）；没人走动或说话时会自动快进')
     toggle.classList.toggle('go', !running)
   }
   // 名册来之前先画成暂停、不能点；世界设好并连上后由 worldSettings.ts 放开
@@ -118,7 +121,7 @@ export function installBackToMaps(
   back.onclick = async () => {
     if (!(await release())) return
     back.disabled = true
-    if (note) note.textContent = '保存中…'
+    if (note) note.textContent = $t('保存中…')
     try {
       await closeTown(selectedMap.id, selectedMap.lease)
       closed = true
@@ -126,7 +129,7 @@ export function installBackToMaps(
     } catch (error) {
       back.disabled = false
       if (note) note.textContent = idle
-      events.pushLocal(`没能保存并关闭小镇：${(error as Error).message}`, true)
+      events.pushLocal($t`没能保存并关闭小镇：${(error as Error).message}`, true)
     }
   }
   window.addEventListener('pagehide', () => {
@@ -139,9 +142,9 @@ export function installBackToMaps(
 
 export function showConnection(online: boolean) {
   $('conn-text').hidden = online
-  $('conn-text').textContent = online ? '' : '正在重新连接…'
+  $('conn-text').textContent = online ? '' : $t('正在重新连接…')
   // 悬停只说连没连上，不显示连接地址
-  $('conn').title = online ? '已连上小镇' : '小镇的连接断了，正在重新连接'
+  $('conn').title = online ? $t('已连上小镇') : $t('小镇的连接断了，正在重新连接')
   $('conn').className = online ? 'ok' : ''
 }
 
@@ -150,9 +153,11 @@ function showHolds(msg: RosterMsg) {
   const groups = groupHolds(msg.holds ?? [])
   const flag = $('hold-flag')
   flag.hidden = groups.length === 0
-  flag.textContent = groups.length ? `已暂停：${groups.map((g) => g.copy.short).join('；')}` : ''
+  flag.textContent = groups.length
+    ? $t`已暂停：${groups.map((g) => g.copy.short).join($t('；'))}`
+    : ''
   flag.title = groups
-    .map((g) => `${g.copy.title}（${namesOf(g.holds.map((h) => h.resident))}）`)
+    .map((g) => $t`${g.copy.title}（${namesOf(g.holds.map((h) => h.resident))}）`)
     .join('\n')
   flag.classList.toggle('warn', groups.length > 0 && groups.every((g) => g.copy.tone === 'warn'))
 }
@@ -160,7 +165,7 @@ function showHolds(msg: RosterMsg) {
 /** 「D2 09:08」拆成时钟牌上的大字时刻和小字「第 2 天」 */
 function splitClock(clock: string) {
   const m = /^D(\d+)\s+(\d{1,2}:\d{2})$/.exec(clock.trim())
-  return m ? { day: `第 ${m[1]} 天`, time: m[2] } : { day: '', time: displayClock(clock) }
+  return m ? { day: $t`第 ${m[1]} 天`, time: m[2] } : { day: '', time: displayClock(clock) }
 }
 
 /** 地图上跟着名册变的部分：时钟牌、全镇暂停原因、开始/暂停钮、地图上的暂停与快进提示和化身在场标记 */
@@ -174,7 +179,7 @@ export function topbarPanel(
       const { day, time } = splitClock(msg.clock)
       $('clock').textContent = time
       $('hud-day').textContent = day
-      $('world-facts').textContent = msg.period ?? ''
+      $('world-facts').textContent = $t(msg.period ?? '')
       showHolds(msg)
       const speed = speeds.sync(msg.speed)
       // 还在等名册跟上时这一拍的实际速度也是旧的，不按它提示快进
@@ -198,11 +203,11 @@ export function installMapButtons(
   propsButton.onclick = open.props
   watchProps?.((active) => {
     propsButton.setAttribute('aria-pressed', String(active))
-    propsButton.setAttribute('aria-label', active ? '道具，点一下关上' : '道具')
+    propsButton.setAttribute('aria-label', active ? $t('道具，点一下关上') : $t('道具'))
   })
   const booksButton = $('open-books')
   booksButton.onclick = open.books
-  const booksCount = countBadge(booksButton, '书与公告')
+  const booksCount = countBadge(booksButton, $t('书与公告'))
   const booksBadge = booksButton.querySelector('.ui-count')
   if (booksBadge) booksButton.querySelector('.tool-slot')?.append(booksBadge)
   watchBooks(booksCount)
