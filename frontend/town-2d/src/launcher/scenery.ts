@@ -3,6 +3,7 @@ import { pixelIcon, setPixelIcon, type PixelName } from 'town-shared/game/pixel'
 import { weatherLabels, type WeatherKind } from 'town-shared/weather/types'
 import { skyTone } from '../map/hd2d/daylight'
 import type { LightPalette } from '../map/themes/types'
+import { $t } from 'town-shared/i18n'
 
 // 赏景的景色条：拖天色轨道换时刻，点七种天气，播放时一分钟走完一天。只换选镇页预览的画面，
 // 不连世界、不改存档（接到预览上见 page.ts 的 setScenic）。轨道的颜色是这座镇各个时刻的天色，
@@ -31,11 +32,11 @@ const ICONS: Record<WeatherKind, PixelName> = {
 }
 /** 时段和选曲（audio/scene.ts 的 slotAt）一样分，赏景时换到哪一段就放哪一段的曲子 */
 const SLOTS: Record<TimeSlot, string> = {
-  dawn: '清晨',
-  day: '白天',
-  dusk: '黄昏',
-  night: '夜晚',
-  sleep: '深夜',
+  dawn: $t('清晨'),
+  day: $t('白天'),
+  dusk: $t('黄昏'),
+  night: $t('夜晚'),
+  sleep: $t('深夜'),
 }
 
 /** 「16:40」 */
@@ -72,10 +73,10 @@ export function createSceneryBar(
   track.className = 'scenery-track'
   track.tabIndex = 0
   track.setAttribute('role', 'slider')
-  track.setAttribute('aria-label', '时刻')
+  track.setAttribute('aria-label', $t('时刻'))
   track.setAttribute('aria-valuemin', '0')
   track.setAttribute('aria-valuemax', '1439')
-  track.title = '拖动或点一下换时刻（← → 一刻钟，Shift 一小时）'
+  track.title = $t('拖动或点一下换时刻（← → 一刻钟，Shift 一小时）')
   const band = document.createElement('canvas')
   band.className = 'scenery-band'
   band.width = 480
@@ -100,7 +101,7 @@ export function createSceneryBar(
   const weather = document.createElement('div')
   weather.className = 'scenery-weather'
   weather.setAttribute('role', 'group')
-  weather.setAttribute('aria-label', '天气')
+  weather.setAttribute('aria-label', $t('天气'))
   const kinds = Object.keys(weatherLabels) as WeatherKind[]
   const buttons = kinds.map((kind) => {
     const button = document.createElement('button')
@@ -142,8 +143,8 @@ export function createSceneryBar(
   function renderPlay() {
     setPixelIcon(playIcon, playing ? 'pause' : 'play')
     play.classList.toggle('is-playing', playing)
-    play.setAttribute('aria-label', playing ? '暂停' : '播放一天')
-    play.title = playing ? '暂停（空格）' : '播放：一分钟走完一天（空格）'
+    play.setAttribute('aria-label', playing ? $t('暂停') : $t('播放一天'))
+    play.title = playing ? $t('暂停（空格）') : $t('播放：一分钟走完一天（空格）')
   }
   function setMinutes(minutes: number) {
     value.minutes = ((minutes % 1440) + 1440) % 1440

@@ -11,6 +11,7 @@ import {
   onBuiltin,
   setBuiltinAuto,
 } from './builtin'
+import { $t } from '../i18n.ts'
 
 export interface BuiltinRowsOptions {
   /** 删除前写进提示里的村民：小镇里写名字，首页写「用内置模型的村民」 */
@@ -25,8 +26,8 @@ export function createBuiltinRows(o: BuiltinRowsOptions = {}) {
   const status = el('div', '', 'set-row builtin-status')
   const dot = el('i', '', 'builtin-dot')
   const text = el('div', '', 'set-row-text')
-  const label = el('span', '小镇村民', 'set-row-label')
-  const free = el('span', '免费', 'ui-chip ok')
+  const label = el('span', $t('小镇村民'), 'set-row-label')
+  const free = el('span', $t('免费'), 'ui-chip ok')
   const desc = el('span', '', 'set-row-desc')
   const meter = el('div', '', 'ui-meter builtin-meter')
   const fill = el('span')
@@ -36,31 +37,33 @@ export function createBuiltinRows(o: BuiltinRowsOptions = {}) {
   const action = button('', () => view?.action?.run())
   status.append(dot, text, action)
 
-  const auto = switchControl('有新版本时自动下载', (on) => {
+  const auto = switchControl($t('有新版本时自动下载'), (on) => {
     auto.set(!on)
     void setBuiltinAuto(on)
   })
   const autoRow = settingRow(
-    '有新版本时自动下载',
-    isCompact() ? '只在连着 Wi-Fi 时下，不打断正在玩的小镇' : '在后台下，不打断正在玩的小镇',
+    $t('有新版本时自动下载'),
+    isCompact()
+      ? $t('只在连着 Wi-Fi 时下，不打断正在玩的小镇')
+      : $t('在后台下，不打断正在玩的小镇'),
     auto.el
   )
 
   let confirming = false
-  const remove = button('删除', () => {
+  const remove = button($t('删除'), () => {
     confirming = true
     render()
   })
   remove.className = 'ui-btn danger'
   // 说明先占个位，大小在 render 里写
-  const spaceRow = settingRow('占用空间', '…', remove)
+  const spaceRow = settingRow($t('占用空间'), '…', remove)
   const spaceDesc = spaceRow.querySelector<HTMLElement>('.set-row-desc')
   const confirm = el('div', '', 'set-row builtin-confirm')
   const confirmText = el('div', '', 'set-row-text')
   const confirmDesc = el('span', '', 'set-row-desc')
-  confirmText.append(el('span', '删除内置模型？', 'set-row-label'), confirmDesc)
+  confirmText.append(el('span', $t('删除内置模型？'), 'set-row-label'), confirmDesc)
   const yes = button(
-    '删除',
+    $t('删除'),
     () => {
       confirming = false
       void deleteBuiltin()
@@ -69,7 +72,7 @@ export function createBuiltinRows(o: BuiltinRowsOptions = {}) {
   )
   confirm.append(
     confirmText,
-    button('取消', () => {
+    button($t('取消'), () => {
       confirming = false
       render()
     }),
@@ -99,10 +102,10 @@ export function createBuiltinRows(o: BuiltinRowsOptions = {}) {
     if (s.installed) {
       auto.set(s.auto)
       const users = o.users?.() ?? []
-      confirmDesc.textContent = `${users.length ? users.join('、') : '用内置模型的村民'}会停下，直到重新下载。`
+      confirmDesc.textContent = $t`${users.length ? users.join($t('、')) : $t('用内置模型的村民')}会停下，直到重新下载。`
       if (spaceDesc)
         spaceDesc.textContent =
-          megabytes(s.installed.size) + (s.download ? ' · 换上新版之前会临时多占一份' : '')
+          megabytes(s.installed.size) + (s.download ? $t(' · 换上新版之前会临时多占一份') : '')
       // 正在下载、换新版时不能删
       remove.disabled = !!s.download || !!o.swap?.()
       rows.push(autoRow, confirming ? confirm : spaceRow)

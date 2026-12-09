@@ -1,5 +1,6 @@
 import { isCompact } from 'town-shared/platform'
 import { PIXEL } from './grid'
+import { $t } from 'town-shared/i18n'
 
 /** 一个地图像素占几个设备像素。按钮、双击和捏合停下后只停整数倍，像素边缘清楚；
  *  看全貌的整图档和再缩小一档按容器算，见 levels()。鼠标滚轮按固定比例连续缩放，不落档 */
@@ -426,7 +427,7 @@ export class MapCamera {
     const group = document.createElement('div')
     group.className = 'map-view-presets'
     group.setAttribute('role', 'group')
-    group.setAttribute('aria-label', '取景方式')
+    group.setAttribute('aria-label', $t('取景方式'))
     for (const preset of presets) {
       const button = document.createElement('button')
       button.type = 'button'
@@ -700,7 +701,7 @@ export class MapCamera {
     this.controls = box
     box.className = 'map-zoom'
     box.setAttribute('role', 'group')
-    box.setAttribute('aria-label', '地图缩放')
+    box.setAttribute('aria-label', $t('地图缩放'))
     const button = (text: string, title: string, onClick: () => void) => {
       const b = document.createElement('button')
       b.type = 'button'
@@ -715,18 +716,18 @@ export class MapCamera {
       const r = this.container.getBoundingClientRect()
       return [r.left + r.width / 2, r.top + r.height / 2]
     }
-    this.zoomInBtn = button('+', '放大', () => this.zoomAt(1, ...center()))
-    this.zoomInBtn.setAttribute('aria-label', '放大')
-    this.zoomReadout = button('', '回到整图', () => this.resetView())
+    this.zoomInBtn = button('+', $t('放大'), () => this.zoomAt(1, ...center()))
+    this.zoomInBtn.setAttribute('aria-label', $t('放大'))
+    this.zoomReadout = button('', $t('回到整图'), () => this.resetView())
     this.zoomReadout.className = 'zoom-readout'
     const caption = document.createElement('small')
-    caption.textContent = '整图'
+    caption.textContent = $t('整图')
     this.zoomValue = document.createElement('span')
     this.zoomValue.className = 'zoom-value'
     this.zoomValue.textContent = '100%'
     this.zoomReadout.append(caption, this.zoomValue)
-    this.zoomOutBtn = button('−', '缩小', () => this.zoomAt(-1, ...center()))
-    this.zoomOutBtn.setAttribute('aria-label', '缩小')
+    this.zoomOutBtn = button('−', $t('缩小'), () => this.zoomAt(-1, ...center()))
+    this.zoomOutBtn.setAttribute('aria-label', $t('缩小'))
     // 按钮上的按下 / 双击不能漏给地图：否则会被当成拖拽起点（指针被地图捕获，click 就丢了）或双击放大
     for (const type of ['pointerdown', 'dblclick'] as const) {
       box.addEventListener(type, (ev) => ev.stopPropagation())

@@ -10,6 +10,7 @@ import {
   type ScreenScene,
   type Screenplay,
 } from './types.ts'
+import { $t } from '../i18n.ts'
 
 export type SupaTarget = 'storylines' | 'narration'
 export type SupaMode = 'polish' | 'refactor'
@@ -25,40 +26,48 @@ export const SUPA_STYLES: Record<SupaTarget, SupaStyle[]> = {
   storylines: [
     {
       id: 'interweave',
-      label: '交织',
-      hint: '几条线各有各的人和目的，靠同一件东西或同一场意外一次次撞在一起（《偷拐抢骗》）',
+      label: $t('交织'),
+      hint: $t('几条线各有各的人和目的，靠同一件东西或同一场意外一次次撞在一起（《偷拐抢骗》）'),
     },
     {
       id: 'parallel',
-      label: '平行',
-      hint: '几条线并排发生、互相不知道，交替着讲，最后才碰头（《两杆大烟枪》）',
+      label: $t('平行'),
+      hint: $t('几条线并排发生、互相不知道，交替着讲，最后才碰头（《两杆大烟枪》）'),
     },
-    { id: 'reverse', label: '倒叙', hint: '从结局讲起，一场一场往回走（《记忆碎片》）' },
-    { id: 'frame', label: '套层', hint: '有人在事后讲这个故事，头尾各添一场讲述的戏' },
-    { id: 'rashomon', label: '多视角', hint: '同一件事各人讲一遍，说法对不上（《罗生门》）' },
-    { id: 'linear', label: '拉直', hint: '照事情真正的先后讲，一条线到底' },
+    { id: 'reverse', label: $t('倒叙'), hint: $t('从结局讲起，一场一场往回走（《记忆碎片》）') },
+    { id: 'frame', label: $t('套层'), hint: $t('有人在事后讲这个故事，头尾各添一场讲述的戏') },
+    {
+      id: 'rashomon',
+      label: $t('多视角'),
+      hint: $t('同一件事各人讲一遍，说法对不上（《罗生门》）'),
+    },
+    { id: 'linear', label: $t('拉直'), hint: $t('照事情真正的先后讲，一条线到底') },
   ],
   narration: [
     {
       id: 'first',
-      label: '第一人称',
-      hint: '由一个角色当旁白，用「我」讲，只讲他看得见、想得到的',
+      label: $t('第一人称'),
+      hint: $t('由一个角色当旁白，用「我」讲，只讲他看得见、想得到的'),
       narrator: true,
     },
     {
       id: 'second',
-      label: '第二人称',
-      hint: '动作行对着「你」写：你推开门，你没有回头',
+      label: $t('第二人称'),
+      hint: $t('动作行对着「你」写：你推开门，你没有回头'),
       narrator: true,
     },
-    { id: 'third', label: '旁观', hint: '只写看得见、听得见的，不进任何人的心里，不要旁白' },
+    {
+      id: 'third',
+      label: $t('旁观'),
+      hint: $t('只写看得见、听得见的，不进任何人的心里，不要旁白'),
+    },
     {
       id: 'unreliable',
-      label: '不可靠的叙述者',
-      hint: '旁白往对自己有利的方向说，和画面对不上',
+      label: $t('不可靠的叙述者'),
+      hint: $t('旁白往对自己有利的方向说，和画面对不上'),
       narrator: true,
     },
-    { id: 'none', label: '不要旁白', hint: '去掉旁白，把它交代的事改成看得见的东西' },
+    { id: 'none', label: $t('不要旁白'), hint: $t('去掉旁白，把它交代的事改成看得见的东西') },
   ],
 }
 

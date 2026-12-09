@@ -1,6 +1,7 @@
 import { errorText } from 'town-shared/format'
 import type { CreatorContext } from './creatorContext'
 import { setBusy } from './creatorPreview'
+import { $t } from 'town-shared/i18n'
 
 // 保存当前这一版草稿，默认保存完直接进镇。保存期间整张表单都不能点；保存回来时要求已经改了
 // 就不再离开建镇页。
@@ -31,7 +32,7 @@ export async function saveDraft(
   if (!c.draft || c.saving) return
   const name = c.input('draft-name').value.trim()
   if (!name) {
-    c.status('先给小镇起个名字。')
+    c.status($t('先给小镇起个名字。'))
     c.input('draft-name').focus()
     return
   }
@@ -40,7 +41,7 @@ export async function saveDraft(
   const current = c.draft,
     rev = c.revision
   c.el<HTMLButtonElement>('save-town').disabled = true
-  c.status('正在保存小镇…')
+  c.status($t('正在保存小镇…'))
   try {
     const result = await c.request<{ id: string }>('/save', {
       draft_id: current.id,
@@ -61,7 +62,7 @@ export async function saveDraft(
     })
     if (rev !== c.revision) return
     if (enter) {
-      c.status('已保存，正在进入小镇…')
+      c.status($t('已保存，正在进入小镇…'))
       try {
         await enter(result.id)
         return

@@ -1,5 +1,6 @@
 import type { MapEntry } from 'town-shared/mapDocument'
 import { api } from './api'
+import { $t } from 'town-shared/i18n'
 export type { MapEntry }
 export async function listMaps(): Promise<MapEntry[]> {
   return (await api<{ towns: MapEntry[] }>('')).towns
@@ -7,7 +8,7 @@ export async function listMaps(): Promise<MapEntry[]> {
 /** 打开（或启动）小镇运行服务，返回带连接地址的条目；调用方自己保管它。 */
 export async function openMap(id: string): Promise<MapEntry> {
   const entry = await api<MapEntry>(`/${encodeURIComponent(id)}/open`, {})
-  if (entry.id !== id || !entry.mapHash || !entry.endpoint) throw new Error('小镇身份不一致')
+  if (entry.id !== id || !entry.mapHash || !entry.endpoint) throw new Error($t('小镇身份不一致'))
   return entry
 }
 export function gameUrl(map: MapEntry) {

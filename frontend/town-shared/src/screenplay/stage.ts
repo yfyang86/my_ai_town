@@ -18,6 +18,7 @@ import {
   type ScreenScene,
   type Screenplay,
 } from './types.ts'
+import { $t } from '../i18n.ts'
 
 /** 一场戏最少、最多在场几个人（和内核的片场一致） */
 export const STAGE_CAST = { min: 2, max: 8 }
@@ -54,11 +55,12 @@ export function stageProblem(
   how: StagePlay = 'improv'
 ): string | null {
   const cast = stageCast(play, scene)
-  if (cast.length < STAGE_CAST.min) return '这场戏要有两个以上在场的角色才能排'
-  if (cast.length > STAGE_CAST.max) return `一场戏最多排 ${STAGE_CAST.max} 个在场的角色`
-  if (new Set(cast.map((c) => c.name.trim())).size !== cast.length) return '在场的角色里有重名的'
-  if (cast.some((c) => !c.name.trim())) return '在场的角色里有没起名字的'
-  if (how !== 'improv' && !stageScript(play, scene).length) return '排练和围读要先有写好的对白'
+  if (cast.length < STAGE_CAST.min) return $t('这场戏要有两个以上在场的角色才能排')
+  if (cast.length > STAGE_CAST.max) return $t`一场戏最多排 ${STAGE_CAST.max} 个在场的角色`
+  if (new Set(cast.map((c) => c.name.trim())).size !== cast.length)
+    return $t('在场的角色里有重名的')
+  if (cast.some((c) => !c.name.trim())) return $t('在场的角色里有没起名字的')
+  if (how !== 'improv' && !stageScript(play, scene).length) return $t('排练和围读要先有写好的对白')
   return null
 }
 
@@ -108,7 +110,7 @@ export function soFar(play: Screenplay, scene: ScreenScene, character: string): 
     .slice(0, Math.max(at, 0))
     .map((s, i) => ({ s, n: i + 1 }))
     .filter(({ s }) => s.present?.includes(character) && s.synopsis?.trim())
-    .map(({ s, n }) => `第 ${n} 场（${headingText(play, s)}）：${s.synopsis!.trim()}`)
+    .map(({ s, n }) => $t`第 ${n} 场（${headingText(play, s)}）：${s.synopsis!.trim()}`)
   let text = lines.join('\n')
   while (text.length > SO_FAR_CHARS && lines.length > 1) {
     lines.shift()
@@ -116,7 +118,10 @@ export function soFar(play: Screenplay, scene: ScreenScene, character: string): 
   }
   // 脉络里记着他在前面哪一场知道了哪些关键的事：单列出来，比梗概靠得住
   const facts = knownEvents(play, at, character).map((e) => e.text.trim())
-  return joined(text.slice(-SO_FAR_CHARS), facts.length ? `已经知道的事：${facts.join('；')}` : '')
+  return joined(
+    text.slice(-SO_FAR_CHARS),
+    facts.length ? $t`已经知道的事：${facts.join($t('；'))}` : ''
+  )
 }
 
 /** 照一份场次编号的单子排场次：单子上有的照单子，没列的照剧本次序跟在后面 */
@@ -170,13 +175,15 @@ export function stageScene(play: Screenplay, scene: ScreenScene, o: StageOptions
   const direction = joined(
     play.direction,
     scene.direction,
-    o.note?.trim() && `这一条的要求：${o.note.trim()}`
+    o.note?.trim() && $t`这一条的要求：${o.note.trim()}`,
+    (foreign(play) || undefined) &&
+      'The script is not written in Chinese. Write everything in the language of the script: what you say, the bracketed action, and your private thoughts too.'
   )
   const place = (location?.place ?? location?.name)?.trim()
   const play_ = o.play ?? 'improv'
   return {
-    title: play.title.trim() || '未命名',
-    heading: headingText(play, scene) || '一场戏',
+    title: play.title.trim() || $t('未命名'),
+    heading: headingText(play, scene) || $t('一场戏'),
     ...(place && { place }),
     ...(scene.synopsis?.trim() && { synopsis: scene.synopsis.trim() }),
     ...(direction && { direction }),
@@ -189,12 +196,12 @@ export function stageScene(play: Screenplay, scene: ScreenScene, o: StageOptions
 }
 
 const PART_WORD = {
-  wants: '想要',
-  obstacle: '挡着他的',
-  hides: '瞒着',
-  enters: '怎么进来',
-  knows: '知道的',
-  direction: '给他的话',
+  wants: $t('想要'),
+  obstacle: $t('挡着他的'),
+  hides: $t('瞒着'),
+  enters: $t('怎么进来'),
+  knows: $t('知道的'),
+  direction: $t('给他的话'),
 } as const
 
 /** 两条排演带的设置差在哪（给「和上一条比」看）：只说哪一栏变了 */
@@ -204,15 +211,15 @@ export function stageDiff(now: StageScene | undefined, before: StageScene | unde
   const differs = (a: unknown, b: unknown) => JSON.stringify(a ?? '') !== JSON.stringify(b ?? '')
   // 句数上限只在即兴里算数，写好的对白只在排练和围读里用到：换了排法就不再重复报这两样
   const same = (now.play ?? 'improv') === (before.play ?? 'improv')
-  if (!same) changed.push('排法')
-  if (same && differs(now.max_lines, before.max_lines)) changed.push('句数上限')
-  if (differs(now.synopsis, before.synopsis)) changed.push('梗概')
-  if (differs(now.direction, before.direction)) changed.push('导演的要求')
-  if (same && differs(now.script, before.script)) changed.push('写好的对白')
-  if (differs(now.craft, before.craft)) changed.push('怎么演')
-  if (differs(now.place, before.place)) changed.push('地点')
+  if (!same) changed.push($t('排法'))
+  if (same && differs(now.max_lines, before.max_lines)) changed.push($t('句数上限'))
+  if (differs(now.synopsis, before.synopsis)) changed.push($t('梗概'))
+  if (differs(now.direction, before.direction)) changed.push($t('导演的要求'))
+  if (same && differs(now.script, before.script)) changed.push($t('写好的对白'))
+  if (differs(now.craft, before.craft)) changed.push($t('怎么演'))
+  if (differs(now.place, before.place)) changed.push($t('地点'))
   const names = (s: StageScene) => s.cast.map((p) => p.name)
-  if (differs(names(now), names(before))) changed.push('在场的人')
+  if (differs(names(now), names(before))) changed.push($t('在场的人'))
   for (const part of now.cast) {
     const old = before.cast.find((p) => p.name === part.name)
     if (!old) continue
@@ -220,6 +227,21 @@ export function stageDiff(now: StageScene | undefined, before: StageScene | unde
       if (differs(part[key], old[key])) changed.push(`${part.name}${PART_WORD[key]}`)
   }
   return changed
+}
+
+const clip = (text: string, max: number) => {
+  const chars = Array.from(text.trim())
+  return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : chars.join('')
+}
+
+/** 文稿不是用中文写的（看梗概和正文，不看界面的语言）：排演时请角色照文稿的语言说话 */
+function foreign(play: Screenplay): boolean {
+  const text = play.scenes
+    .map((s) => (s.synopsis ?? '') + (s.elements ?? []).map((e) => e.text).join(''))
+    .join('')
+  const han = text.match(/[\u4e00-\u9fff]/g)?.length ?? 0
+  const letters = text.match(/\p{L}/gu)?.length ?? 0
+  return letters > 0 && han * 5 < letters
 }
 
 /** 把临时世界摆好的开局计划：世界观、关掉饥渴困、在场角色入住、打开片场 */
@@ -236,7 +258,7 @@ export function stagePlan(
     {
       kind: 'worldview',
       text:
-        `这里在排《${play.title.trim() || '未命名'}》里的一场戏，镇上的人都是戏里的角色。` +
+        $t`这里在排《${play.title.trim() || $t('未命名')}》里的一场戏，镇上的人都是戏里的角色。` +
         (premise ? `\n${premise}` : ''),
     },
     {
@@ -253,7 +275,8 @@ export function stagePlan(
           name: c.name.trim(),
           age: c.age ?? '',
           gender: c.gender ?? '',
-          intro: c.intro ?? '',
+          // 入住时一句话介绍最多 80 字（host::library）；英文的介绍容易超，超了截掉，不让整条排演开不了
+          intro: clip(c.intro ?? '', 80),
           tags: c.tags ?? [],
           personality: c.personality ?? '',
           speech: c.speech ?? '',

@@ -23,6 +23,7 @@ import {
 import { headingText, type ScreenEvent, type ScreenScene } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 import type { Store } from './store'
+import { $t } from 'town-shared/i18n'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const svg = (tag: string, attrs: Record<string, string | number>, text = '') => {
@@ -36,14 +37,14 @@ const STEP_MS = 1800
 const ORDERS: [SceneOrder, string, string][] = [
   [
     'story',
-    '故事时间',
-    '事情真正的先后。剧本不照时间讲（倒叙、插叙）时在这里排，角色「已经知道的事」照它算。',
+    $t('故事时间'),
+    $t('事情真正的先后。剧本不照时间讲（倒叙、插叙）时在这里排，角色「已经知道的事」照它算。'),
   ],
-  ['cut', '剧本次序', '剪出来的样子：观众看到的先后。'],
+  ['cut', $t('剧本次序'), $t('剪出来的样子：观众看到的先后。')],
   [
     'dream',
-    '梦的次序',
-    '另排一种放法：倒着、两头交错、打散，看看换个讲法观众先知道什么。只在这里重放，不动剧本。',
+    $t('梦的次序'),
+    $t('另排一种放法：倒着、两头交错、打散，看看换个讲法观众先知道什么。只在这里重放，不动剧本。'),
   ],
 ]
 const short = (text: string, n: number) => (text.length > n ? `${text.slice(0, n)}…` : text)
@@ -82,7 +83,7 @@ export function createThreads(store: Store, close: () => void) {
     blank.value = ''
     pick.append(blank)
     play().scenes.forEach((s, i) => {
-      const o = el('option', `第 ${i + 1} 场`)
+      const o = el('option', $t`第 ${i + 1} 场`)
       o.value = s.id
       pick.append(o)
     })
@@ -103,12 +104,12 @@ export function createThreads(store: Store, close: () => void) {
         store.select({ kind: 'scene', id: s.id })
         close()
       })
-      go.title = '去这场戏'
+      go.title = $t('去这场戏')
       th.append(go)
       head.append(th)
     }
     const happens = el('tr', '', 'happens')
-    happens.append(el('th', '发生的事'))
+    happens.append(el('th', $t('发生的事')))
     for (const s of t.scenes) {
       const td = el('td')
       for (const e of s.events) {
@@ -134,16 +135,16 @@ export function createThreads(store: Store, close: () => void) {
         const tips: string[] = []
         if (cell.present) {
           td.append(el('span', cell.hides ? '◎' : '●', 'sp-present'))
-          if (cell.wants) tips.push(`想要：${cell.wants}`)
-          if (cell.hides) tips.push(`瞒着：${cell.hides}`)
+          if (cell.wants) tips.push($t`想要：${cell.wants}`)
+          if (cell.hides) tips.push($t`瞒着：${cell.hides}`)
         }
         if (cell.learns.length) {
           td.append(el('span', '◆'.repeat(Math.min(3, cell.learns.length)), 'sp-event-mark'))
-          tips.push(...cell.learns.map((e) => `这一场知道了：${e.text}`))
+          tips.push(...cell.learns.map((e) => $t`这一场知道了：${e.text}`))
         }
         if (cell.present && cell.known) {
           td.append(el('i', String(cell.known)))
-          tips.push(`进这场戏时已经知道 ${cell.known} 件事`)
+          tips.push($t`进这场戏时已经知道 ${cell.known} 件事`)
         }
         td.title = tips.join('\n')
         tr.append(td)
@@ -189,14 +190,14 @@ export function createThreads(store: Store, close: () => void) {
       tabs.append(tab)
     }
     const whole = from === 0 && to === scenes.length - 1
-    const all = button('看全部', () => {
+    const all = button($t('看全部'), () => {
       stop()
       from = 0
       to = Infinity
       drawGraph()
     })
     all.disabled = whole && !timer
-    const go = button(timer ? '⏸ 停' : '▶ 重放', () => {
+    const go = button(timer ? $t('⏸ 停') : $t('▶ 重放'), () => {
       replay()
       drawGraph()
     })
@@ -214,7 +215,7 @@ export function createThreads(store: Store, close: () => void) {
         else from = to = i
         drawGraph()
       }
-      chip.title = [`第 ${n} 场　${headingText(play(), s)}`, s.synopsis?.trim()]
+      chip.title = [$t`第 ${n} 场　${headingText(play(), s)}`, s.synopsis?.trim()]
         .filter(Boolean)
         .join('\n')
       chip.classList.toggle('in', i >= from && i <= to)
@@ -240,11 +241,11 @@ export function createThreads(store: Store, close: () => void) {
     }
     const sliders = el('div', '', 'sp-timebar-sliders')
     sliders.append(
-      slide('从', from, (v) => {
+      slide($t('从'), from, (v) => {
         from = v
         to = Math.max(to, v)
       }),
-      slide('到', to, (v) => {
+      slide($t('到'), to, (v) => {
         to = v
         from = Math.min(from, v)
       })
@@ -254,7 +255,7 @@ export function createThreads(store: Store, close: () => void) {
     bar.append(
       el(
         'p',
-        '数字是剧本里的第几场。点一场只看它，按住 Shift 再点框出一段；有下划线的场次里记着事。',
+        $t('数字是剧本里的第几场。点一场只看它，按住 Shift 再点框出一段；有下划线的场次里记着事。'),
         'sp-hint'
       )
     )
@@ -273,16 +274,16 @@ export function createThreads(store: Store, close: () => void) {
       from = to = from + by
       changed()
     }
-    const back = button('◀ 往前挪', move(-1))
-    const forth = button('往后挪 ▶', move(1))
+    const back = button($t('◀ 往前挪'), move(-1))
+    const forth = button($t('往后挪 ▶'), move(1))
     back.disabled = !one || from === 0
     forth.disabled = !one || from === scenes.length - 1
-    row.append(el('span', one ? `第 ${sceneNo(one.id)} 场` : '点一场再挪：'), back, forth)
+    row.append(el('span', one ? $t`第 ${sceneNo(one.id)} 场` : $t('点一场再挪：')), back, forth)
     if (kind === 'dream') {
       const presets: [DreamPreset, string][] = [
-        ['reverse', '倒着放'],
-        ['braid', '两头交错'],
-        ['shuffle', '打散'],
+        ['reverse', $t('倒着放')],
+        ['braid', $t('两头交错')],
+        ['shuffle', $t('打散')],
       ]
       for (const [preset, label] of presets)
         row.append(
@@ -296,7 +297,7 @@ export function createThreads(store: Store, close: () => void) {
     }
     if (play()[key]?.length)
       row.append(
-        button(kind === 'story' ? '还原成剧本次序' : '清掉我排的', () => {
+        button(kind === 'story' ? $t('还原成剧本次序') : $t('清掉我排的'), () => {
           delete play()[key]
           changed()
         })
@@ -308,11 +309,11 @@ export function createThreads(store: Store, close: () => void) {
     const box = el('ol', '', 'sp-happened')
     for (const h of happened(play(), scenes)) {
       const item = el('li', '', h.scene === now ? 'now' : '')
-      item.append(el('b', `第 ${h.n} 场　${headingText(play(), h.scene)}`))
+      item.append(el('b', $t`第 ${h.n} 场　${headingText(play(), h.scene)}`))
       if (h.scene.synopsis?.trim()) item.append(el('p', h.scene.synopsis.trim(), 'sp-hint'))
       for (const e of h.events) item.append(el('p', `◆ ${e.text}`, 'sp-happened-event'))
       for (const t of h.told)
-        item.append(el('p', `${person(t.character)}知道了：${t.event.text}`, 'sp-happened-told'))
+        item.append(el('p', $t`${person(t.character)}知道了：${t.event.text}`, 'sp-happened-told'))
       box.append(item)
     }
     return box
@@ -326,10 +327,10 @@ export function createThreads(store: Store, close: () => void) {
     const now = timer ? scenes[to] : undefined
     const title =
       range.length === scenes.length
-        ? '整部戏里发生的'
+        ? $t('整部戏里发生的')
         : range.length === 1
-          ? '这一场里发生的'
-          : `这 ${range.length} 场里发生的`
+          ? $t('这一场里发生的')
+          : $t`这 ${range.length} 场里发生的`
     section.replaceChildren(
       timeBar(scenes),
       graphBox(range, now),
@@ -369,8 +370,8 @@ export function createThreads(store: Store, close: () => void) {
           'title',
           {},
           e.kind === 'together'
-            ? `${a.label}和${b.label}同场 ${e.weight} 次`
-            : `${a.label}${e.kind === 'witness' ? '当场知道' : '后来才知道'}：${b.label}`
+            ? $t`${a.label}和${b.label}同场 ${e.weight} 次`
+            : $t`${a.label}${e.kind === 'witness' ? $t('当场知道') : $t('后来才知道')}：${b.label}`
         )
       )
       box.append(line)
@@ -408,7 +409,7 @@ export function createThreads(store: Store, close: () => void) {
       else text.value = e.text
       changed()
     }
-    const where = sceneSelect(e.scene, '哪一场还没定', (id) => {
+    const where = sceneSelect(e.scene, $t('哪一场还没定'), (id) => {
       if (id) e.scene = id
       else delete e.scene
       changed()
@@ -417,25 +418,25 @@ export function createThreads(store: Store, close: () => void) {
     top.append(
       text,
       where,
-      button('删', () => {
+      button($t('删'), () => {
         play().events = play().events!.filter((x) => x !== e)
         changed()
       })
     )
     const who = el('div', '', 'sp-event-who')
-    who.append(el('span', '知道的人：'))
+    who.append(el('span', $t('知道的人：')))
     for (const l of e.learns ?? []) {
-      const chip = button(`${person(l.character)} · 第 ${sceneNo(l.scene)} 场 ×`, () => {
+      const chip = button($t`${person(l.character)} · 第 ${sceneNo(l.scene)} 场 ×`, () => {
         e.learns = e.learns!.filter((x) => x !== l)
         changed()
       })
-      chip.title = '点一下去掉'
+      chip.title = $t('点一下去掉')
       who.append(chip)
     }
     const rest = play().characters.filter((c) => !e.learns?.some((l) => l.character === c.id))
     if (rest.length && play().scenes.length) {
       const add = el('select')
-      const blank = el('option', '加一个人…')
+      const blank = el('option', $t('加一个人…'))
       blank.value = ''
       add.append(blank)
       for (const c of rest) {
@@ -443,14 +444,14 @@ export function createThreads(store: Store, close: () => void) {
         o.value = c.id
         add.append(o)
       }
-      const when = sceneSelect(e.scene ?? play().scenes[0].id, '哪一场', () => {})
-      when.title = '他在哪一场知道的'
+      const when = sceneSelect(e.scene ?? play().scenes[0].id, $t('哪一场'), () => {})
+      when.title = $t('他在哪一场知道的')
       add.onchange = () => {
         if (!add.value || !when.value) return
         e.learns = [...(e.learns ?? []), { character: add.value, scene: when.value }]
         changed()
       }
-      who.append(add, el('span', '在'), when, el('span', '知道'))
+      who.append(add, el('span', $t('在')), when, el('span', $t('知道')))
     }
     row.append(top, who)
     return row
@@ -461,11 +462,11 @@ export function createThreads(store: Store, close: () => void) {
     for (const e of play().events ?? []) box.append(eventRow(e))
     if (!play().events?.length)
       box.append(
-        el('p', '还没记下关键的事。记一件：谁做了什么、哪个秘密——后面的戏要用到的。', 'sp-hint')
+        el('p', $t('还没记下关键的事。记一件：谁做了什么、哪个秘密——后面的戏要用到的。'), 'sp-hint')
       )
     const add = el('div', '', 'sp-event-top')
     const text = el('input')
-    text.placeholder = '一句话记一件事：阿潮把没报关的箱子藏进了船舱'
+    text.placeholder = $t('一句话记一件事：阿潮把没报关的箱子藏进了船舱')
     text.value = draft
     text.oninput = () => (draft = text.value)
     const here = store.scene() ?? play().scenes[0]
@@ -478,9 +479,9 @@ export function createThreads(store: Store, close: () => void) {
     text.onkeydown = (ev) => {
       if (ev.key === 'Enter') note()
     }
-    const put = button(here ? `记在第 ${sceneNo(here.id)} 场` : '记下', note)
-    put.title = '发生在选中的那场戏，在场的人默认当场知道；记下以后再改'
-    const find = button(busy ? '在找…' : '让模型从大纲里找', () => {
+    const put = button(here ? $t`记在第 ${sceneNo(here.id)} 场` : $t('记下'), note)
+    put.title = $t('发生在选中的那场戏，在场的人默认当场知道；记下以后再改')
+    const find = button(busy ? $t('在找…') : $t('让模型从大纲里找'), () => {
       if (busy) return
       busy = true
       error = ''
@@ -507,18 +508,18 @@ export function createThreads(store: Store, close: () => void) {
           render()
         })
     })
-    find.title = '调一次模型；找出来的一件一件给你看，点了才记下'
+    find.title = $t('调一次模型；找出来的一件一件给你看，点了才记下')
     add.append(text, put, find)
     box.append(add)
     if (error) box.append(el('p', error, 'sp-error'))
     for (const e of proposed) {
       const row = el('div', '', 'sp-event proposed')
       const who = (e.learns ?? [])
-        .map((l) => `${person(l.character)}（第 ${sceneNo(l.scene)} 场）`)
-        .join('、')
+        .map((l) => $t`${person(l.character)}（第 ${sceneNo(l.scene)} 场）`)
+        .join($t('、'))
       row.append(
-        el('p', `${e.scene ? `第 ${sceneNo(e.scene)} 场　` : ''}${e.text}`),
-        el('p', who ? `知道的人：${who}` : '没写谁知道', 'sp-hint')
+        el('p', `${e.scene ? $t`第 ${sceneNo(e.scene)} 场　` : ''}${e.text}`),
+        el('p', who ? $t`知道的人：${who}` : $t('没写谁知道'), 'sp-hint')
       )
       const tools = el('div', '', 'sp-side-tools')
       const drop = () => {
@@ -526,7 +527,7 @@ export function createThreads(store: Store, close: () => void) {
         render()
       }
       tools.append(
-        button('记下', () => {
+        button($t('记下'), () => {
           // 编号重新给：模型提的那批和手上已有的可能撞
           const made = newEvent(play(), undefined, e.text)
           play().events = [
@@ -536,7 +537,7 @@ export function createThreads(store: Store, close: () => void) {
           proposed = proposed.filter((x) => x !== e)
           changed()
         }),
-        button('不要', drop)
+        button($t('不要'), drop)
       )
       row.append(tools)
       box.append(row)
@@ -546,26 +547,30 @@ export function createThreads(store: Store, close: () => void) {
 
   function render() {
     const head = el('div', '', 'sp-report-head')
-    head.append(el('h2', `${play().title} · 脉络`), button('回到正文', close))
+    head.append(el('h2', $t`${play().title} · 脉络`), button($t('回到正文'), close))
     const problems = threadProblems(play())
     const warn = el('ul', '', 'sp-thread-problems')
     for (const p of problems) warn.append(el('li', p))
     root.replaceChildren(
       head,
-      el('h3', '时间线'),
+      el('h3', $t('时间线')),
       el(
         'p',
-        '● 在场　◎ 在场并且瞒着什么　◆ 这一场知道了一件事　数字是进这场戏时已经知道几件。停在格子上看细的。',
+        $t(
+          '● 在场　◎ 在场并且瞒着什么　◆ 这一场知道了一件事　数字是进这场戏时已经知道几件。停在格子上看细的。'
+        ),
         'sp-hint'
       ),
       timelineBox(),
-      ...(problems.length ? [el('h3', '对不上的地方'), warn] : []),
-      el('h3', '关键的事'),
+      ...(problems.length ? [el('h3', $t('对不上的地方')), warn] : []),
+      el('h3', $t('关键的事')),
       eventsBox(),
-      el('h3', '关系图'),
+      el('h3', $t('关系图')),
       el(
         'p',
-        '圆是人物（出场越多越大），方块是事。人和人：同场越多线越粗；人和事：实线是当场知道，虚线是后来才知道。点一个点只看它连着的。',
+        $t(
+          '圆是人物（出场越多越大），方块是事。人和人：同场越多线越粗；人和事：实线是当场知道，虚线是后来才知道。点一个点只看它连着的。'
+        ),
         'sp-hint'
       ),
       section

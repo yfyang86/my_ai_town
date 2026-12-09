@@ -258,6 +258,22 @@ pub struct TakeLine<'a> {
     pub thought: &'a str,
 }
 
+/// 文稿不是用中文写的时候，在题面后面添一句：给人看的字照文稿的语言写。
+/// 看的是文稿本身（`sample`：提纲、梗概、台词），不是界面的语言；中文文稿的题面一字不变。
+pub fn in_script_language(prompt: String, sample: &str) -> String {
+    let han = sample
+        .chars()
+        .filter(|c| ('\u{4e00}'..='\u{9fff}').contains(c))
+        .count();
+    let letters = sample.chars().filter(|c| c.is_alphabetic()).count();
+    if letters == 0 || han * 5 >= letters {
+        return prompt;
+    }
+    format!(
+        "{prompt}\n\n这份文稿不是用中文写的：你写给人看的文字（梗概、叙述、对白、回答、说明）一律用文稿本身的语言，人名地名照原样；JSON 的键名、格式和上面规定的取值不变。\nThe script is not in Chinese: write every human-readable string in the script's own language."
+    )
+}
+
 /// 问角色、整理成页时带进题面的台词最多这么多句：放不下时留靠后的
 const TAKE_LINES_SHOWN: usize = 80;
 pub const QUESTION_MAX_CHARS: usize = 400;

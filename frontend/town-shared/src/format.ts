@@ -1,4 +1,5 @@
 /** 模拟时钟与错误文本的统一格式。 */
+import { $t } from './i18n.ts'
 const MINUTES_PER_DAY = 1440
 
 function dayAndTime(at: number): { day: number; time: string } {
@@ -12,13 +13,13 @@ function dayAndTime(at: number): { day: number; time: string } {
 /** 「第 N 天 HH:MM」，用于聊天记录与记忆页。 */
 export function clock(at: number): string {
   const { day, time } = dayAndTime(at)
-  return `第 ${day} 天 ${time}`
+  return $t`第 ${day} 天 ${time}`
 }
 
 /** 「11:47」；和 now 不在同一天时写「第 2 天 08:47」 */
 export function clockNear(at: number, now: number): string {
   const { day, time } = dayAndTime(at)
-  return day === dayAndTime(now).day ? time : `第 ${day} 天 ${time}`
+  return day === dayAndTime(now).day ? time : $t`第 ${day} 天 ${time}`
 }
 
 /** 「DN HH:MM」，与服务端 roster 的 clock 字段同一种写法。 */
@@ -29,7 +30,7 @@ export function shortClock(at: number): string {
 
 /** 服务端文字里的「D3」「D3 07:00」改成界面统一的「第 3 天」写法。 */
 export function displayClock(text: string): string {
-  return text.replace(/(^|[^A-Za-z0-9_])D(\d+)(?![A-Za-z0-9_])/g, '$1第 $2 天')
+  return text.replace(/(^|[^A-Za-z0-9_])D(\d+)(?![A-Za-z0-9_])/g, $t('$1第 $2 天'))
 }
 
 /** 一天里的分钟数 → 「07:24」 */
@@ -53,10 +54,10 @@ const shortNumber = (value: number) => {
  */
 /** 需求恢复了：玩家看的说法 */
 const RESTORED = {
-  饱腹: '吃饱了些',
-  水分: '解了渴',
-  精力: '恢复了些精力',
-  健康: '身体好了些',
+  饱腹: $t('吃饱了些'),
+  水分: $t('解了渴'),
+  精力: $t('恢复了些精力'),
+  健康: $t('身体好了些'),
 }
 
 export function playerText(text: string): string {
@@ -76,7 +77,7 @@ export function playerText(text: string): string {
       // 每分钟零点几点看不出快慢，换成每小时
       .replace(
         /每分钟(恢复|损失|消耗|下降)\s*(\d+(?:\.\d+)?)\s*点/g,
-        (_, verb: string, rate: string) => `每小时${verb}约 ${shortNumber(Number(rate) * 60)} 点`
+        (_, verb: string, rate: string) => $t`每小时${verb}约 ${shortNumber(Number(rate) * 60)} 点`
       )
       // 物资的份数、需求恢复的点数是给模型的账：玩家看「解了渴」「吃饱了些」就够
       .replace(/[：:]\s*消耗\s*\d+\s*份[，,]\s*剩余\s*\d+\s*份/g, '')

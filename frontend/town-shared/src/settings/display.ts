@@ -24,11 +24,13 @@ import {
   type DepthBlur,
   type QualityChoice,
 } from '../quality'
+import { $t } from '../i18n.ts'
 
 // 显示：全屏 / 界面动画 / 文字大小 / 地图俯角 / 失焦模糊 / 画质，全部存本机 localStorage、即时生效，不走后端。
 // 与原「游戏设置」对话框（gamePreferences）同一份存储键；入口已合并进设定中心。
 const KEY = 'town-player-preferences'
 
+// 存下来的是这几个中文词（老设置照样认），给人看的才翻
 let textSize = '标准',
   motion = '系统'
 try {
@@ -59,14 +61,14 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
   // 设定中心初始化即建页：顺便恢复原「游戏设置」对话框实例化时的启动副作用
   applyPlayerPreferences()
   const root = el('section', '', 'spage')
-  root.append(el('h2', '显示'))
+  root.append(el('h2', $t('显示')))
   const rows = el('div', '', 'set-rows')
   const status = el('p', '', 'page-status')
   status.setAttribute('role', 'status')
 
   // mac、Windows 版切的是应用壳的窗口全屏，换页面不退出、不盖住开着的设定；浏览器里用网页全屏
   const native = windowFullscreenAvailable()
-  const fullscreen = switchControl('全屏', async (on) => {
+  const fullscreen = switchControl($t('全屏'), async (on) => {
     if (native) {
       fullscreen.set((await windowFullscreen(on)) ?? false)
       return
@@ -75,7 +77,7 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
       if (on) await document.documentElement.requestFullscreen()
       else if (document.fullscreenElement) await document.exitFullscreen()
     } catch {
-      status.textContent = '当前窗口不支持全屏，可使用应用的放大按钮。'
+      status.textContent = $t('当前窗口不支持全屏，可使用应用的放大按钮。')
     }
     syncFullscreen()
   })
@@ -88,19 +90,19 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
   else document.addEventListener('fullscreenchange', syncFullscreen)
   const fullscreenNote = native
     ? windows
-      ? '也可以按 F11'
-      : '也可以按 ⌃⌘F'
+      ? $t('也可以按 F11')
+      : $t('也可以按 ⌃⌘F')
     : fullscreen.el.disabled
-      ? '当前内嵌窗口不支持网页全屏'
+      ? $t('当前内嵌窗口不支持网页全屏')
       : ''
   // 手机应用本来就是全屏的，没有这一项
-  if (!android) rows.append(settingRow('全屏', fullscreenNote, fullscreen.el))
+  if (!android) rows.append(settingRow($t('全屏'), fullscreenNote, fullscreen.el))
 
   const motionChoice = segmented(
-    '界面动画',
+    $t('界面动画'),
     [
-      { value: '系统', label: '跟随系统' },
-      { value: '减少', label: '减少' },
+      { value: '系统', label: $t('跟随系统') },
+      { value: '减少', label: $t('减少') },
     ],
     (value) => {
       motion = value
@@ -109,11 +111,13 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
     }
   )
   motionChoice.set(motion)
-  rows.append(settingRow('界面动画', '「减少」会关掉面板滑入、提示卡弹出这类动画', motionChoice.el))
+  rows.append(
+    settingRow($t('界面动画'), $t('「减少」会关掉面板滑入、提示卡弹出这类动画'), motionChoice.el)
+  )
 
   const textChoice = segmented(
-    '文字大小',
-    ['标准', '较大'].map((value) => ({ value, label: value })),
+    $t('文字大小'),
+    ['标准', '较大'].map((value) => ({ value, label: $t(value) })),
     (value) => {
       textSize = value
       persist()
@@ -121,12 +125,12 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
     }
   )
   textChoice.set(textSize)
-  rows.append(settingRow('文字大小', '角色卡、事件栏和各页面的字号', textChoice.el))
+  rows.append(settingRow($t('文字大小'), $t('角色卡、事件栏和各页面的字号'), textChoice.el))
 
   // 地图俯角只有 2D 立体场景有；地图没实现这两个方法时整行不显示
   const PITCHES = [30, 50, 70]
   const pitchChoice = segmented(
-    '地图俯角',
+    $t('地图俯角'),
     PITCHES.map((degrees) => ({ value: String(degrees), label: `${degrees}°` })),
     (value) => {
       map?.setMapPitch?.(Number(value))
@@ -134,8 +138,8 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
     }
   )
   const pitchRow = settingRow(
-    '地图俯角',
-    isTouch() ? '也可以两根手指同时上下拖动' : '也可以在地图上按住右键拖动',
+    $t('地图俯角'),
+    isTouch() ? $t('也可以两根手指同时上下拖动') : $t('也可以在地图上按住右键拖动'),
     pitchChoice.el
   )
   const syncPitch = () => {
@@ -147,7 +151,7 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
 
   // 失焦模糊：只在有立体场景的地图上有；画质「低」本来就不糊，说明里提一句
   const blurChoice = segmented(
-    '失焦模糊',
+    $t('失焦模糊'),
     (['off', 'light', 'cinema'] as const).map((value) => ({
       value,
       label: depthBlurLabels[value],
@@ -159,14 +163,14 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
       syncBlur()
     }
   )
-  const blurRow = settingRow('失焦模糊', depthBlurNotes.light, blurChoice.el)
+  const blurRow = settingRow($t('失焦模糊'), depthBlurNotes.light, blurChoice.el)
   const blurNote = blurRow.querySelector('.set-row-desc')
   const syncBlur = () => {
     const level = storedDepthBlur()
     blurChoice.set(level)
     if (blurNote)
       blurNote.textContent =
-        effectiveQuality() === 'low' ? '画质「低」时不糊' : depthBlurNotes[level]
+        effectiveQuality() === 'low' ? $t('画质「低」时不糊') : depthBlurNotes[level]
   }
   blurRow.hidden = !map?.setDepthBlur
   rows.append(blurRow)
@@ -174,7 +178,7 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
 
   // 画质：只在有立体场景的地图上有意义；即时生效
   const qualityChoice = segmented(
-    '画质',
+    $t('画质'),
     (['auto', 'ultra', 'high', 'mid', 'low'] as const).map((value) => ({
       value,
       label: qualityLabels[value],
@@ -187,7 +191,7 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
       syncBlur()
     }
   )
-  const qualityRow = settingRow('画质', qualityNotes.auto, qualityChoice.el)
+  const qualityRow = settingRow($t('画质'), qualityNotes.auto, qualityChoice.el)
   const qualityNote = qualityRow.querySelector('.set-row-desc')
   const syncQuality = () => {
     const choice = storedQuality()
@@ -207,8 +211,8 @@ export function createDisplayPage(map: GameMap | undefined, game: boolean): Sett
   return {
     id: 'display',
     group: 'game',
-    navLabel: '显示',
-    title: '显示',
+    navLabel: $t('显示'),
+    title: $t('显示'),
     el: root,
     isDirty: () => false,
     save: () => {},

@@ -2579,3 +2579,15 @@ svg.zoom-detail .pp {
     padding: 20px;
   }
 }
+
+/* 换语言的下拉框（i18n.ts 的 langSwitch） */
+.lang-switch {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.sp-library header .lang-switch {
+  float: right;
+}

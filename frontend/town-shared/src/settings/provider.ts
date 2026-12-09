@@ -9,6 +9,7 @@ import { button, el as htmlElement } from '../dom'
 import { modelCandidates, needsKey, providerModel, type ProviderPreset } from '../providers'
 import { newId } from '../ids'
 import { $, type PageDeps } from './page'
+import { $t } from '../i18n.ts'
 
 export interface ProviderForm {
   preset: ProviderPreset
@@ -67,10 +68,10 @@ export function createProviderForm(preset: ProviderPreset, deps: PageDeps): Prov
   /** 密钥框的占位跟着地址走：地址改成本机的，就不用密钥 */
   function keyHint() {
     key.placeholder = conf?.key_mask
-      ? '已保存，留空不改'
+      ? $t('已保存，留空不改')
       : needsKey(preset, url.value.trim())
-        ? '填 API 密钥'
-        : '本机服务，不用密钥'
+        ? $t('填 API 密钥')
+        : $t('本机服务，不用密钥')
   }
 
   function fillKey() {
@@ -92,7 +93,7 @@ export function createProviderForm(preset: ProviderPreset, deps: PageDeps): Prov
       ...addedModels.map((name) => {
         const item = htmlElement('span', name, 'p-added-model')
         const remove = button(
-          '移除',
+          $t('移除'),
           () => {
             addedModels = addedModels.filter((modelName) => modelName !== name)
             if (model.value.trim() === name)
@@ -103,7 +104,7 @@ export function createProviderForm(preset: ProviderPreset, deps: PageDeps): Prov
           },
           'p-remove-model'
         )
-        remove.setAttribute('aria-label', `移除模型 ${name}`)
+        remove.setAttribute('aria-label', $t`移除模型 ${name}`)
         item.append(remove)
         return item
       })
@@ -168,7 +169,7 @@ export function createProviderForm(preset: ProviderPreset, deps: PageDeps): Prov
     testStatus.className = 'form-status p-test-status ' + (ok ? 'ok' : 'drop')
   }
   $<HTMLButtonElement>(el, '.p-test').onclick = () => {
-    testStatus.textContent = '测试中…'
+    testStatus.textContent = $t('测试中…')
     testStatus.className = 'form-status p-test-status'
     testing = newId()
     deps.send(providerTestCommand(testing, providerMsg(), model.value.trim(), key.value.trim()))
@@ -183,15 +184,15 @@ export function createProviderForm(preset: ProviderPreset, deps: PageDeps): Prov
     isDirty: () => dirty,
     changes() {
       const out: string[] = []
-      if (url.value !== savedUrl()) out.push('服务地址')
-      if (key.value !== '') out.push('API 密钥')
-      if (model.value.trim() !== savedModel()) out.push('默认模型')
-      if (!sameModels(draftModels(), savedModels())) out.push('模型候选')
+      if (url.value !== savedUrl()) out.push($t('服务地址'))
+      if (key.value !== '') out.push($t('API 密钥'))
+      if (model.value.trim() !== savedModel()) out.push($t('默认模型'))
+      if (!sameModels(draftModels(), savedModels())) out.push($t('模型候选'))
       return out
     },
     draft() {
       const provider = providerMsg()
-      if (!provider.base_url) return `${preset.name}的服务地址不能为空`
+      if (!provider.base_url) return $t`${preset.name}的服务地址不能为空`
       return { provider, key: key.value.trim() }
     },
     saved() {
@@ -200,7 +201,7 @@ export function createProviderForm(preset: ProviderPreset, deps: PageDeps): Prov
         ...provider,
         model: provider.model ?? '',
         models: provider.models ?? [],
-        key_mask: key.value.trim() ? '已保存' : (conf?.key_mask ?? ''),
+        key_mask: key.value.trim() ? $t('已保存') : (conf?.key_mask ?? ''),
       }
       addedModels = savedModels()
       dirty = false
@@ -226,14 +227,14 @@ export function createProviderForm(preset: ProviderPreset, deps: PageDeps): Prov
         showTest(
           msg.ok,
           msg.ok
-            ? `✓ 连接正常 · ${(msg.latency_ms / 1000).toFixed(1)} 秒：${msg.message}`
+            ? $t`✓ 连接正常 · ${(msg.latency_ms / 1000).toFixed(1)} 秒：${msg.message}`
             : `✗ ${msg.message}`
         )
       else if (msg.type === 'error' && testing !== null && msg.request_id === testing)
         showTest(false, `✗ ${msg.message}`)
     },
     disconnected() {
-      if (testing !== null) showTest(false, '✗ 连接断开，没有收到测试结果')
+      if (testing !== null) showTest(false, $t('✗ 连接断开，没有收到测试结果'))
     },
   }
 }

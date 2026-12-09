@@ -3,6 +3,7 @@
 // （town-2d 的 studio/report.ts）拿它去画。
 import { stageCast } from './stage.ts'
 import { cueName, headingText, type ScreenScene, type Screenplay } from './types.ts'
+import { $t } from '../i18n.ts'
 
 /** 报表用得上的一条排演 */
 export interface TakeBrief {
@@ -72,10 +73,10 @@ export function sceneRows(play: Screenplay, takes: TakeBrief[]): SceneRow[] {
     const said = [...spoken(scene).values()]
     const mine = takes.filter((t) => t.scene === scene.id)
     const gaps: string[] = []
-    if (cast.length < 2) gaps.push('在场不到两个人')
+    if (cast.length < 2) gaps.push($t('在场不到两个人'))
     const blank = cast.filter((c) => !scene.given?.find((g) => g.character === c.id)?.wants?.trim())
-    if (blank.length) gaps.push(`没写想要什么：${blank.map((c) => c.name).join('、')}`)
-    if (!scene.location) gaps.push('没定地点')
+    if (blank.length) gaps.push($t`没写想要什么：${blank.map((c) => c.name).join($t('、'))}`)
+    if (!scene.location) gaps.push($t('没定地点'))
     return {
       n: i + 1,
       id: scene.id,

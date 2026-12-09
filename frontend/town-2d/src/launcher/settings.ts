@@ -44,6 +44,7 @@ import { createDisplayPage } from 'town-shared/settings/display'
 import { createSoundPage } from 'town-shared/settings/sound'
 import { api } from './api'
 import './settings.css'
+import { $t, langSwitch } from 'town-shared/i18n'
 
 const LATER_KEY = 'town:model-prompt-later'
 
@@ -83,14 +84,15 @@ function homeTransport(): ModelTransport & { load(): Promise<ModelConfig> } {
 export function installHomeSettings(deps: { music: MusicControls }) {
   const transport = homeTransport()
   const entry = button('', () => open(), 'launcher-settings hud-button')
-  entry.append(pixelIcon('gear'), el('span', '设定'))
+  entry.append(pixelIcon('gear'), el('span', $t('设定')))
   query(document, '#launcher-music-toggle').before(entry)
+  query(document, '#launcher-music-toggle').after(langSwitch())
   const connect = (provider?: string) =>
     connectModel(transport, {
-      title: '连接模型服务',
-      text: '选一个服务，填上你在那里申请的密钥，测试连通后就保存。',
-      dismiss: '取消',
-      confirm: '测试并保存',
+      title: $t('连接模型服务'),
+      text: $t('选一个服务，填上你在那里申请的密钥，测试连通后就保存。'),
+      dismiss: $t('取消'),
+      confirm: $t('测试并保存'),
       provider,
     }).then((result) => {
       if (result === 'connected') refresh()
@@ -110,7 +112,7 @@ export function installHomeSettings(deps: { music: MusicControls }) {
   const actions = el('div', '', 'mp-actions')
   prompt.append(badge, promptTitle, promptText, promptMeter, promptSub, actions)
   const laterButton = button(
-    '以后再说',
+    $t('以后再说'),
     () => {
       remember()
       render()
@@ -127,7 +129,7 @@ export function installHomeSettings(deps: { music: MusicControls }) {
   line.append(el('i'), lineText, go)
   /** 内置模型刚下好：提示卡收起，留一句话 */
   const ready = el('div', '', 'model-line ok')
-  ready.append(el('i'), el('span', '内置模型下好了，进小镇请村民吧'))
+  ready.append(el('i'), el('span', $t('内置模型下好了，进小镇请村民吧')))
   prompt.hidden = line.hidden = ready.hidden = true
   query(document, '.launcher-notes').prepend(prompt, line, ready)
   let readyTimer = 0
@@ -144,18 +146,20 @@ export function installHomeSettings(deps: { music: MusicControls }) {
   const head = el('header', '', 'hs-head')
   const back = button('', () => dialog.close(), 'hs-back')
   back.append(gameIcon('back', true))
-  back.setAttribute('aria-label', '返回')
-  const title = el('h1', '设定')
+  back.setAttribute('aria-label', $t('返回'))
+  const title = el('h1', $t('设定'))
   title.id = 'home-settings-title'
   head.append(back, title)
   // 内置模型：应用带着推理程序才有这一节
   const builtin = el('section', '', 'spage')
   builtin.hidden = true
   builtin.append(
-    el('h2', '内置模型'),
+    el('h2', $t('内置模型')),
     el(
       'p',
-      '游戏自带的小模型，在这台设备上运行，不用密钥也不花钱。只给村民过日子用，一句话建镇要用在线服务。',
+      $t(
+        '游戏自带的小模型，在这台设备上运行，不用密钥也不花钱。只给村民过日子用，一句话建镇要用在线服务。'
+      ),
       'hint'
     ),
     createBuiltinRows().el
@@ -165,28 +169,28 @@ export function installHomeSettings(deps: { music: MusicControls }) {
   const status = el('p', '', 'page-status')
   status.setAttribute('role', 'status')
   models.append(
-    el('h2', '模型服务'),
-    el('p', '村民靠它思考。密钥只保存在这台设备上，所有小镇共用。', 'hint'),
+    el('h2', $t('模型服务')),
+    el('p', $t('村民靠它思考。密钥只保存在这台设备上，所有小镇共用。'), 'hint'),
     modelRows,
-    el('p', 'Ollama、自定义地址等服务，进入小镇后在「设定 · 模型服务」里配置。', 'hs-note'),
+    el('p', $t('Ollama、自定义地址等服务，进入小镇后在「设定 · 模型服务」里配置。'), 'hs-note'),
     status
   )
   const toolRows = el('div', '', 'set-rows')
   const tool = el('section', '', 'spage')
-  tool.append(el('h2', '建镇用的模型'), toolRows)
+  tool.append(el('h2', $t('建镇用的模型')), toolRows)
   // 提示词：写故事、生成人物时模型照着的那段话
   const prompts = el('section', '', 'spage')
   const promptRows = el('div', '', 'set-rows')
   promptRows.append(
     settingRow(
-      '写故事 · 生成人物',
-      '换一种风格、逐段改，或者整份自己写；拿同一段故事让两份提示词各跑一次，并排比。',
-      button('打开', () => openPromptStudio())
+      $t('写故事 · 生成人物'),
+      $t('换一种风格、逐段改，或者整份自己写；拿同一段故事让两份提示词各跑一次，并排比。'),
+      button($t('打开'), () => openPromptStudio())
     )
   )
   prompts.append(
-    el('h2', '提示词'),
-    el('p', '模型写故事、写人物时照着的那段话。所有小镇共用。', 'hint'),
+    el('h2', $t('提示词')),
+    el('p', $t('模型写故事、写人物时照着的那段话。所有小镇共用。'), 'hint'),
     promptRows
   )
   const sound = createSoundPage(false, {
@@ -203,7 +207,7 @@ export function installHomeSettings(deps: { music: MusicControls }) {
     prompts,
     sound.el,
     display.el,
-    el('p', '世界观、村民、调用额度跟着小镇走，进入小镇后点「设定」修改。', 'hs-note')
+    el('p', $t('世界观、村民、调用额度跟着小镇走，进入小镇后点「设定」修改。'), 'hs-note')
   )
   dialog.append(head, body)
   document.body.append(dialog)
@@ -231,10 +235,10 @@ export function installHomeSettings(deps: { music: MusicControls }) {
         const conf = config?.providers.find((c) => c.id === p.id)
         const row = settingRow(
           p.name,
-          conf?.key_mask ? `已连接 · 密钥 ${conf.key_mask}` : p.defaultModel,
-          button(conf?.key_mask ? '更换密钥' : '连接', () => void connect(p.id))
+          conf?.key_mask ? $t`已连接 · 密钥 ${conf.key_mask}` : p.defaultModel,
+          button(conf?.key_mask ? $t('更换密钥') : $t('连接'), () => void connect(p.id))
         )
-        if (p.id === 'deepseek') row.querySelector('.set-row-label')?.append(chip('推荐'))
+        if (p.id === 'deepseek') row.querySelector('.set-row-label')?.append(chip($t('推荐')))
         if (conf?.key_mask) row.classList.add('connected')
         return row
       })
@@ -246,12 +250,12 @@ export function installHomeSettings(deps: { music: MusicControls }) {
     )
     if (!usable.length) {
       toolRows.replaceChildren(
-        settingRow('一句话建镇时理解你的描述', '连上一个模型服务后自动用它', el('span'))
+        settingRow($t('一句话建镇时理解你的描述'), $t('连上一个模型服务后自动用它'), el('span'))
       )
       return
     }
     const choose = el('select')
-    choose.setAttribute('aria-label', '建镇用的模型')
+    choose.setAttribute('aria-label', $t('建镇用的模型'))
     const choices: ModelChoice[] = []
     for (const p of usable) {
       const current = config?.active?.provider === p.id ? config.active.model : undefined
@@ -265,20 +269,22 @@ export function installHomeSettings(deps: { music: MusicControls }) {
       const choice = choices[Number(choose.value)]
       if (choice) void saveTool(choice)
     }
-    toolRows.replaceChildren(settingRow('一句话建镇时理解你的描述', '只在建镇时调用一次', choose))
+    toolRows.replaceChildren(
+      settingRow($t('一句话建镇时理解你的描述'), $t('只在建镇时调用一次'), choose)
+    )
   }
 
   async function saveTool(choice: ModelChoice) {
     const config = transport.config()
     if (!config) return
-    status.textContent = '保存中…'
+    status.textContent = $t('保存中…')
     try {
       await transport.save({
         active: choice,
         providers: config.providers.map(providerRow),
         keys: [],
       })
-      status.textContent = '已保存'
+      status.textContent = $t('已保存')
     } catch (error) {
       status.textContent = errorText(error)
     }
@@ -298,19 +304,19 @@ export function installHomeSettings(deps: { music: MusicControls }) {
     const s = builtinStatus()
     if (!s?.supported)
       return {
-        title: '还差一步：连接一个模型',
-        text: '连上以后，村民会自己思考、过日子。大约 1 分钟，密钥只保存在这台设备上。',
-        actions: [action('连接模型', () => void connect()), laterButton],
+        title: $t('还差一步：连接一个模型'),
+        text: $t('连上以后，村民会自己思考、过日子。大约 1 分钟，密钥只保存在这台设备上。'),
+        actions: [action($t('连接模型'), () => void connect()), laterButton],
         idle: true,
       }
     const d = s.download
     const size = megabytes(d?.size ?? s.latest?.size ?? 0)
-    const retry = [action('重试', () => void downloadBuiltin())]
+    const retry = [action($t('重试'), () => void downloadBuiltin())]
     if (builtinWaitingWifi())
       return {
-        title: '等连上 Wi-Fi 再下载内置模型',
-        text: `${size}。连上 Wi-Fi 就自动开始。`,
-        actions: [action('用流量下载', () => void downloadBuiltinNow())],
+        title: $t('等连上 Wi-Fi 再下载内置模型'),
+        text: $t`${size}。连上 Wi-Fi 就自动开始。`,
+        actions: [action($t('用流量下载'), () => void downloadBuiltinNow())],
         idle: false,
       }
     if (d) {
@@ -318,58 +324,58 @@ export function installHomeSettings(deps: { music: MusicControls }) {
       switch (d.state) {
         case 'running':
           return {
-            title: '正在下载内置模型',
+            title: $t('正在下载内置模型'),
             text: progressText(d),
             meter,
-            sub: '可以先进小镇请村民，下完他们就开始行动。',
-            actions: [action('暂停', () => void pauseBuiltin())],
+            sub: $t('可以先进小镇请村民，下完他们就开始行动。'),
+            actions: [action($t('暂停'), () => void pauseBuiltin())],
             idle: false,
           }
         case 'verifying':
           return {
-            title: '内置模型下好了',
-            text: '正在检查文件…',
+            title: $t('内置模型下好了'),
+            text: $t('正在检查文件…'),
             meter: 1,
             actions: [],
             idle: false,
           }
         case 'paused':
           return {
-            title: '内置模型下载暂停了',
-            text: `下了 ${percent(d)}%（${Math.round(d.done / 1e6)} / ${size}）`,
+            title: $t('内置模型下载暂停了'),
+            text: $t`下了 ${percent(d)}%（${Math.round(d.done / 1e6)} / ${size}）`,
             meter,
-            actions: [action('继续', () => void downloadBuiltin())],
+            actions: [action($t('继续'), () => void downloadBuiltin())],
             idle: false,
           }
         case 'error-net':
           return {
-            title: '内置模型没下完',
-            text: `连不上下载服务器。已下的 ${percent(d)}% 会留着，连上网后自动接着下。`,
+            title: $t('内置模型没下完'),
+            text: $t`连不上下载服务器。已下的 ${percent(d)}% 会留着，连上网后自动接着下。`,
             actions: retry,
             idle: false,
           }
         case 'error-space':
           return {
-            title: '空间不够，内置模型没开始下',
-            text: `还需要 ${megabytes(d.need)}，这台设备只剩 ${megabytes(d.free)}。清出空间后点重试。`,
+            title: $t('空间不够，内置模型没开始下'),
+            text: $t`还需要 ${megabytes(d.need)}，这台设备只剩 ${megabytes(d.free)}。清出空间后点重试。`,
             actions: retry,
             idle: false,
           }
         case 'error-file':
           return {
-            title: '内置模型没下好',
-            text: '下载的文件对不上，已经删掉了。',
+            title: $t('内置模型没下好'),
+            text: $t('下载的文件对不上，已经删掉了。'),
             actions: retry,
             idle: false,
           }
       }
     }
     return {
-      title: '还差一步：准备一个模型',
-      text: `游戏自带一个小模型，免费，在这台设备上运行，下载${s.latest ? ` ${size} ` : ''}就能用；也可以连接在线的大模型。`,
+      title: $t('还差一步：准备一个模型'),
+      text: $t`游戏自带一个小模型，免费，在这台设备上运行，下载${s.latest ? ` ${size} ` : ''}就能用；也可以连接在线的大模型。`,
       actions: [
-        action('下载内置模型', () => void downloadBuiltin()),
-        button('连接在线模型', () => void connect(), 'mp-link'),
+        action($t('下载内置模型'), () => void downloadBuiltin()),
+        button($t('连接在线模型'), () => void connect(), 'mp-link'),
         laterButton,
       ],
       idle: true,
@@ -401,8 +407,10 @@ export function installHomeSettings(deps: { music: MusicControls }) {
       actions.replaceChildren(...copy.actions)
       actions.hidden = !copy.actions.length
     }
-    lineText.textContent = s?.supported ? '第一次玩？先准备一个模型' : '第一次玩？先连接一个模型'
-    go.replaceChildren(s?.supported ? '准备' : '连接', gameIcon('chevron', true))
+    lineText.textContent = s?.supported
+      ? $t('第一次玩？先准备一个模型')
+      : $t('第一次玩？先连接一个模型')
+    go.replaceChildren(s?.supported ? $t('准备') : $t('连接'), gameIcon('chevron', true))
     entry.classList.toggle('has-dot', (missing && folded) || builtinNeedsAttention())
     if (dialog.open) renderSettings()
   }

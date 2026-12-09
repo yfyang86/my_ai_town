@@ -17,6 +17,7 @@ import { button, el } from '../dom'
 import { errorText } from '../format'
 import { isTouch, onBack } from '../platform'
 import './connect.css'
+import { $t } from '../i18n.ts'
 
 /** 填个密钥就能用的服务（有默认模型），前四个先列出来，其余点「更多」 */
 export const QUICK = [
@@ -78,7 +79,7 @@ export function hasModel(config: ModelConfig | null): boolean | null {
 export function keyPlaceholder(preset: ProviderPreset) {
   return ['deepseek', 'kimi', 'alibaba-bailian'].includes(preset.id)
     ? 'sk-…'
-    : `粘贴 ${preset.name} 的密钥`
+    : $t`粘贴 ${preset.name} 的密钥`
 }
 
 /** 「还没有密钥？」：按所选的服务写怎么申请、钱从哪里扣、大概花多少。连接弹层和开局向导共用 */
@@ -86,20 +87,20 @@ export function keyHelp(preset: ProviderPreset): HTMLElement[] {
   const steps = el('ol')
   const price = priceOf({ provider: preset.id, model: preset.defaultModel })
   steps.append(
-    el('li', `打开 ${preset.name} 开放平台，注册并登录`),
-    el('li', '在控制台新建一个 API Key，复制回来贴在上面'),
+    el('li', $t`打开 ${preset.name} 开放平台，注册并登录`),
+    el('li', $t('在控制台新建一个 API Key，复制回来贴在上面')),
     el(
       'li',
       price
-        ? `费用按用量从你在 ${preset.name} 的账户里扣：3 位村民玩一小时大约 ${hourRange(price)}（按公布的价格估算）`
-        : `费用按用量从你在 ${preset.name} 的账户里扣，价格看它的官网`
+        ? $t`费用按用量从你在 ${preset.name} 的账户里扣：3 位村民玩一小时大约 ${hourRange(price)}（按公布的价格估算）`
+        : $t`费用按用量从你在 ${preset.name} 的账户里扣，价格看它的官网`
     )
   )
-  const link = el('a', `打开 ${(SIGN_UP[preset.id] ?? '').replace(/^https?:\/\//, '')}`)
+  const link = el('a', $t`打开 ${(SIGN_UP[preset.id] ?? '').replace(/^https?:\/\//, '')}`)
   link.href = SIGN_UP[preset.id] ?? '#'
   link.target = '_blank'
   link.rel = 'noopener'
-  return [el('b', `还没有 ${preset.name} 的密钥？`), steps, link]
+  return [el('b', $t`还没有 ${preset.name} 的密钥？`), steps, link]
 }
 
 /** connected：连上并存好；skipped：点了左边的按钮（「先不连接」这类）；cancelled：关掉了 */
@@ -131,7 +132,7 @@ export function connectModel(
     modelList.id = 'mc-model-list'
     model.setAttribute('list', modelList.id)
     const modelField = el('label', '', 'mc-field')
-    modelField.append(el('span', '模型 ID（可输入新的模型名）'), model, modelList)
+    modelField.append(el('span', $t('模型 ID（可输入新的模型名）')), model, modelList)
     const key = el('input', '', 'mc-key')
     key.type = 'text'
     key.autocomplete = 'off'
@@ -192,9 +193,9 @@ export function connectModel(
           )
           b.disabled = state === 'testing'
           const name = el('b', p.name)
-          if (p.id === 'deepseek') name.append(el('span', '推荐', 'ui-chip ok'))
+          if (p.id === 'deepseek') name.append(el('span', $t('推荐'), 'ui-chip ok'))
           const saved = t.config()?.providers.find((c) => c.id === p.id)?.key_mask
-          b.append(name, el('small', saved ? '已连接' : p.defaultModel))
+          b.append(name, el('small', saved ? $t('已连接') : p.defaultModel))
           b.setAttribute('aria-pressed', String(p === preset))
           return b
         })
@@ -202,7 +203,7 @@ export function connectModel(
       if (!more) {
         const rest = presets.slice(FIRST).map((p) => p.name)
         const moreButton = button(
-          `更多服务：${rest.join('、')} ▾`,
+          $t`更多服务：${rest.join($t('、'))} ▾`,
           () => {
             more = true
             render()
@@ -213,19 +214,19 @@ export function connectModel(
         grid.append(moreButton)
       }
       const saved = configured()?.key_mask
-      keyName.textContent = `${preset.name} 的密钥`
-      key.placeholder = saved ? `已保存 ${saved}，留空就用它` : keyPlaceholder(preset)
+      keyName.textContent = $t`${preset.name} 的密钥`
+      key.placeholder = saved ? $t`已保存 ${saved}，留空就用它` : keyPlaceholder(preset)
       model.disabled = key.disabled = state === 'testing'
       help.replaceChildren(...keyHelp(preset))
       status.replaceChildren(
         state === 'testing'
-          ? el('span', '正在连接…', 'ui-status busy')
+          ? el('span', $t('正在连接…'), 'ui-status busy')
           : state === 'error'
             ? el('span', message, 'ui-status danger')
             : ''
       )
       confirm.disabled = dismiss.disabled = state === 'testing'
-      confirm.textContent = state === 'testing' ? '正在连接…' : o.confirm
+      confirm.textContent = state === 'testing' ? $t('正在连接…') : o.confirm
     }
 
     // 先测通再存：服务、模型、密钥一起写进配置；还没有建镇用的模型时顺便用它
@@ -235,7 +236,7 @@ export function connectModel(
       const typed = key.value.trim()
       if (!typed && !existing?.key_mask) {
         state = 'error'
-        message = '先填上密钥'
+        message = $t('先填上密钥')
         render()
         key.focus()
         return
@@ -243,7 +244,7 @@ export function connectModel(
       const chosenModel = model.value.trim()
       if (!chosenModel) {
         state = 'error'
-        message = '先填上模型 ID'
+        message = $t('先填上模型 ID')
         render()
         model.focus()
         return
@@ -259,7 +260,7 @@ export function connectModel(
       render()
       try {
         const tested = await t.test(provider, chosenModel, typed)
-        if (!tested.ok) throw Error(tested.message || '连接失败')
+        if (!tested.ok) throw Error(tested.message || $t('连接失败'))
         const all = (config?.providers ?? []).map((p) =>
           p.id === provider.id ? provider : providerRow(p)
         )

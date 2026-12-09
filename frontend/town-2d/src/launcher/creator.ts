@@ -12,6 +12,7 @@ import { clearReport } from './creatorReport'
 import { saveDraft } from './creatorSave'
 import { setCreatorStep, syncStepControls, wireSteps } from './creatorSteps'
 import type { Draft } from './creatorTypes'
+import { $t, translateTree } from 'town-shared/i18n'
 
 // 创建小镇：一句话描述（默认）或逐项参数 → 后端生成草稿 → 预览 → 保存并进镇。
 // 状态在 CreatorContext；步骤、表单、地点选项、生成预览、说明、保存各在一个 creator*.ts。
@@ -21,10 +22,12 @@ export function setMode(c: CreatorContext, mode: 'language' | 'parameters') {
   c.languageMode = mode === 'language'
   c.panel.dataset.mode = mode
   c.el('creator-language').hidden = !c.languageMode
-  c.el('basics-title').textContent = c.languageMode ? '说说你想要的小镇' : '给小镇起个名字'
+  c.el('basics-title').textContent = c.languageMode ? $t('说说你想要的小镇') : $t('给小镇起个名字')
   c.el('basics-hint').textContent = c.languageMode
-    ? '写一句话：这是个什么地方、大家怎么过日子。地点的名字、写给村民的背景、住进来的人都按它来。'
-    : '接下来自己选环境和地点，最后看生成的布局。'
+    ? $t(
+        '写一句话：这是个什么地方、大家怎么过日子。地点的名字、写给村民的背景、住进来的人都按它来。'
+      )
+    : $t('接下来自己选环境和地点，最后看生成的布局。')
   invalidate(c)
   if (!c.draft && !c.busy) c.el('creator-preview').replaceChildren(idlePlaceholder(c))
   syncStepControls(c)
@@ -56,7 +59,7 @@ function wireForm(c: CreatorContext) {
   const refine = c.el<HTMLTextAreaElement>('refine-text')
   c.el('refine-town').onclick = () => {
     if (!refine.value.trim()) {
-      c.status('先写一句想改什么，比如「再加一座灯塔」。')
+      c.status($t('先写一句想改什么，比如「再加一座灯塔」。'))
       refine.focus()
       return
     }
@@ -69,9 +72,9 @@ function wireForm(c: CreatorContext) {
   c.el('cancel-generation').onclick = () => {
     invalidate(c)
     dropPreview(c)
-    c.el('creator-preview').replaceChildren(placeholder('已取消生成。'))
+    c.el('creator-preview').replaceChildren(placeholder($t('已取消生成。')))
     setCreatorStep(c, c.languageMode ? 'basics' : 'places')
-    c.status('已取消生成。')
+    c.status($t('已取消生成。'))
   }
   c.el('single-area').onclick = () => {
     fill(c, { ...spec(c), places: [{ kind: 'area', count: 1, size: 'large' }], constraints: [] })
@@ -108,7 +111,7 @@ function wireForm(c: CreatorContext) {
 /** 新小镇的默认名字：不和已有的重名（默认小镇就叫「我的小镇」） */
 function freshName(taken: string[]) {
   for (let n = 1; ; n++) {
-    const name = n === 1 ? '新小镇' : `新小镇 ${n}`
+    const name = n === 1 ? $t('新小镇') : $t`新小镇 ${n}`
     if (!taken.includes(name)) return name
   }
 }
@@ -124,13 +127,14 @@ export function initCreator<D extends Draft = Draft>(
 ) {
   const open = document.createElement('button')
   open.className = 'create-town-button'
-  open.append(pixelIcon('hammer'), '创建小镇')
+  open.append(pixelIcon('hammer'), $t('创建小镇'))
   query(document, '[data-create-town-slot]').append(open)
   const panel = document.createElement('section')
   panel.className = 'town-creator'
   panel.hidden = true
-  panel.setAttribute('aria-label', '创建小镇')
+  panel.setAttribute('aria-label', $t('创建小镇'))
   panel.innerHTML = creatorTemplate
+  translateTree(panel)
   document.body.append(panel)
   const launcher = query(document, '.map-launcher')
   const c = new CreatorContext<D>(panel)

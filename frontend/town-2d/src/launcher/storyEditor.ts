@@ -14,6 +14,7 @@ import { STYLE_PRESETS } from '../map/themes/presets'
 import { api } from './api'
 import { creationRequest } from './localCreation'
 import './storyEditor.css'
+import { $t } from 'town-shared/i18n'
 
 // 故事编辑器：贴一段故事或提纲，连着的模型把它排成一整套——角色、地点和风格、到点发生的节拍、要追踪的里程碑。
 // 两步：先写提纲、定角色数和天数，点「让模型编排」（管理服务的 /story 调一次模型）；
@@ -28,17 +29,17 @@ const KINDS: { kind: string; name: string }[] = plannerKinds(library.templates)
 const PRESETS = STYLE_PRESETS.map(({ id, name }) => ({ id, name }))
 const OUTLINE_MAX = 6000
 const CLASSES = [
-  { value: 'fighter', label: '战士' },
-  { value: 'rogue', label: '游荡者' },
-  { value: 'cleric', label: '牧师' },
-  { value: 'wizard', label: '法师' },
+  { value: 'fighter', label: $t('战士') },
+  { value: 'rogue', label: $t('游荡者') },
+  { value: 'cleric', label: $t('牧师') },
+  { value: 'wizard', label: $t('法师') },
 ]
 const idsOf = (text: string) =>
   text
     .split(/[\s,，、]+/)
     .map((x) => x.trim())
     .filter(Boolean)
-const wayText = (w: CheckWay) => (w.skill ?? w.ability) + (w.save ? ' 豁免' : '')
+const wayText = (w: CheckWay) => (w.skill ?? w.ability) + (w.save ? $t(' 豁免') : '')
 
 /** 改草稿时把角色卡放到各人身上：删掉一个角色，他的卡跟着走，不会和别人的串了 */
 function spread(draft: StoryDraft): StoryDraft {
@@ -70,19 +71,19 @@ export function initStoryEditor(d: {
 }) {
   const open = document.createElement('button')
   open.className = 'create-town-button story-town-button'
-  open.append(el('span', '✎', 'story-town-icon'), '写一个故事')
+  open.append(el('span', '✎', 'story-town-icon'), $t('写一个故事'))
   document.querySelector('[data-create-town-slot]')?.append(open)
   // 编剧室是另一页（studio.html）：一场一场写剧本、让镇上的人排演
   const studio = document.createElement('a')
   studio.className = 'create-town-button story-town-button'
   studio.href = '/studio.html'
-  studio.append(el('span', '❖', 'story-town-icon'), '编剧室')
+  studio.append(el('span', '❖', 'story-town-icon'), $t('编剧室'))
   document.querySelector('[data-create-town-slot]')?.append(studio)
 
   const panel = el('section', '', 'story-editor')
   panel.hidden = true
   panel.setAttribute('role', 'dialog')
-  panel.setAttribute('aria-label', '写一个故事')
+  panel.setAttribute('aria-label', $t('写一个故事'))
   const head = el('header')
   const body = el('div', '', 'story-body')
   const foot = el('footer')
@@ -168,11 +169,11 @@ export function initStoryEditor(d: {
     add?: () => T
   ) {
     const box = el('section', '', 'story-group')
-    box.append(el('h3', `${title}（${items.length}）`))
+    box.append(el('h3', $t`${title}（${items.length}）`))
     items.forEach((item, i) => {
       const one = el('details', '', 'story-card')
       const summary = el('summary', name(item, i))
-      const remove = button('删掉', () => {
+      const remove = button($t('删掉'), () => {
         items.splice(i, 1)
         render()
       })
@@ -181,7 +182,7 @@ export function initStoryEditor(d: {
       box.append(one)
     })
     if (add) {
-      const more = button(`加一个${title}`, () => {
+      const more = button($t`加一个${title}`, () => {
         items.push(add())
         render()
       })
@@ -195,8 +196,9 @@ export function initStoryEditor(d: {
 
   function outlineStep() {
     const text = el('textarea', '', 'story-outline')
-    text.placeholder =
+    text.placeholder = $t(
       '贴一段故事、一个提纲，或者只写一句设定。比如：海边小镇的老灯塔要卖了，守塔人不肯，镇长欠着一笔说不清的债……'
+    )
     text.maxLength = OUTLINE_MAX
     text.value = outline
     text.disabled = busy
@@ -209,45 +211,49 @@ export function initStoryEditor(d: {
     const options = el('div', '', 'story-row')
     options.append(
       pick(
-        '角色',
+        $t('角色'),
         String(people),
-        Array.from({ length: 11 }, (_, i) => ({ value: String(i + 2), label: `${i + 2} 个` })),
+        Array.from({ length: 11 }, (_, i) => ({ value: String(i + 2), label: $t`${i + 2} 个` })),
         (v) => (people = Number(v))
       ),
       pick(
-        '历时',
+        $t('历时'),
         String(days),
-        [1, 2, 3].map((n) => ({ value: String(n), label: `${n} 天` })),
+        [1, 2, 3].map((n) => ({ value: String(n), label: $t`${n} 天` })),
         (v) => (days = Number(v))
       ),
-      check('用第五版规则：角色卡、掷骰检定、遭遇战', rules, (v) => (rules = v))
+      check($t('用第五版规则：角色卡、掷骰检定、遭遇战'), rules, (v) => (rules = v))
     )
     const line = el('p', '', 'story-model')
-    if (!model) line.textContent = '正在问模型能不能用…'
+    if (!model) line.textContent = $t('正在问模型能不能用…')
     else if (model.available)
-      line.textContent = `用 ${model.provider} · ${model.model} 编排，点一次调用一次。`
+      line.textContent = $t`用 ${model.provider} · ${model.model} 编排，点一次调用一次。`
     else {
-      line.append('还没连接模型：连上一个模型服务，才能让它编排故事。')
+      line.append($t('还没连接模型：连上一个模型服务，才能让它编排故事。'))
       if (d.connectModel)
         line.append(
-          button('连接模型', async () => {
+          button($t('连接模型'), async () => {
             if ((await d.connectModel?.()) === 'connected') await askModel()
           })
         )
     }
-    const go = button(busy ? '模型正在编排…' : '让模型编排', () => void generate(), 'primary')
+    const go = button(
+      busy ? $t('模型正在编排…') : $t('让模型编排'),
+      () => void generate(),
+      'primary'
+    )
     go.disabled = busy || !model?.available || !outline.trim()
     body.replaceChildren(text, count, options, line)
     foot.replaceChildren(
       ...(status ? [el('p', status, 'story-status')] : []),
-      ...(draft ? [button('回到上一版草稿', () => show('review'))] : []),
+      ...(draft ? [button($t('回到上一版草稿'), () => show('review'))] : []),
       go
     )
   }
 
   async function generate() {
     busy = true
-    status = '模型正在把故事排成角色、节拍和里程碑，可能要一两分钟…'
+    status = $t('模型正在把故事排成角色、节拍和里程碑，可能要一两分钟…')
     render()
     abort = new AbortController()
     try {
@@ -267,7 +273,7 @@ export function initStoryEditor(d: {
       status = ''
       step = 'review'
     } catch (error) {
-      status = abort.signal.aborted ? '' : `没排成：${errorText(error)}`
+      status = abort.signal.aborted ? '' : $t`没排成：${errorText(error)}`
     }
     busy = false
     render()
@@ -277,16 +283,16 @@ export function initStoryEditor(d: {
 
   function castCard(c: StoryCharacter) {
     return [
-      field('名字', c.name, (v) => (c.name = v)),
-      field('在故事里是谁（公开）', c.role, (v) => (c.role = v)),
-      field('想达成什么（只有本人知道）', c.goal, (v) => (c.goal = v), { long: true }),
-      field('秘密（没有就空着）', c.secret ?? '', (v) => (c.secret = v || undefined), {
+      field($t('名字'), c.name, (v) => (c.name = v)),
+      field($t('在故事里是谁（公开）'), c.role, (v) => (c.role = v)),
+      field($t('想达成什么（只有本人知道）'), c.goal, (v) => (c.goal = v), { long: true }),
+      field($t('秘密（没有就空着）'), c.secret ?? '', (v) => (c.secret = v || undefined), {
         long: true,
       }),
-      field('一句话简介', c.intro, (v) => (c.intro = v)),
-      field('性格', c.personality, (v) => (c.personality = v), { long: true }),
-      field('说话方式', c.speech, (v) => (c.speech = v)),
-      field('经历', c.background, (v) => (c.background = v), { long: true }),
+      field($t('一句话简介'), c.intro, (v) => (c.intro = v)),
+      field($t('性格'), c.personality, (v) => (c.personality = v), { long: true }),
+      field($t('说话方式'), c.speech, (v) => (c.speech = v)),
+      field($t('经历'), c.background, (v) => (c.background = v), { long: true }),
       ...sheetFields(c),
     ]
   }
@@ -297,19 +303,19 @@ export function initStoryEditor(d: {
     if (!sheet) return []
     const a = sheet.abilities
     return [
-      pick('职业', sheet.class, CLASSES, (v) => (sheet.class = v)),
+      pick($t('职业'), sheet.class, CLASSES, (v) => (sheet.class = v)),
       el(
         'p',
-        `属性：力量 ${a.str} · 敏捷 ${a.dex} · 体质 ${a.con} · 智力 ${a.int} · 感知 ${a.wis} · 魅力 ${a.cha}`,
+        $t`属性：力量 ${a.str} · 敏捷 ${a.dex} · 体质 ${a.con} · 智力 ${a.int} · 感知 ${a.wis} · 魅力 ${a.cha}`,
         'story-hint'
       ),
-      field('技能', (sheet.skills ?? []).join('、'), (v) => (sheet.skills = idsOf(v)), {
-        hint: '技能编号，如 athletics、persuasion；不合职业的建镇时会换掉',
+      field($t('技能'), (sheet.skills ?? []).join($t('、')), (v) => (sheet.skills = idsOf(v)), {
+        hint: $t('技能编号，如 athletics、persuasion；不合职业的建镇时会换掉'),
       }),
-      field('武器', sheet.weapon ?? '', (v) => (sheet.weapon = v.trim() || undefined)),
-      field('甲', sheet.armor ?? '', (v) => (sheet.armor = v.trim() || undefined)),
-      field('法术', (sheet.spells ?? []).join('、'), (v) => (sheet.spells = idsOf(v)), {
-        hint: '只有牧师和法师有；空着给一份默认的',
+      field($t('武器'), sheet.weapon ?? '', (v) => (sheet.weapon = v.trim() || undefined)),
+      field($t('甲'), sheet.armor ?? '', (v) => (sheet.armor = v.trim() || undefined)),
+      field($t('法术'), (sheet.spells ?? []).join($t('、')), (v) => (sheet.spells = idsOf(v)), {
+        hint: $t('只有牧师和法师有；空着给一份默认的'),
       }),
     ]
   }
@@ -320,12 +326,17 @@ export function initStoryEditor(d: {
     for (const c of b.checks ?? []) {
       const row = el('div', '', 'story-row')
       row.append(
-        field('检定', c.title, (v) => (c.title = v)),
-        field('难度', String(c.dc), (v) => (c.dc = Math.min(25, Math.max(5, Number(v) || 13))), {
-          type: 'number',
-          hint: `办法：${c.ways.map(wayText).join('、')}`,
-        }),
-        button('删掉这项检定', () => {
+        field($t('检定'), c.title, (v) => (c.title = v)),
+        field(
+          $t('难度'),
+          String(c.dc),
+          (v) => (c.dc = Math.min(25, Math.max(5, Number(v) || 13))),
+          {
+            type: 'number',
+            hint: $t`办法：${c.ways.map(wayText).join($t('、'))}`,
+          }
+        ),
+        button($t('删掉这项检定'), () => {
           b.checks = b.checks?.filter((x) => x !== c)
           render()
         })
@@ -336,10 +347,10 @@ export function initStoryEditor(d: {
     if (fight) {
       const row = el('div', '', 'story-row')
       row.append(
-        field('遭遇战', fight.title, (v) => (fight.title = v), {
-          hint: `场地：${fight.zones.join(' — ')}；对手：${fight.foes.map((f) => f.name ?? f.creature).join('、')}`,
+        field($t('遭遇战'), fight.title, (v) => (fight.title = v), {
+          hint: $t`场地：${fight.zones.join(' — ')}；对手：${fight.foes.map((f) => f.name ?? f.creature).join($t('、'))}`,
         }),
-        button('删掉这场架', () => {
+        button($t('删掉这场架'), () => {
           b.encounter = undefined
           render()
         })
@@ -351,7 +362,7 @@ export function initStoryEditor(d: {
 
   function placeOptions(draft: StoryDraft) {
     return [
-      { value: '', label: '（不指定）' },
+      { value: '', label: $t('（不指定）') },
       ...draft.places.map((p) => ({ value: p.name, label: p.name })),
     ]
   }
@@ -361,32 +372,32 @@ export function initStoryEditor(d: {
     const row = el('div', '', 'story-row')
     row.append(
       pick(
-        '第几天',
+        $t('第几天'),
         String(b.day),
-        Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `第 ${i + 1} 天` })),
+        Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: $t`第 ${i + 1} 天` })),
         (v) => (b.day = Number(v))
       ),
-      field('时刻', clockOf(b.minute), (v) => (b.minute = minuteOf(v)), { type: 'time' }),
-      pick('地点', b.place ?? '', placeOptions(draft), (v) => (b.place = v || undefined))
+      field($t('时刻'), clockOf(b.minute), (v) => (b.minute = minuteOf(v)), { type: 'time' }),
+      pick($t('地点'), b.place ?? '', placeOptions(draft), (v) => (b.place = v || undefined))
     )
     return [
-      field('节拍名', b.title, (v) => (b.title = v)),
+      field($t('节拍名'), b.title, (v) => (b.title = v)),
       row,
-      field('所有人听到的', b.announce, (v) => (b.announce = v), { long: true }),
-      field('和谁有关', (b.who ?? []).join('、'), (v) => (b.who = seatsOf(v)), {
-        hint: '座号，空着是所有人；这些人会被叫醒',
+      field($t('所有人听到的'), b.announce, (v) => (b.announce = v), { long: true }),
+      field($t('和谁有关'), (b.who ?? []).join($t('、')), (v) => (b.who = seatsOf(v)), {
+        hint: $t('座号，空着是所有人；这些人会被叫醒'),
       }),
-      field('只对他们说的', b.brief ?? '', (v) => (b.brief = v || undefined), { long: true }),
+      field($t('只对他们说的'), b.brief ?? '', (v) => (b.brief = v || undefined), { long: true }),
       field(
-        '轮流说话的戏',
-        (scene?.speakers ?? []).join('、'),
+        $t('轮流说话的戏'),
+        (scene?.speakers ?? []).join($t('、')),
         (v) => {
           const speakers = seatsOf(v)
           b.scene = speakers.length
             ? { speakers, minutes: scene?.minutes ?? 15, chars: scene?.chars ?? 300 }
             : undefined
         },
-        { hint: '按次序填座号，每人说一段；空着就没有这场戏' }
+        { hint: $t('按次序填座号，每人说一段；空着就没有这场戏') }
       ),
       ...ruleLines(b),
     ]
@@ -396,19 +407,19 @@ export function initStoryEditor(d: {
     const w = m.when
     const seats = (current: number[] | undefined, set: (s: number[] | undefined) => void) =>
       field(
-        '谁',
-        (current ?? []).join('、'),
+        $t('谁'),
+        (current ?? []).join($t('、')),
         (v) => {
           const list = seatsOf(v)
           set(list.length ? list : undefined)
         },
-        { hint: '座号，空着是所有人' }
+        { hint: $t('座号，空着是所有人') }
       )
     const how: HTMLElement[] = []
     if (w.kind === 'beat')
       how.push(
         pick(
-          '哪个节拍',
+          $t('哪个节拍'),
           w.beat,
           draft.beats.map((b) => ({ value: b.id, label: b.title })),
           (v) => (w.beat = v)
@@ -416,30 +427,34 @@ export function initStoryEditor(d: {
       )
     else if (w.kind === 'gather')
       how.push(
-        pick('在哪里', w.place, placeOptions(draft).slice(1), (v) => (w.place = v)),
+        pick($t('在哪里'), w.place, placeOptions(draft).slice(1), (v) => (w.place = v)),
         seats(w.seats, (s) => (w.seats = s)),
-        field('至少几个人', String(w.count), (v) => (w.count = Math.max(1, Number(v) || 1)), {
+        field($t('至少几个人'), String(w.count), (v) => (w.count = Math.max(1, Number(v) || 1)), {
           type: 'number',
         })
       )
     // 靠检定、遭遇战达成的（开着规则套件的故事才有）：指的哪一项不在这里改，删了那一项它跟着去掉
-    else if (w.kind === 'check') how.push(el('p', `通过检定「${w.check}」时达成`))
-    else if (w.kind === 'encounter') how.push(el('p', `打赢遭遇战「${w.encounter}」时达成`))
+    else if (w.kind === 'check') how.push(el('p', $t`通过检定「${w.check}」时达成`))
+    else if (w.kind === 'encounter') how.push(el('p', $t`打赢遭遇战「${w.encounter}」时达成`))
     else
       how.push(
         seats(w.seats, (s) => (w.seats = s)),
-        check('只有能宣布的人知道有这一项', m.secret ?? false, (v) => (m.secret = v || undefined))
+        check(
+          $t('只有能宣布的人知道有这一项'),
+          m.secret ?? false,
+          (v) => (m.secret = v || undefined)
+        )
       )
     return [
-      field('里程碑名', m.title, (v) => (m.title = v)),
-      field('什么算达成', m.detail, (v) => (m.detail = v)),
+      field($t('里程碑名'), m.title, (v) => (m.title = v)),
+      field($t('什么算达成'), m.detail, (v) => (m.detail = v)),
       pick(
-        '怎么算',
+        $t('怎么算'),
         w.kind,
         [
-          { value: 'beat', label: '某个节拍发生了' },
-          { value: 'gather', label: '几个人同时到了某个地点' },
-          { value: 'declare', label: '由当事人宣布' },
+          { value: 'beat', label: $t('某个节拍发生了') },
+          { value: 'gather', label: $t('几个人同时到了某个地点') },
+          { value: 'declare', label: $t('由当事人宣布') },
         ],
         (v) => {
           const next: StorylineWhen =
@@ -461,36 +476,40 @@ export function initStoryEditor(d: {
     const row = el('div', '', 'story-row')
     row.append(
       pick(
-        '风格',
+        $t('风格'),
         draft.style.preset,
         PRESETS.map((p) => ({ value: p.id, label: p.name })),
         (v) => (draft.style.preset = v)
       ),
-      check('会饿会渴会困', draft.style.needs, (v) => (draft.style.needs = v))
+      check($t('会饿会渴会困'), draft.style.needs, (v) => (draft.style.needs = v))
     )
     const end = el('div', '', 'story-row')
     end.append(
       pick(
-        '收场在',
+        $t('收场在'),
         String(draft.ends_day),
-        Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `第 ${i + 1} 天` })),
+        Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: $t`第 ${i + 1} 天` })),
         (v) => (draft.ends_day = Number(v))
       ),
-      field('时刻', clockOf(draft.ends_minute), (v) => (draft.ends_minute = minuteOf(v)), {
+      field($t('时刻'), clockOf(draft.ends_minute), (v) => (draft.ends_minute = minuteOf(v)), {
         type: 'time',
       })
     )
     basics.append(
-      el('h3', '故事'),
-      field('故事名', draft.title, (v) => (draft.title = v)),
-      field('前情（所有角色都知道）', draft.premise, (v) => (draft.premise = v), { long: true }),
-      field('小镇是什么样的地方', draft.worldview, (v) => (draft.worldview = v), { long: true }),
+      el('h3', $t('故事')),
+      field($t('故事名'), draft.title, (v) => (draft.title = v)),
+      field($t('前情（所有角色都知道）'), draft.premise, (v) => (draft.premise = v), {
+        long: true,
+      }),
+      field($t('小镇是什么样的地方'), draft.worldview, (v) => (draft.worldview = v), {
+        long: true,
+      }),
       row,
       end,
-      field('收场白', draft.epilogue ?? '', (v) => (draft.epilogue = v || undefined))
+      field($t('收场白'), draft.epilogue ?? '', (v) => (draft.epilogue = v || undefined))
     )
     if (draft.rules) {
-      const drop = button('不用规则', () => {
+      const drop = button($t('不用规则'), () => {
         draft.rules = undefined
         draft.notes = undefined
         for (const c of draft.cast) c.sheet = undefined
@@ -505,10 +524,12 @@ export function initStoryEditor(d: {
       })
       drop.disabled = busy
       basics.append(
-        el('h3', '第五版规则'),
+        el('h3', $t('第五版规则')),
         el(
           'p',
-          '每个角色有一张角色卡（在「角色」里），节拍上可以带检定和遭遇战（在「节拍」里）。进镇时还能选不掷骰。',
+          $t(
+            '每个角色有一张角色卡（在「角色」里），节拍上可以带检定和遭遇战（在「节拍」里）。进镇时还能选不掷骰。'
+          ),
           'story-hint'
         ),
         ...(draft.notes ?? []).map((n) => el('p', `· ${n}`, 'story-hint')),
@@ -521,51 +542,55 @@ export function initStoryEditor(d: {
     }
     body.replaceChildren(
       basics,
-      group('角色', draft.cast, castCard, (c, i) => `${i + 1} 号 ${c.name} · ${c.role}`),
+      group($t('角色'), draft.cast, castCard, (c, i) => $t`${i + 1} 号 ${c.name} · ${c.role}`),
       group(
-        '地点',
+        $t('地点'),
         draft.places,
         (p) => [
           pick(
-            '种类',
+            $t('种类'),
             p.kind,
             KINDS.map((k) => ({ value: k.kind, label: k.name })),
             (v) => (p.kind = v)
           ),
-          field('名字', p.name, (v) => (p.name = v)),
+          field($t('名字'), p.name, (v) => (p.name = v)),
         ],
         (p) => p.name,
-        () => ({ kind: KINDS[0].kind, name: `新地点${draft.places.length + 1}` })
+        () => ({ kind: KINDS[0].kind, name: $t`新地点${draft.places.length + 1}` })
       ),
       group(
-        '节拍',
+        $t('节拍'),
         draft.beats,
         (b) => beatCard(draft, b),
-        (b) => `${draft.ends_day > 1 ? `第 ${b.day} 天 ` : ''}${clockOf(b.minute)} ${b.title}`,
+        (b) => `${draft.ends_day > 1 ? $t`第 ${b.day} 天 ` : ''}${clockOf(b.minute)} ${b.title}`,
         () => ({
           id: fresh('beat', used),
-          title: '新的一幕',
+          title: $t('新的一幕'),
           day: draft.beats.at(-1)?.day ?? 1,
           minute: Math.min(1439, (draft.beats.at(-1)?.minute ?? 480) + 60),
-          announce: '发生了一件事。',
+          announce: $t('发生了一件事。'),
         })
       ),
       group(
-        '里程碑',
+        $t('里程碑'),
         draft.milestones,
         (m) => milestoneCard(draft, m),
         (m) => m.title,
         () => ({
           id: fresh('mark', new Set(draft.milestones.map((m) => m.id))),
-          title: '新的里程碑',
-          detail: '什么算达成',
+          title: $t('新的里程碑'),
+          detail: $t('什么算达成'),
           when: { kind: 'declare' } satisfies StorylineWhen,
         })
       )
     )
-    const build = button(busy ? '正在建镇…' : '建成小镇', () => void buildTown(draft), 'primary')
+    const build = button(
+      busy ? $t('正在建镇…') : $t('建成小镇'),
+      () => void buildTown(draft),
+      'primary'
+    )
     build.disabled = busy
-    const back = button('改提纲重排', () => show('outline'))
+    const back = button($t('改提纲重排'), () => show('outline'))
     back.disabled = busy
     foot.replaceChildren(...(status ? [el('p', status, 'story-status')] : []), back, build)
   }
@@ -573,7 +598,7 @@ export function initStoryEditor(d: {
   /** 草稿理一遍、查一遍，按它的地点生成地图，存成小镇（草稿跟着存进建镇说明） */
   async function buildTown(current: StoryDraft) {
     busy = true
-    status = '正在检查故事…'
+    status = $t('正在检查故事…')
     render()
     try {
       const { draft: tidy } = await api<{ draft: StoryDraft }>('/story', {
@@ -582,7 +607,7 @@ export function initStoryEditor(d: {
         presets: PRESETS,
       })
       draft = spread(structuredClone(tidy))
-      status = '正在按故事里的地点生成小镇…'
+      status = $t('正在按故事里的地点生成小镇…')
       render()
       const request = creationRequest()
       const seed = 1 + Math.floor(Math.random() * 999_999)
@@ -608,7 +633,7 @@ export function initStoryEditor(d: {
       await d.onSaved(saved.id)
     } catch (error) {
       busy = false
-      status = `没建成：${errorText(error)}`
+      status = $t`没建成：${errorText(error)}`
       render()
     }
   }
@@ -622,15 +647,15 @@ export function initStoryEditor(d: {
     render()
   }
   function render() {
-    const title = step === 'outline' ? '写一个故事' : '过目：模型排好的故事'
+    const title = step === 'outline' ? $t('写一个故事') : $t('过目：模型排好的故事')
     const hint =
       step === 'outline'
-        ? '模型把它排成角色、地点、到点发生的事和要追踪的里程碑；角色自己拿主意，故事可以走偏。'
-        : '每一项都能改。节拍到点宣布、叫醒有关的人；里程碑只是记账，不强迫谁。'
+        ? $t('模型把它排成角色、地点、到点发生的事和要追踪的里程碑；角色自己拿主意，故事可以走偏。')
+        : $t('每一项都能改。节拍到点宣布、叫醒有关的人；里程碑只是记账，不强迫谁。')
     head.replaceChildren(
       el('h2', title),
       el('p', hint),
-      button('关闭', () => close(), 'story-close')
+      button($t('关闭'), () => close(), 'story-close')
     )
     if (step === 'review' && draft) reviewStep(draft)
     else outlineStep()

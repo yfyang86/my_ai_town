@@ -5,6 +5,7 @@ import { characterRows, minutes, sceneRows, type TakeBrief } from 'town-shared/s
 import { STATUS_WORD } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 import type { Store } from './store'
+import { $t } from 'town-shared/i18n'
 
 export function createReport(store: Store, close: () => void) {
   const root = el('section', '', 'sp-report')
@@ -35,49 +36,61 @@ export function createReport(store: Store, close: () => void) {
     const tokens = scenes.reduce((n, s) => n + s.tokens, 0)
     const gaps = scenes.filter((s) => s.gaps.length).length
     const summary = [
-      `${scenes.length} 场，${written} 场写了对白`,
-      `对白 ${scenes.reduce((n, s) => n + s.lines, 0)} 句`,
-      `按字数估约 ${minutes(scenes)} 分钟`,
-      `排过 ${scenes.reduce((n, s) => n + s.takes, 0)} 条`,
-      tokens ? `排演共花 ${Math.round(tokens / 1000)}k tokens` : '',
-      gaps ? `${gaps} 场还有要补的` : '',
+      $t`${scenes.length} 场，${written} 场写了对白`,
+      $t`对白 ${scenes.reduce((n, s) => n + s.lines, 0)} 句`,
+      $t`按字数估约 ${minutes(scenes)} 分钟`,
+      $t`排过 ${scenes.reduce((n, s) => n + s.takes, 0)} 条`,
+      tokens ? $t`排演共花 ${Math.round(tokens / 1000)}k tokens` : '',
+      gaps ? $t`${gaps} 场还有要补的` : '',
     ]
       .filter(Boolean)
       .join(' · ')
     const head = el('div', '', 'sp-report-head')
-    head.append(el('h2', `${store.play.title} · 报表`), button('回到正文', close))
+    head.append(el('h2', $t`${store.play.title} · 报表`), button($t('回到正文'), close))
     root.replaceChildren(
       head,
       el('p', summary, 'sp-hint'),
-      el('h3', '场次'),
+      el('h3', $t('场次')),
       table(
-        ['场', '场景', '状态', '在场', '对白', '另一种说法', '排演', '★', '要补的'],
+        [
+          $t('场'),
+          $t('场景'),
+          $t('状态'),
+          $t('在场'),
+          $t('对白'),
+          $t('另一种说法'),
+          $t('排演'),
+          '★',
+          $t('要补的'),
+        ],
         scenes.map((s) => [
           String(s.n),
           s.heading,
           STATUS_WORD[s.status],
-          s.cast.join('、'),
-          s.lines ? `${s.lines} 句 · ${s.dialogueChars} 字` : '—',
+          s.cast.join($t('、')),
+          s.lines ? $t`${s.lines} 句 · ${s.dialogueChars} 字` : '—',
           s.alts ? String(s.alts) : '',
-          s.takes ? `${s.takes} 条${s.tokens ? ` · ${Math.round(s.tokens / 1000)}k` : ''}` : '',
+          s.takes ? $t`${s.takes} 条${s.tokens ? ` · ${Math.round(s.tokens / 1000)}k` : ''}` : '',
           s.stars ? String(s.stars) : '',
-          s.gaps.join('；'),
+          s.gaps.join($t('；')),
         ]),
         (i) => {
           store.select({ kind: 'scene', id: scenes[i].id })
           close()
         }
       ),
-      el('h3', '人物'),
+      el('h3', $t('人物')),
       table(
-        ['人物', '出场', '对白', '戏份', '排演里说过', '没写想要什么的场'],
+        [$t('人物'), $t('出场'), $t('对白'), $t('戏份'), $t('排演里说过'), $t('没写想要什么的场')],
         people.map((p) => [
           p.name,
-          p.scenes.length ? `${p.scenes.length} 场（${p.scenes.join('、')}）` : '没出过场',
-          p.lines ? `${p.lines} 句 · ${p.chars} 字` : '—',
+          p.scenes.length
+            ? $t`${p.scenes.length} 场（${p.scenes.join($t('、'))}）`
+            : $t('没出过场'),
+          p.lines ? $t`${p.lines} 句 · ${p.chars} 字` : '—',
           p.share ? `${p.share}%` : '',
-          p.spoken ? `${p.spoken} 句` : '',
-          p.noWants.join('、'),
+          p.spoken ? $t`${p.spoken} 句` : '',
+          p.noWants.join($t('、')),
         ]),
         (i) => {
           store.select({ kind: 'character', id: people[i].id })

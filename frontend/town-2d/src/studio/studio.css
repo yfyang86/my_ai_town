@@ -1339,3 +1339,17 @@
   list-style: none;
   color: var(--text-2);
 }
+
+/* 样式里写的字：英文界面换掉（i18n.ts 把语言写在 <html lang> 上） */
+:root:lang(en) .sp-thought::before {
+  content: 'Thinks: ';
+}
+:root:lang(en) .sp-parenthetical::before {
+  content: '(';
+}
+:root:lang(en) .sp-parenthetical::after {
+  content: ')';
+}
+:root:lang(en) .sp-alt span::before {
+  content: 'or: ';
+}
