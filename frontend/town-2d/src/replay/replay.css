@@ -15,6 +15,7 @@ body.replay-clean .fast-hint,
 body.replay-clean .model-wait,
 body.replay-clean .avatar-ui,
 body.replay-clean .coach,
+body.replay-clean .guide,
 body.replay-clean .town-notices,
 body.replay-clean .map-toast,
 body.replay-clean .prop-card,
@@ -28,4 +29,31 @@ body.replay-no-names [data-vid] .vwait {
 }
 body.replay-no-bubbles .bubbles {
   display: none;
+}
+
+/* 页面里重放一条排演（take.ts）的放映条 */
+.take-replay-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 24, 28, 0.78);
+  color: #fff;
+  font-size: 13px;
+}
+.take-replay-bar button {
+  min-width: 44px;
+  padding: 2px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }

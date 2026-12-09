@@ -166,3 +166,7 @@
 .story-group > h3:not(:first-child) {
   margin-top: 18px;
 }
+
+a.story-town-button {
+  text-decoration: none;
+}

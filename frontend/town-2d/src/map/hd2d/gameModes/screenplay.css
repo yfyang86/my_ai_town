@@ -1,0 +1,18 @@
+.sp-slate {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: rgba(20, 20, 24, 0.82);
+  color: #f3efe6;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sp-slate .sp-ended {
+  color: #f0c36a;
+}

@@ -27,10 +27,12 @@ mod notebook;
 mod observation;
 mod physiology;
 mod population;
+mod prefab;
 mod props;
 mod recording;
 mod resident;
 mod roster;
+mod screenplay;
 mod server_msg;
 mod spatial;
 
@@ -78,6 +80,7 @@ pub use population::{
     PopulationView, ResidentRegistration, ResidentTemplate, TemplateCard, TemplateFields,
     TemplateStatus, VillagerLook, PATTERN_SIZE,
 };
+pub use prefab::{PrefabSetupPlan, PrefabSetupSelection, PrefabSetupState, PrefabSetupStep};
 pub use props::{
     Choice, DurationRange, InventorySlot, InventoryView, ItemLocation, LegacyVerbView, PlaceNear,
     PlaceRef, PropActionEntry, PropActionView, PropCapabilities, PropPreview, PropView,
@@ -95,6 +98,7 @@ pub use roster::{
     ActivityKind, MemberKind, MovementPhase, MovementView, PlanView, RosterLocale, RosterMember,
     VerbKind,
 };
+pub use screenplay::*;
 pub use server_msg::{AgentTraceView, ServerMsg, WorldSettingsView};
 pub use spatial::{PlaceGrid, Point3, PropPosition, Route, SpatialOverride, SpatialOverridesView};
 

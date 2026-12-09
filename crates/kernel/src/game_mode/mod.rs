@@ -9,6 +9,8 @@
 //! `World::set_game_mode` 里各加一项，协议那边在 protocol 的 game_mode 里加对应的类型。
 mod combat;
 mod dice;
+mod frostlight;
+mod screenplay;
 mod srd5;
 mod storyline;
 mod swordholder;
@@ -41,6 +43,13 @@ trait Rules {
     fn tempo(&self, _world: &World) -> f64 {
         1.0
     }
+    /// 这个人正在交谈、轮到他说话时另外给他看的一段（片场里是这场戏的处境和导演的话）。
+    /// 交谈轮次的题面很省，平常不带玩法那一栏；None 时和没有玩法时一字不差。
+    fn chat_note(&self, _world: &World, _actor: &str) -> Option<String> {
+        None
+    }
+    /// 有人在交谈里说了话、听了一轮或走了之后立刻叫一次：玩法要当场接着安排的（片场排练时下一句归谁）在这里做。
+    fn after_chat(&mut self, _world: &mut World) {}
     /// 玩法动作工具（mode_action）给这个人的说明：规则、能做的动作和参数怎么填。
     /// None 是这个玩法不让他交选择，工具表里就没有这一件。
     fn tool(&self, _world: &World, _actor: &str) -> Option<String> {
@@ -63,6 +72,14 @@ trait Rules {
     /// 玩法动作要不要另带参数（GameModeAction.with）：要的话工具定义里多一项 with
     fn takes_params(&self) -> bool {
         false
+    }
+    /// 玩家对整场玩法的管理指令，和居民的选择分开授权。
+    fn control(&mut self, _world: &mut World, _action: &GameModeAction) -> Result<String> {
+        Err(KernelError::action("这个玩法没有玩家管理指令"))
+    }
+    /// 玩法安排了真实身体动作时，Agent 沿用动作工具的等待和完成回执。
+    fn pending_group(&self, _world: &World, _actor: &str) -> Option<String> {
+        None
     }
     /// 有人对人动了手（推搡、抢、偷、搜身、拿道具伤人），text 是一句写好的经过，
     /// 比如「骆川用鱼叉刺白鸦，健康 −40」；玩法可以记进自己的战报。
@@ -88,6 +105,11 @@ pub fn check_storyline(script: &protocol::StorylineScript) -> Result<()> {
     storyline::check(script)
 }
 
+/// 片场给每个角色看的「怎么演」那一段的默认写法（编剧室里可以改，改过的随这一场戏带进来）
+pub fn stage_craft() -> &'static str {
+    screenplay::CRAFT
+}
+
 pub use srd5::RulesetWords;
 
 /// 第五版规则里有的东西（技能、职业、武器、甲、生物、法术）的编号和名字
@@ -105,20 +127,24 @@ pub fn check_sheet(sheet: &protocol::Srd5Sheet) -> Result<()> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GameMode {
+    Frostlight(frostlight::Frostlight),
     Tide(tide::Tide),
     Werewolf(werewolf::Werewolf),
     Swordholder(swordholder::Swordholder),
     Storyline(storyline::Storyline),
+    Screenplay(screenplay::Screenplay),
 }
 
 /// 对开着的玩法调同一个 `Rules` 方法。
 macro_rules! each {
     ($mode:expr, $m:ident => $body:expr) => {
         match $mode {
+            GameMode::Frostlight($m) => $body,
             GameMode::Tide($m) => $body,
             GameMode::Werewolf($m) => $body,
             GameMode::Swordholder($m) => $body,
             GameMode::Storyline($m) => $body,
+            GameMode::Screenplay($m) => $body,
         }
     };
 }
@@ -142,6 +168,10 @@ impl World {
         let same = matches!(
             (choice, &self.game_mode),
             (GameModeChoice::Tide { .. }, Some(GameMode::Tide(_)))
+                | (
+                    GameModeChoice::Frostlight { .. },
+                    Some(GameMode::Frostlight(_))
+                )
                 | (GameModeChoice::Werewolf { .. }, Some(GameMode::Werewolf(_)))
                 | (
                     GameModeChoice::Swordholder { .. },
@@ -151,12 +181,24 @@ impl World {
                     GameModeChoice::Storyline { .. },
                     Some(GameMode::Storyline(_))
                 )
+                | (
+                    GameModeChoice::Screenplay { .. },
+                    Some(GameMode::Screenplay(_))
+                )
         );
         if same {
             return Ok(());
         }
         // 先建好新玩法再换上：打不开时原来的玩法不受影响
         let mode = match choice {
+            GameModeChoice::Frostlight {
+                seed,
+                duration_hours,
+            } => GameMode::Frostlight(frostlight::Frostlight::open(
+                self,
+                seed.unwrap_or(1).max(1),
+                *duration_hours,
+            )?),
             GameModeChoice::Tide { seed } => {
                 GameMode::Tide(tide::Tide::open(self, seed.unwrap_or(1).max(1))?)
             }
@@ -183,6 +225,9 @@ impl World {
                 script,
                 ruleset.as_ref(),
             )?),
+            GameModeChoice::Screenplay { seed, scene } => GameMode::Screenplay(
+                screenplay::Screenplay::open(self, seed.unwrap_or(1).max(1), scene)?,
+            ),
         };
         self.game_mode = Some(mode);
         Ok(())
@@ -217,6 +262,22 @@ impl World {
         self.game_mode
             .as_ref()
             .and_then(|g| each!(g, m => m.context(self, actor)))
+    }
+
+    /// 轮到这个人在交谈里说话时玩法另外给他看的一段（见 `Rules::chat_note`）
+    pub fn game_mode_chat_note(&self, actor: &str) -> Option<String> {
+        self.game_mode
+            .as_ref()
+            .and_then(|g| each!(g, m => m.chat_note(self, actor)))
+    }
+
+    /// 交谈里有了新动静：告诉开着的玩法（见 `Rules::after_chat`）
+    pub(crate) fn game_mode_after_chat(&mut self) {
+        let Some(mut mode) = self.game_mode.take() else {
+            return;
+        };
+        each!(&mut mode, m => m.after_chat(self));
+        self.game_mode = Some(mode);
     }
 
     /// 玩法要的速度倍数；没开玩法时是 1
@@ -266,6 +327,16 @@ impl World {
         result
     }
 
+    /// 玩家对整场玩法的管理指令（见 `Rules::control`）
+    pub fn game_mode_control(&mut self, action: &GameModeAction) -> Result<String> {
+        let Some(mut mode) = self.game_mode.take() else {
+            return Err(KernelError::action("现在没有开着的玩法"));
+        };
+        let result = each!(&mut mode, m => m.control(self, action));
+        self.game_mode = Some(mode);
+        result
+    }
+
     /// 村民排进一组动作之前问开着的玩法让不让（见 `Rules::judge`）；有一件不让，整组都不排。
     pub(crate) fn game_mode_judge(&self, actor: &str, drafts: &[ActionDraft]) -> Result<()> {
         let Some(g) = &self.game_mode else {
@@ -281,6 +352,13 @@ impl World {
         self.game_mode
             .as_ref()
             .is_some_and(|g| each!(g, m => m.takes_params()))
+    }
+
+    /// 玩法替这个人排的动作组（见 `Rules::pending_group`）
+    pub fn game_mode_pending_group(&self, actor: &str) -> Option<String> {
+        self.game_mode
+            .as_ref()
+            .and_then(|g| each!(g, m => m.pending_group(self, actor)))
     }
 
     /// 有人对人动了手：告诉开着的玩法（见 `Rules::clash`）。

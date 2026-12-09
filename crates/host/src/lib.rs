@@ -17,6 +17,8 @@ pub mod population;
 pub mod process;
 pub mod prompts;
 pub mod recording;
+pub mod screenplay;
+pub mod shutdown;
 pub mod story;
 pub mod tasks;
 pub mod transcript;

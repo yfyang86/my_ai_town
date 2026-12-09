@@ -26,6 +26,9 @@ struct ReplyEnvelope {
     latency_ms: u64,
 }
 
+/// 片场上把回复里的一段话当台词时最多取这么多字
+const PLAIN_LINE_CHARS: usize = 300;
+
 /// 回复对应的那次请求；处理过程中各步共用。
 pub(super) struct RepliedRound {
     pub(super) id: u64,
@@ -274,7 +277,7 @@ impl ResidentRuntime {
         if !format_retry {
             note_thought(world, &s.actor_id, round.kind, &reply);
         }
-        if reply.calls.is_empty() {
+        if reply.calls.is_empty() && !self.speak_plainly(world, s, round, &reply.thought) {
             self.listen_silently(world, s, round);
         }
         let outcome = self.execute_calls(world, s, round, reply.calls);
@@ -296,6 +299,59 @@ impl ResidentRuntime {
             RequestKind::Chat => self.finish_chat_round(world, s, round, outcome.outdated),
             RequestKind::Reflection => {}
         }
+    }
+
+    /// 片场上轮到自己，回复里只有一段话、没有调用（有的模型会把台词直接写出来，工具调用写坏）：
+    /// 那段话就是这一句。平常的交谈不这样：没调用就当倾听，不替本人说话。
+    fn speak_plainly(
+        &mut self,
+        world: &mut World,
+        s: &Session,
+        round: &RepliedRound,
+        text: &str,
+    ) -> bool {
+        if round.kind != RequestKind::Chat
+            || !world.chat_turn(&s.actor_id)
+            || world.game_mode_chat_note(&s.actor_id).is_none()
+        {
+            return false;
+        }
+        // 写坏的调用留下的标记（<…、｜…）之后的都不要；「心里：」那一行是念头，不是台词
+        let line = text
+            .split(['<', '｜'])
+            .next()
+            .unwrap_or_default()
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("心里"))
+            .collect::<Vec<_>>()
+            .join(" ")
+            .trim()
+            .chars()
+            .take(PLAIN_LINE_CHARS)
+            .collect::<String>();
+        let Some(chat) = world.active_chat(&s.actor_id).map(|c| c.id.clone()) else {
+            return false;
+        };
+        if line.is_empty() {
+            return false;
+        }
+        let command = InteractionCommand::Say {
+            interaction_id: chat,
+            message: line,
+            to: None,
+        };
+        let said = world
+            .interact(&s.actor_id, "plain-line", round.stamp.revision, &command)
+            .is_ok();
+        if said {
+            let data = json!({"reason":"回复里只有台词，没有调用：照这句说"});
+            self.record(
+                world,
+                s,
+                Trace::new("chat_plain_line", data).request(round.id),
+            );
+        }
+        said
     }
 
     /// 轮到自己说话却没有任何调用：视为倾听，把轮次交给其他参与者。

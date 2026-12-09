@@ -618,6 +618,44 @@ export interface PhysiologySwitches {
 }
 /** 气候：温带照天气规则的转移表；热带不下雪，转到雷暴的机会减半，淋雨湿得慢一半 */
 export type Climate = 'temperate' | 'tropical'
+/** 选择和执行计划随世界保存；恢复时不重新生成道具、居民或玩法配置。 */
+export interface PrefabSetupSelection {
+  players: number
+  models: (ModelChoice | null)[]
+  needs: boolean
+  picks: [string, string][]
+  seeds: [string, number][]
+  /** 开局前改过的规则项和人物，没改过就没有 */
+  rules?: [string, number | boolean][]
+  personas?: [number, Record<string, unknown>][]
+}
+export type PrefabSetupStep =
+  | { kind: 'worldview'; text: string }
+  | { kind: 'physiology'; switches: PhysiologySwitches }
+  | { kind: 'climate'; climate: Climate }
+  | { kind: 'weather'; weather: WeatherKind }
+  | { kind: 'remove_prop'; id: string }
+  | { kind: 'place_prop'; instance: Instance; near?: { space: string; position: [number, number] } }
+  | { kind: 'limits'; limits: Partial<AgentLimits> }
+  | {
+      kind: 'join'
+      template_id: string
+      model?: ModelChoice
+      persona?: Omit<TemplateFields, 'appearance'> & { appearance?: Appearance }
+      look?: VillagerLook
+    }
+  | { kind: 'game_mode'; choice: GameModeChoice }
+export interface PrefabSetupPlan {
+  prefab: string
+  selection: PrefabSetupSelection
+  steps: PrefabSetupStep[]
+}
+export interface PrefabSetupState {
+  id: string
+  plan: PrefabSetupPlan
+  next_step: number
+  joined: string[]
+}
 export interface WorldSettingsState {
   world_id: string
   revision: number
@@ -640,6 +678,7 @@ export interface WorldSettingsState {
   strangers: boolean
   /** 开着的玩法（如 'tide'）；没开时没有这一项。随存档保存 */
   game_mode?: GameModeId
+  prefab_setup?: PrefabSetupState
 }
 
 /** 录下来的一卷：从开始录到停的一段。现实时刻是 Unix 毫秒，小镇时间写成时钟 */
@@ -663,6 +702,8 @@ export type GameModeView =
   | ({ kind: 'werewolf' } & WerewolfView)
   | ({ kind: 'swordholder' } & SwordholderView)
   | ({ kind: 'storyline' } & StorylineView)
+  | ({ kind: 'frostlight' } & FrostlightView)
+  | ({ kind: 'screenplay' } & ScreenplayView)
 /** 打开哪个玩法、带什么设置；set_game_mode 不带它就是关掉 */
 export type GameModeChoice =
   | { kind: 'tide'; seed?: number }
@@ -672,6 +713,137 @@ export type GameModeChoice =
   | { kind: 'swordholder'; seed?: number; day_hours?: number; rules?: SwordholderRules }
   /** 故事模式：整本剧本带进来；ruleset 是可选的规则套件（角色卡、检定……） */
   | { kind: 'storyline'; seed?: number; script: StorylineScript; ruleset?: RulesetChoice }
+  | { kind: 'frostlight'; seed?: number; duration_hours?: number }
+  /** 片场：编剧室排一场戏，scene 是从剧本里摘出来的这一场 */
+  | { kind: 'screenplay'; seed?: number; scene: StageScene }
+
+/** 片场排的一场戏 */
+export interface StageScene {
+  title: string
+  heading: string
+  /** 在地图上的哪个处所演（编号或名字）；不写、找不到时就在第一个角色所在的地方 */
+  place?: string
+  synopsis?: string
+  direction?: string
+  cast: StagePart[]
+  max_lines?: number
+  /** 怎么排；不写是即兴 */
+  play?: StagePlay
+  /** 写好的台词（排练和围读用） */
+  script?: StageLine[]
+  /** 「怎么演」那一段；不带时用内核自带的 */
+  craft?: string
+}
+/** 即兴（各人照处境自己说）、排练（照写好的台词的次序和意思说）、围读（原样念一遍，不调模型） */
+export type StagePlay = 'improv' | 'rehearse' | 'read'
+export interface StageLine {
+  name: string
+  text: string
+}
+/** 导演在排的过程中说的一句话：对谁（村民编号，不写是对所有人）、说到第几句时讲的 */
+export interface StageNote {
+  to?: string
+  text: string
+  at_line: number
+}
+/** 一个角色在这场戏里的处境，只有他自己看得到 */
+export interface StagePart {
+  name: string
+  wants?: string
+  obstacle?: string
+  hides?: string
+  enters?: string
+  direction?: string
+  knows?: string
+}
+/** 一场戏怎么收的：没人接话、人都下场、到句数上限、导演喊停、写好的台词走完 */
+export type StageEnding = 'silence' | 'exits' | 'cap' | 'cut' | 'script'
+export interface ScreenplayView {
+  title: string
+  heading: string
+  place: string
+  /** 在场角色的村民编号，按出场顺序 */
+  cast: string[]
+  chat?: string
+  lines: number
+  max_lines: number
+  /** 此刻轮到谁 */
+  turn?: string
+  ended?: StageEnding
+  play?: StagePlay
+  notes?: StageNote[]
+}
+
+export interface GameModeAction {
+  action: string
+  target?: string
+  text?: string
+  reason?: string
+  /** 另带的参数（开着的玩法要才有）：故事模式规则套件里的 skill、move、spell…… */
+  with?: Record<string, string>
+}
+export type FrostlightPhase = 'preparation' | 'cold' | 'storm' | 'over'
+export interface FrostlightPolicies {
+  extended_shift: boolean
+  soup: boolean
+  mutual_aid: boolean
+}
+export interface FrostlightStation {
+  id: string
+  name: string
+  locale: string
+  available: number
+}
+export interface FrostlightWork {
+  kind: string
+  locale: string
+  ends_at: number
+}
+export interface FrostlightPerson {
+  id: string
+  name: string
+  role: string
+  contribution: number
+  work?: FrostlightWork
+  gone: boolean
+}
+export interface FrostlightNews {
+  at: number
+  text: string
+}
+export interface FrostlightEnding {
+  kind: string
+  title: string
+  text: string
+  survivors: number
+}
+export interface FrostlightView {
+  phase: FrostlightPhase
+  now: number
+  until: number
+  storm_at: number
+  ends_at: number
+  temperature: number
+  shelter_temperature: number
+  cold_minutes: number
+  hunger_minutes: number
+  unrest_minutes: number
+  fuel: number
+  food: number
+  materials: number
+  heat: number
+  stress: number
+  hope: number
+  discontent: number
+  insulation: number
+  generator: string
+  stations: FrostlightStation[]
+  policies: FrostlightPolicies
+  aid_used: boolean
+  people: FrostlightPerson[]
+  news: FrostlightNews[]
+  ending?: FrostlightEnding
+}
 
 /** 潮水圈里的一个圈：圆心和半径都是行走地图上的米（x 和地面上的 z） */
 export interface TideCircle {
@@ -1121,6 +1293,13 @@ export type ServerMsg =
       environment: WeatherView | null
     }
   | { type: 'world_settings'; state: WorldSettingsState }
+  | {
+      type: 'prefab_setup_saved'
+      request_id: string
+      ok: boolean
+      message: string
+      state: PrefabSetupState | null
+    }
   | { type: 'world_settings_saved'; request_id: string; ok: boolean; message: string }
   | { type: 'props'; catalog: PropCatalog }
   | {
@@ -1315,6 +1494,21 @@ export type ClientMsg =
     }
   | { type: 'get_world_settings' }
   | {
+      type: 'begin_prefab_setup'
+      request_id: string
+      world_id: string
+      setup_id: string
+      expected_revision: number
+      plan: PrefabSetupPlan
+    }
+  | {
+      type: 'advance_prefab_setup'
+      request_id: string
+      world_id: string
+      setup_id: string
+      next_step: number
+    }
+  | {
       type: 'set_worldview'
       request_id: string
       world_id: string
@@ -1344,6 +1538,12 @@ export type ClientMsg =
       request_id: string
       world_id: string
       game_mode?: GameModeChoice | null
+    }
+  | {
+      type: 'game_mode_control'
+      request_id: string
+      world_id: string
+      command: GameModeAction
     }
   | { type: 'get_props' }
   | {

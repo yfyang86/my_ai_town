@@ -12,5 +12,6 @@ Developer-facing documentation for this repository. Player-facing text stays in 
 | [Protocol and host](protocol-and-host.md) | Adding a message, a command, or anything on the wire |
 | [Managers and storage](managers-and-storage.md) | Adding an `/api/towns` endpoint or touching files on disk |
 | [Frontend](frontend.md) | Changing pages, prefabs, setup screens, looks, music |
+| [编剧室](screenwriting.md) | Working on the screenwriting studio: screenplay files, the studio page, Fountain, the stage |
 
 Work in progress is planned and reported in [`Sprints/`](../../Sprints/README.md).

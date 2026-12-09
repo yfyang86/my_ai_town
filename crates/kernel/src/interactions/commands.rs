@@ -245,6 +245,16 @@ impl World {
         {
             self.note_pledge(actor, &listener, text);
         }
+        if result.is_ok()
+            && matches!(
+                command,
+                InteractionCommand::Say { .. }
+                    | InteractionCommand::Listen { .. }
+                    | InteractionCommand::Leave { .. }
+            )
+        {
+            self.game_mode_after_chat();
+        }
         result
     }
 

@@ -830,3 +830,52 @@ fn now_ms() -> u64 {
 fn io_error(path: &Path, error: io::Error) -> HostError {
     HostError::Io(format!("录像写入 {} 失败：{error}", path.display()))
 }
+
+fn gunzip(path: &Path) -> std::io::Result<String> {
+    use std::io::Read;
+    let mut text = String::new();
+    if path.extension().is_some_and(|e| e == "gz") {
+        flate2::read::GzDecoder::new(File::open(path)?).read_to_string(&mut text)?;
+    } else {
+        File::open(path)?.read_to_string(&mut text)?;
+    }
+    Ok(text)
+}
+
+/// 一个目录（小镇，或编剧室的一条排演）里最新的一卷，解开压缩原样交出：说明、录像时的地图、每一段的原文。
+/// 只管从盘上拿出来；一行行怎么还原成画面要的消息只写在 scripts/replay/reel.mjs（页面的重演和拍摄工具共用）。
+pub fn read_latest(dir: &Path) -> Result<Value, HostError> {
+    let missing = || HostError::Runtime("这里没有录像".into());
+    let root = dir.join(RECORDINGS_DIR);
+    let reel = fs::read_dir(&root)
+        .map_err(|_| missing())?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.join("header.json").is_file())
+        .max()
+        .ok_or_else(missing)?;
+    let failed = |e: std::io::Error| HostError::Runtime(format!("读不了录像：{e}"));
+    let header: Header =
+        serde_json::from_str(&fs::read_to_string(reel.join("header.json")).map_err(failed)?)
+            .map_err(|e| HostError::Runtime(format!("录像的说明读不了：{e}")))?;
+    let mut files: Vec<PathBuf> = fs::read_dir(&reel)
+        .map_err(failed)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.ends_with(".jsonl") || n.ends_with(".jsonl.gz"))
+        })
+        .collect();
+    files.sort();
+    let segments = files
+        .iter()
+        .map(|p| gunzip(p))
+        .collect::<std::io::Result<Vec<_>>>()
+        .map_err(failed)?;
+    let map_file = root
+        .join(MAPS_DIR)
+        .join(format!("{}.json.gz", header.map_hash));
+    let map: Value = serde_json::from_str(&gunzip(&map_file).map_err(failed)?)
+        .map_err(|e| HostError::Runtime(format!("录像的地图读不了：{e}")))?;
+    Ok(serde_json::json!({ "header": header, "map": map, "segments": segments }))
+}

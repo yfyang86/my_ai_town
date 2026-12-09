@@ -1,16 +1,26 @@
 //! 玩法（大逃杀的潮水圈、狼人杀、执剑人之夜……）在线上的形状。一个世界同时最多开一个玩法；没开时名册、设定里都没有
 //! 玩法的字段，给模型的观察里也没有那一栏。加一个玩法：在这个目录写它自己的类型，再在下面三个枚举里
 //! 各加一项（内核那边见 kernel 的 game_mode）。
+mod frostlight;
 mod ruleset;
+mod screenplay;
 mod storyline;
 mod swordholder;
 mod tide;
 mod werewolf;
 
+pub use frostlight::{
+    FrostlightContext, FrostlightEnding, FrostlightNews, FrostlightPerson, FrostlightPhase,
+    FrostlightPolicies, FrostlightStation, FrostlightView, FrostlightWork,
+};
 pub use ruleset::{
     Abilities, CheckContest, CheckEdge, CheckWay, DiceRoll, Edge, EncounterFoe, FightView,
     FighterView, RulesetChoice, RulesetView, Ruling, RulingKind, RulingRequest, Srd5Sheet,
     StorylineCheck, StorylineEncounter, ABILITIES, SKILLS,
+};
+pub use screenplay::{
+    ScreenplayContext, ScreenplayView, StageEnding, StageLine, StageNote, StagePart, StagePlay,
+    StageScene, STAGE_CAST_MAX, STAGE_LINES, STAGE_LINES_MAX, STAGE_NOTES_MAX, STAGE_SCRIPT_MAX,
 };
 pub use storyline::{
     StorylineBeat, StorylineBeatState, StorylineBeatView, StorylineContext, StorylineLine,
@@ -35,16 +45,24 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameModeView {
+    Frostlight(FrostlightView),
     Tide(TideView),
     Werewolf(WerewolfView),
     Swordholder(SwordholderView),
     Storyline(StorylineView),
+    Screenplay(ScreenplayView),
 }
 
 /// 打开哪个玩法、带什么设置；SetGameMode 不带它就是关掉。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameModeChoice {
+    Frostlight {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        seed: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_hours: Option<u32>,
+    },
     /// 潮水圈：seed 定下这一局的圈；不给时 host 随机取一个
     Tide {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -76,25 +94,35 @@ pub enum GameModeChoice {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         ruleset: Option<RulesetChoice>,
     },
+    /// 片场：编剧室排一场戏。scene 是从剧本里摘出来的这一场
+    Screenplay {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        seed: Option<u32>,
+        scene: Box<StageScene>,
+    },
 }
 
 /// 给模型看的一栏：观察里的键名是 `key()`，值就是这一项本身。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GameModeContext {
+    Frostlight(FrostlightContext),
     Tide(TideContext),
     Werewolf(WerewolfContext),
     Swordholder(SwordholderContext),
     Storyline(StorylineContext),
+    Screenplay(ScreenplayContext),
 }
 
 impl GameModeContext {
     pub fn key(&self) -> &'static str {
         match self {
+            GameModeContext::Frostlight(_) => "frostlight",
             GameModeContext::Tide(_) => "tide",
             GameModeContext::Werewolf(_) => "werewolf",
             GameModeContext::Swordholder(_) => "swordholder",
             GameModeContext::Storyline(_) => "storyline",
+            GameModeContext::Screenplay(_) => "screenplay",
         }
     }
 }

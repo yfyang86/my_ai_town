@@ -2017,7 +2017,7 @@ fn werewolf_judge_runs_a_whole_game_through_turns_deadlines_and_a_reload() {
         .collect();
     // 吃喝睡关着（预制小镇的默认），四天里没人饿死渴死
     let fresh = || {
-        let mut w = common::world_with(common::tiny_topology(), 7.0 * HOUR, &people);
+        let mut w = island_with(&people);
         w.set_physiology(PhysiologySwitches {
             fullness: false,
             energy: false,
@@ -2108,6 +2108,7 @@ fn werewolf_judge_runs_a_whole_game_through_turns_deadlines_and_a_reload() {
     let mut told_to_stay = false;
     let mut died_at_night = false;
     let mut heard_reason = false;
+    let mut possessed_exile = None;
     // 世界日志：中途读档换了世界，边走边收
     let mut logged = vec![];
     for _ in 0..5000 {
@@ -2115,6 +2116,11 @@ fn werewolf_judge_runs_a_whole_game_through_turns_deadlines_and_a_reload() {
         let v = werewolf(&w);
         if v.phase == WerewolfPhase::Over {
             break;
+        }
+        if v.phase == WerewolfPhase::LastWords && possessed_exile.is_none() {
+            let id = id_of(v.turn.unwrap());
+            w.possess(&id).unwrap();
+            possessed_exile = Some(id);
         }
         // 发言、投票这些有期限的回合照常速；发言记下了交的时候写的打算（只给旁观的人看）
         if v.phase == WerewolfPhase::Speech {
@@ -2216,6 +2222,10 @@ fn werewolf_judge_runs_a_whole_game_through_turns_deadlines_and_a_reload() {
         }
     }
     assert!(skipped && abstained && reloaded && told_to_stay && died_at_night && heard_reason);
+    let exiled = w.actor(possessed_exile.as_deref().unwrap()).unwrap();
+    assert!(!exiled.present());
+    assert!(!exiled.needs.body.dead);
+    assert!(w.possessed().is_none(), "被放逐的人不能继续占用玩家控制");
     let v = werewolf(&w);
     // 议事、遗言、狼人频道写进日志时都带着「一段话」：发言人、座号、场合和原话，正文还是原来那一行
     logged.extend(w.take_events());
@@ -2271,6 +2281,168 @@ fn werewolf_judge_runs_a_whole_game_through_turns_deadlines_and_a_reload() {
 
     w.set_game_mode(None).unwrap();
     no_trace(&w);
+}
+
+/// 同一个刀口：仅被刀的猎人天亮后仍能开枪，同夜被毒则当晚倒下，不能获得开枪回合。
+#[test]
+fn werewolf_hunter_cannot_shoot_when_killed_and_poisoned_the_same_night() {
+    let ids: Vec<String> = (1..=9).map(|n| format!("r{n}")).collect();
+    let people: Vec<(&str, &str, &str)> = ids
+        .iter()
+        .map(|id| (id.as_str(), id.as_str(), "loc_a"))
+        .collect();
+    for poisoned in [false, true] {
+        let mut w = common::world_with(common::tiny_topology(), 7.0 * HOUR, &people);
+        w.set_physiology(PhysiologySwitches {
+            fullness: false,
+            energy: false,
+            water: false,
+            health: false,
+            weather: false,
+        });
+        w.set_game_mode(Some(&GameModeChoice::Werewolf {
+            seed: Some(11),
+            day_hours: Some(6),
+        }))
+        .unwrap();
+        let v = werewolf(&w);
+        let hunter = v
+            .seats
+            .iter()
+            .find(|s| s.role == WerewolfRole::Hunter)
+            .unwrap();
+        let (hunter_seat, hunter_id) = (hunter.seat, hunter.id.clone());
+        let witch = v
+            .seats
+            .iter()
+            .find(|s| s.role == WerewolfRole::Witch)
+            .unwrap();
+        let witch_seat = witch.seat;
+
+        // 从开局、逐人发言推进到第一夜。只交题面当前允许的动作，不直接改玩法状态。
+        for _ in 0..1000 {
+            let v = werewolf(&w);
+            let mut acted = false;
+            for id in &ids {
+                let c = wolf_context(&w, id);
+                let Some(first) = c.actions.first() else {
+                    continue;
+                };
+                let (action, target) = match first.as_str() {
+                    "speak" => ("pass", None),
+                    "kill" => ("kill", Some(hunter_seat)),
+                    "check" => ("check", Some(witch_seat)),
+                    "poison" | "save" | "pass" if v.phase == WerewolfPhase::Night => {
+                        if poisoned {
+                            ("poison", Some(hunter_seat))
+                        } else {
+                            ("pass", None)
+                        }
+                    }
+                    other => panic!("第一夜前不该有 {other}"),
+                };
+                mode_act(&mut w, id, action, target, None);
+                acted = true;
+                break;
+            }
+            if !acted {
+                w.step(0.1);
+                if v.phase == WerewolfPhase::Night {
+                    break;
+                }
+                w.step(5.0);
+            }
+        }
+        let v = werewolf(&w);
+        assert_eq!((v.phase, v.day, v.winner), (WerewolfPhase::Night, 1, None));
+        let night = v.night.as_ref().unwrap();
+        assert_eq!(night.kill, Some(hunter_seat));
+        assert_eq!(night.poison, poisoned.then_some(hunter_seat));
+        assert!(!night.save);
+        assert_eq!(
+            w.actor(&hunter_id).unwrap().needs.body.dead,
+            poisoned,
+            "同夜被毒的猎人必须当晚倒下，不能推迟到天亮开枪"
+        );
+        assert!(v.seats.iter().all(|s| s.out.is_none()));
+        assert!(v.dawn.is_empty(), "夜里倒下的名字须等天亮公布");
+
+        // 到次日 10:30 才公布。被毒不能开枪；仅被刀的猎人先获得回合，放弃后才倒下。
+        let events = w.step(DAY + 10.5 * HOUR - w.minutes());
+        let v = werewolf(&w);
+        assert_eq!(
+            v.phase,
+            if poisoned {
+                WerewolfPhase::Day
+            } else {
+                WerewolfPhase::Shot
+            }
+        );
+        assert_eq!(v.winner, None);
+        assert_eq!(v.dawn, [hunter_seat], "同一个人只公布一次");
+        let hunter = &v.seats[hunter_seat as usize - 1];
+        assert_eq!(
+            hunter.out,
+            Some(if poisoned {
+                WerewolfOut::Poisoned
+            } else {
+                WerewolfOut::Killed
+            })
+        );
+        assert_eq!(hunter.out_day, Some(1));
+        let dawn_lines: Vec<_> = logs(&events)
+            .into_iter()
+            .filter(|text| text.starts_with("【狼人杀】天亮了，第 2 天。"))
+            .collect();
+        assert_eq!(dawn_lines.len(), 1);
+        let announced = format!("昨晚倒下的是 {hunter_seat} 号 {hunter_id}。");
+        assert!(dawn_lines[0].contains(&announced));
+        assert!(!dawn_lines[0].contains("毒") && !dawn_lines[0].contains("猎人"));
+        let actions = wolf_context(&w, &hunter_id).actions;
+        if poisoned {
+            assert_eq!(v.turn, None);
+            assert!(actions.is_empty());
+            assert!(w.game_mode_tool(&hunter_id).is_none());
+            assert!(w
+                .game_mode_act(
+                    &hunter_id,
+                    &GameModeAction {
+                        action: "shoot".into(),
+                        target: Some(witch_seat.to_string()),
+                        text: None,
+                        reason: None,
+                        with: Default::default(),
+                    }
+                )
+                .is_err());
+        } else {
+            assert_eq!(v.turn, Some(hunter_seat));
+            assert!(actions.iter().any(|a| a == "shoot"));
+            mode_act(&mut w, &hunter_id, "pass", None, None);
+        }
+        w.step(1.0);
+        let v = werewolf(&w);
+        assert_eq!((v.phase, v.winner), (WerewolfPhase::Day, None));
+        assert_eq!(v.seats.iter().filter(|s| s.out.is_some()).count(), 1);
+        let body = &w.actor(&hunter_id).unwrap().needs.body;
+        assert!(body.dead);
+        assert_eq!(
+            body.killed.as_ref().unwrap().by.name,
+            if poisoned {
+                "女巫的毒药"
+            } else {
+                "狼人"
+            }
+        );
+        assert_eq!(
+            body.history
+                .iter()
+                .filter(|e| e.kind == protocol::BodyEventKind::Death)
+                .count(),
+            1,
+            "从夜里结算到天亮、继续推进只记一次死亡"
+        );
+    }
 }
 
 fn swordholder(w: &World) -> SwordholderView {
@@ -2477,4 +2649,226 @@ fn swordholder_night_elects_hands_over_and_ends_when_the_switch_is_pressed() {
 #[test]
 fn swordholder_night_fails_when_the_swordholder_never_presses() {
     play_swordholder(false);
+}
+
+fn stage(w: &World) -> protocol::ScreenplayView {
+    match w.game_mode_view() {
+        Some(GameModeView::Screenplay(v)) => v,
+        other => panic!("片场没开着：{other:?}"),
+    }
+}
+
+fn stage_scene(max_lines: u32) -> GameModeChoice {
+    let part = |name: &str, wants: &str, hides: &str| protocol::StagePart {
+        name: name.into(),
+        wants: wants.into(),
+        obstacle: String::new(),
+        hides: hides.into(),
+        enters: String::new(),
+        direction: String::new(),
+        knows: String::new(),
+    };
+    GameModeChoice::Screenplay {
+        seed: Some(3),
+        scene: Box::new(protocol::StageScene {
+            title: "借刀".into(),
+            heading: "内景 东岸小屋 夜".into(),
+            place: Some("loc_b".into()),
+            synopsis: "甲来借刀，乙不想借。".into(),
+            direction: "压着火气说话".into(),
+            cast: vec![
+                part("甲", "借到那把刀", "刀是拿去还债的"),
+                part("乙", "把甲打发走", ""),
+            ],
+            max_lines: Some(max_lines),
+            play: Default::default(),
+            script: vec![],
+            craft: String::new(),
+        }),
+    }
+}
+
+fn stage_line(w: &mut World, actor: &str, n: usize, text: Option<&str>) {
+    let chat = stage(w).chat.expect("开拍后有交谈");
+    let command = match text {
+        Some(text) => protocol::InteractionCommand::Say {
+            interaction_id: chat,
+            message: text.into(),
+            to: None,
+        },
+        None => protocol::InteractionCommand::Listen {
+            interaction_id: chat,
+        },
+    };
+    let revision = w.actor(actor).unwrap().actions.revision;
+    w.interact(actor, &format!("{actor}-{n}"), revision, &command)
+        .unwrap();
+}
+
+#[test]
+fn screenplay_stages_a_scene_as_one_conversation_and_ends_it_by_its_own_rules() {
+    // 开拍：在场的人被放到演戏的地方，直接进同一场交谈；不在场的人不受影响
+    let mut w = island_with(&[
+        ("a", "甲", "loc_a"),
+        ("b", "乙", "loc_b"),
+        ("c", "丙", "loc_a"),
+    ]);
+    let mut missing = stage_scene(3);
+    if let GameModeChoice::Screenplay { scene, .. } = &mut missing {
+        scene.cast[1].name = "丁".into();
+    }
+    assert!(w.set_game_mode(Some(&missing)).is_err());
+    w.set_game_mode(Some(&stage_scene(3))).unwrap();
+    w.step(0.5);
+    let v = stage(&w);
+    assert_eq!(
+        (v.cast.clone(), v.turn.as_deref()),
+        (vec!["a".into(), "b".into()], Some("a"))
+    );
+    assert_eq!(w.actor("a").unwrap().locus.locale, "loc_b");
+    assert_eq!(w.actor("c").unwrap().locus.locale, "loc_a");
+    // 每个人轮到时只看得到自己的处境
+    let note = w.game_mode_chat_note("a").unwrap();
+    assert!(
+        note.contains("借到那把刀") && note.contains("刀是拿去还债的") && note.contains("压着火气")
+    );
+    assert!(!w.game_mode_chat_note("b").unwrap().contains("还债"));
+    assert!(w.game_mode_chat_note("c").is_none());
+    // 说到句数上限就收，交谈跟着结束
+    stage_line(&mut w, "a", 1, Some("刀借我用一晚。"));
+    stage_line(&mut w, "b", 1, Some("不借。"));
+    stage_line(&mut w, "a", 2, Some("明早就还。"));
+    w.step(0.5);
+    let v = stage(&w);
+    assert_eq!((v.lines, v.ended), (3, Some(protocol::StageEnding::Cap)));
+    assert!(w.active_chat("a").is_none() && w.game_mode_chat_note("a").is_none());
+
+    // 一圈下来没人接话也收
+    let mut w = island();
+    w.set_game_mode(Some(&stage_scene(24))).unwrap();
+    w.step(0.5);
+    stage_line(&mut w, "a", 1, Some("刀借我用一晚。"));
+    stage_line(&mut w, "b", 1, None);
+    stage_line(&mut w, "a", 2, None);
+    w.step(0.5);
+    assert_eq!(stage(&w).ended, Some(protocol::StageEnding::Silence));
+
+    // 导演喊停；关掉后不留痕迹
+    let mut w = island();
+    w.set_game_mode(Some(&stage_scene(24))).unwrap();
+    w.step(0.5);
+    let cut = GameModeAction {
+        action: "cut".into(),
+        target: None,
+        text: None,
+        reason: None,
+        with: Default::default(),
+    };
+    w.game_mode_control(&cut).unwrap();
+    assert_eq!(stage(&w).ended, Some(protocol::StageEnding::Cut));
+    assert!(w.game_mode_control(&cut).is_err());
+    w.set_game_mode(None).unwrap();
+    no_trace(&w);
+}
+
+fn stage_command(action: &str, target: Option<&str>, text: Option<&str>) -> GameModeAction {
+    GameModeAction {
+        action: action.into(),
+        target: target.map(Into::into),
+        text: text.map(Into::into),
+        reason: None,
+        with: Default::default(),
+    }
+}
+
+fn stage_script(play: protocol::StagePlay) -> GameModeChoice {
+    let mut choice = stage_scene(24);
+    if let GameModeChoice::Screenplay { scene, .. } = &mut choice {
+        scene.play = play;
+        scene.script = [
+            ("甲", "刀借我用一晚。"),
+            ("乙", "不借。"),
+            ("乙", "你走吧。"),
+        ]
+        .into_iter()
+        .map(|(name, text)| protocol::StageLine {
+            name: name.into(),
+            text: text.into(),
+        })
+        .collect();
+    }
+    choice
+}
+
+#[test]
+fn screenplay_takes_direction_and_follows_written_lines_in_rehearsal_and_table_read() {
+    // 导演的话：给一个人的只有他看得到，给大家的都看得到；点名让谁说就轮到谁
+    let mut w = island();
+    w.set_game_mode(Some(&stage_scene(24))).unwrap();
+    w.step(0.5);
+    w.game_mode_control(&stage_command("note", Some("乙"), Some("再冷一点")))
+        .unwrap();
+    w.game_mode_control(&stage_command("note", None, Some("都慢下来")))
+        .unwrap();
+    assert!(w
+        .game_mode_control(&stage_command("note", Some("丁"), Some("……")))
+        .is_err());
+    let (a, b) = (
+        w.game_mode_chat_note("a").unwrap(),
+        w.game_mode_chat_note("b").unwrap(),
+    );
+    assert!(!a.contains("再冷一点") && a.contains("都慢下来"));
+    assert!(b.contains("再冷一点") && b.contains("都慢下来"));
+    assert_eq!(stage(&w).turn.as_deref(), Some("a"));
+    w.game_mode_control(&stage_command("cue", Some("乙"), None))
+        .unwrap();
+    assert_eq!(stage(&w).turn.as_deref(), Some("b"));
+    assert_eq!(stage(&w).notes.len(), 2);
+
+    // 排练：每句归谁就轮到谁，他看得到写好的那句；一直不开口的那句由片场照着念；走完就收
+    let mut w = island();
+    w.set_game_mode(Some(&stage_script(protocol::StagePlay::Rehearse)))
+        .unwrap();
+    w.step(0.5);
+    assert_eq!(stage(&w).turn.as_deref(), Some("a"));
+    assert!(w.game_mode_chat_note("a").unwrap().contains("刀借我用一晚"));
+    assert!(!w.game_mode_chat_note("b").unwrap().contains("不借"));
+    stage_line(&mut w, "a", 1, Some("那把刀，借我一晚。"));
+    assert_eq!(stage(&w).turn.as_deref(), Some("b"));
+    assert!(w.game_mode_chat_note("b").unwrap().contains("不借"));
+    stage_line(&mut w, "b", 1, Some("不借。"));
+    // 下一句还是乙的：发言权回到他手上
+    assert_eq!(stage(&w).turn.as_deref(), Some("b"));
+    for n in 2..5 {
+        if stage(&w).ended.is_none() && stage(&w).lines == 2 {
+            stage_line(&mut w, "b", n, None);
+        }
+    }
+    let v = stage(&w);
+    assert_eq!((v.lines, v.ended), (3, Some(protocol::StageEnding::Script)));
+    let chat = w.interactions().of("a", &v.chat.unwrap()).unwrap().clone();
+    let last = chat
+        .chat
+        .unwrap()
+        .entries
+        .into_iter()
+        .rfind(|e| e.kind == protocol::ChatEntryKind::Speech);
+    assert_eq!(last.unwrap().text, "你走吧。");
+
+    // 围读：没人轮到（不问模型），片场把写好的三句原样念完
+    let mut w = island();
+    w.set_game_mode(Some(&stage_script(protocol::StagePlay::Read)))
+        .unwrap();
+    w.step(0.3);
+    assert!(!w.chat_turn("a") && !w.chat_turn("b"));
+    w.step(3.0);
+    let v = stage(&w);
+    assert_eq!((v.lines, v.ended), (3, Some(protocol::StageEnding::Script)));
+    // 没有写好的对白就不能排练
+    let mut w = island();
+    let mut empty = stage_script(protocol::StagePlay::Rehearse);
+    if let GameModeChoice::Screenplay { scene, .. } = &mut empty {
+        scene.script.clear();
+    }
+    assert!(w.set_game_mode(Some(&empty)).is_err());
 }

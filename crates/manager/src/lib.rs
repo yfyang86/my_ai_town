@@ -7,6 +7,7 @@ mod hosts;
 pub mod http;
 mod positions;
 mod routes;
+mod screenplays;
 pub mod storage;
 mod ws;
 
@@ -93,6 +94,8 @@ impl Options {
 pub struct App {
     pub options: Options,
     storage: Storage,
+    /// 编剧室的剧本文件
+    screenplays: screenplays::Screenplays,
     hosts: Hosts,
     town_locks: TownLocks,
     /// 用户目录里的应用配置（模型服务、密钥、道具库路径），建镇时读
@@ -118,12 +121,12 @@ impl App {
             let Some(oldest) = self.hosts.least_recent(id) else {
                 break;
             };
+            let _serial = self.town_lock(&oldest);
+            self.hosts.close(&oldest)?;
             self.displaced
                 .lock()
                 .unwrap()
                 .insert(oldest.clone(), id.to_owned());
-            let _serial = self.town_lock(&oldest);
-            self.hosts.close(&oldest)?;
         }
         self.displaced.lock().unwrap().remove(id);
         Ok(())
@@ -261,6 +264,7 @@ fn serve(options: Options, storage: Storage) -> Result<(), String> {
     );
     let app = Arc::new(App {
         options,
+        screenplays: screenplays::Screenplays::new(&storage.root),
         storage,
         hosts,
         town_locks: TownLocks::default(),
@@ -282,15 +286,17 @@ fn serve(options: Options, storage: Storage) -> Result<(), String> {
             Err(e) => eprintln!("[town-manager] {e}"),
         }
     }
-    // 让各世界保存退出。
+    // 等已经开始的开镇完成登记；否则退出清单可能漏掉仍在启动的 host。锁顺序与 open 相同。
+    let _opening = app.opening();
     let mut failed = Vec::new();
     for id in app.hosts.ids() {
+        let _serial = app.town_lock(&id);
         if let Err(e) = app.hosts.close(&id) {
             failed.push(e.message);
         }
     }
-    println!("[town-manager] 已退出");
     if failed.is_empty() {
+        println!("[town-manager] 已保存并退出");
         Ok(())
     } else {
         Err(failed.join("；"))
