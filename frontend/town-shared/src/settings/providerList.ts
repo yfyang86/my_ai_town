@@ -13,6 +13,7 @@ import {
 import { createBuiltinRows } from '../models/builtinRows'
 import { providerSaveCommand, type ProviderEdit } from './providerCommands'
 import type { PageDeps } from './page'
+import { $t } from '../i18n.ts'
 
 // 「模型服务」页：所有服务商一张表，每行服务名、状态、哪些村民在用、「填写 / 收起」。
 // 点开一行在行下显示该服务商的编辑表单；保存时把各行的修改合成一条 set_model_config。
@@ -30,9 +31,9 @@ function providerStatus(preset: ProviderPreset, conf: ProviderView | undefined):
 }
 
 const STATUS_TEXT: Record<ProviderStatus, string> = {
-  ok: '已配置',
-  no: '未配置',
-  local: '本机 · 不用密钥',
+  ok: $t('已配置'),
+  no: $t('未配置'),
+  local: $t('本机 · 不用密钥'),
 }
 
 interface ProviderListDeps extends PageDeps {
@@ -46,10 +47,12 @@ export function createProviderListPage(deps: ProviderListDeps) {
   const page = document.createElement('section')
   page.className = 'spage provider-list-page'
   page.append(
-    el('h2', '模型服务'),
+    el('h2', $t('模型服务')),
     el(
       'p',
-      '填好服务地址和密钥的服务，才能在「默认模型」和角色卡的「模型」里选。保存后所有村民都能用。',
+      $t(
+        '填好服务地址和密钥的服务，才能在「默认模型」和角色卡的「模型」里选。保存后所有村民都能用。'
+      ),
       'hint'
     )
   )
@@ -70,7 +73,7 @@ export function createProviderListPage(deps: ProviderListDeps) {
     const state = el('span', '', 'prov-state')
     const users = el('span', '', 'prov-users')
     const toggle = button(
-      '填写',
+      $t('填写'),
       () => {
         if (!open.delete(preset.id)) open.add(preset.id)
         render()
@@ -83,7 +86,7 @@ export function createProviderListPage(deps: ProviderListDeps) {
   const more = el('div', '', 'prov-row prov-more')
   const moreText = el('span', '', 'prov-more-text')
   const moreBtn = button(
-    '展开',
+    $t('展开'),
     () => {
       showAll = true
       render()
@@ -97,14 +100,14 @@ export function createProviderListPage(deps: ProviderListDeps) {
   const builtinState = el('span', '', 'prov-state')
   const builtinRow = el('div', '', 'prov-row')
   const builtinToggle = button(
-    '详情',
+    $t('详情'),
     () => {
       builtinOpen = !builtinOpen
       render()
     },
     'prov-toggle'
   )
-  builtinRow.append(el('b', '内置模型', 'prov-name'), builtinState, builtinUsers, builtinToggle)
+  builtinRow.append(el('b', $t('内置模型'), 'prov-name'), builtinState, builtinUsers, builtinToggle)
   /** 推理服务还在用小镇开着时换下来的旧模型，见 builtin_stale */
   let stale = false
   let restarting = false
@@ -142,8 +145,8 @@ export function createProviderListPage(deps: ProviderListDeps) {
   function usersText(id: string) {
     const names = deps.usersOf(id)
     if (names.length === 0) return ''
-    if (names.length <= 2) return `${names.join('、')}在用`
-    return `${names.slice(0, 2).join('、')}等 ${names.length} 人在用`
+    if (names.length <= 2) return $t`${names.join($t('、'))}在用`
+    return $t`${names.slice(0, 2).join($t('、'))}等 ${names.length} 人在用`
   }
 
   function render() {
@@ -155,7 +158,7 @@ export function createProviderListPage(deps: ProviderListDeps) {
       builtinUsers.textContent = usersText(BUILTIN)
       builtinState.textContent = view.chip.text
       builtinState.className = `prov-state ${view.chip.tone || 'no'}`
-      builtinToggle.textContent = builtinOpen ? '收起' : '详情'
+      builtinToggle.textContent = builtinOpen ? $t('收起') : $t('详情')
       builtinRow.classList.toggle('open', builtinOpen)
       nodes.push(builtinRow)
       if (builtinOpen) {
@@ -175,14 +178,14 @@ export function createProviderListPage(deps: ProviderListDeps) {
       r.state.className = `prov-state ${s}`
       r.users.textContent = usersText(r.preset.id)
       const expanded = open.has(r.preset.id)
-      r.toggle.textContent = expanded ? '收起' : s === 'ok' ? '修改' : '填写'
+      r.toggle.textContent = expanded ? $t('收起') : s === 'ok' ? $t('修改') : $t('填写')
       r.row.classList.toggle('open', expanded)
       nodes.push(r.row)
       if (expanded) nodes.push(r.form.el)
     }
     if (!all) {
       const rest = rows.slice(COMMON).map((r) => r.preset.name)
-      moreText.textContent = `还有 ${rest.length} 个：${rest.join('、')}`
+      moreText.textContent = $t`还有 ${rest.length} 个：${rest.join($t('、'))}`
       nodes.push(more)
     }
     table.replaceChildren(...nodes)
@@ -197,14 +200,14 @@ export function createProviderListPage(deps: ProviderListDeps) {
   const result: SettingsPage & { expand(providerId: string): void; render(): void } = {
     id: 'providers',
     group: 'model',
-    navLabel: '模型服务',
-    title: '模型服务',
+    navLabel: $t('模型服务'),
+    title: $t('模型服务'),
     el: page,
     isDirty: () => dirtyRows().length > 0,
     dirtySummary: () =>
       dirtyRows()
-        .map((r) => `${r.preset.name}的${r.form.changes().join('、')}`)
-        .join('；'),
+        .map((r) => $t`${r.preset.name}的${r.form.changes().join($t('、'))}`)
+        .join($t('；')),
     save() {
       const edits: ProviderEdit[] = []
       for (const r of dirtyRows()) {
@@ -220,12 +223,12 @@ export function createProviderListPage(deps: ProviderListDeps) {
       if (edits.length === 0) return
       const saving = dirtyRows()
       // 先写「保存中…」：没连上时回执立刻回来，结果不能被它盖掉
-      setStatus('保存中…')
+      setStatus($t('保存中…'))
       deps.save(providerSaveCommand(active, providers, edits), (ok, message) => {
         if (ok) {
           for (const r of saving) r.form.saved()
           deps.onDirty()
-          setStatus('✓ 已保存', 'ok')
+          setStatus($t('✓ 已保存'), 'ok')
         } else setStatus('✗ ' + message, 'drop')
       })
     },

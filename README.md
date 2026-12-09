@@ -615,6 +615,14 @@ _以上三张为 2026-10-19 在 macOS 的 Chrome 中运行新版源码时截取�
 - 「设定」管模型服务、默认模型、花费上限、声音和显示；「设定 → 显示」可以改画质、失焦模糊、地图俯角和文字大小。
 - 点时钟牌上的天气图可以切换天气。
 
+### 语言 · Language
+
+界面有中文和英文两种。第一次打开看浏览器（系统）的语言：中文环境是中文，其余是英文；想换，在选镇页右上角或者编剧室首页右上角的下拉框里选「中文 / English」，记在这台设备上。
+
+The interface comes in Chinese and English. It follows your browser language the first time; switch with the 中文 / English box at the top right of the home page or of the Writers' Room. English currently covers the home page, building a town, writing a story, settings and connecting a model, and the whole Writers' Room. Inside a town (the game screen), the villagers' own text, the built-in towns and messages from the town service are still Chinese. In the Writers' Room the model writes in the language your script is written in, and the cast rehearses in it.
+
+![The Writers' Room in English: an English script and a rehearsed take](assets/readme/studio-english.jpg)
+
 ### 保存
 
 在「菜单」里点「选择小镇」时保存并关闭当前小镇。个人地图、居民、记忆和日志保存在本机用户目录，不会写回仓库。

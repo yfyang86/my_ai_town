@@ -1,13 +1,14 @@
 import type { MapDocument } from 'town-shared/mapDocument'
 import type { CreatorLimits } from './creatorPicker'
+import { $t } from 'town-shared/i18n'
 
 // 建镇页的数据类型：建镇参数、后端返回的草稿与选项。
 
 export type Kind = { kind: string; name: string; outdoor: boolean }
 export const placeSizes = [
-  ['small', '小'],
-  ['medium', '中'],
-  ['large', '大'],
+  ['small', $t('小')],
+  ['medium', $t('中')],
+  ['large', $t('大')],
 ] as const
 type PlaceSize = (typeof placeSizes)[number][0]
 type SpecPlace = { kind: string; count: number; size: PlaceSize }

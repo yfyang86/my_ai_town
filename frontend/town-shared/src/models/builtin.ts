@@ -6,6 +6,7 @@
 import { button, el } from '../dom'
 import { android, onBack } from '../platform'
 import './builtin.css'
+import { $t } from '../i18n.ts'
 
 export interface BuiltinVersion {
   /** 发布日期；本机认不出来的模型为空 */
@@ -91,7 +92,7 @@ async function call(body?: unknown): Promise<BuiltinStatus> {
     signal: AbortSignal.timeout(90000),
   })
   const data = await response.json().catch(() => null)
-  if (!response.ok) throw Error(data?.error ?? `小镇服务返回 ${response.status}`)
+  if (!response.ok) throw Error(data?.error ?? $t`小镇服务返回 ${response.status}`)
   return data as BuiltinStatus
 }
 
@@ -118,8 +119,8 @@ function accept(next: BuiltinStatus) {
   if (before?.download && !d && next.installed && before.download.date === next.installed.date) {
     const first = !before.installed
     note = first
-      ? `${versionName(next.installed)} · 下好了，可以用了`
-      : `已更新到${afterVerb(next.installed)}`
+      ? $t`${versionName(next.installed)} · 下好了，可以用了`
+      : $t`已更新到${afterVerb(next.installed)}`
     for (const finish of finishers) finish(first)
   }
   clearTimeout(timer)
@@ -197,7 +198,7 @@ export async function checkBuiltin() {
   await act('check')
   checking = false
   if (!error && status?.installed && !status.update)
-    note = `${versionName(status.installed)} · 刚检查过，${status.needs_app ? '这个游戏版本能用的最新版' : '已是最新'}`
+    note = $t`${versionName(status.installed)} · 刚检查过，${status.needs_app ? $t('这个游戏版本能用的最新版') : $t('已是最新')}`
   emit()
   // 开着自动更新：查到新版本就接着下，和打开游戏时一样
   if (status?.update && status.auto && !status.download) await updateInBackground()
@@ -267,7 +268,7 @@ export async function autoUpdateBuiltin() {
 /** 「10 月 8 日版」；本机认不出来的模型叫「本机的模型」 */
 export function versionName(v: BuiltinVersion | null | undefined) {
   const m = v?.date.match(/^\d{4}-(\d{2})-(\d{2})$/)
-  return m ? `${Number(m[1])} 月 ${Number(m[2])} 日版` : '本机的模型'
+  return m ? $t`${Number(m[1])} 月 ${Number(m[2])} 日版` : $t('本机的模型')
 }
 
 /** 接在汉字后面的版本名：数字开头的前面空一格（「照常用 10 月 8 日版」） */
@@ -282,8 +283,8 @@ function remaining(d: BuiltinDownload) {
   if (!speed) return ''
   const seconds = Math.ceil((d.size - d.done) / speed)
   return seconds >= 60
-    ? ` · 还要约 ${Math.ceil(seconds / 60)} 分钟`
-    : ` · 还要约 ${Math.max(1, seconds)} 秒`
+    ? $t` · 还要约 ${Math.ceil(seconds / 60)} 分钟`
+    : $t` · 还要约 ${Math.max(1, seconds)} 秒`
 }
 
 /** 「196 / 530 MB · 还要约 30 秒」 */
@@ -324,14 +325,14 @@ export function builtinView(swap?: {
   if (!s?.supported) return null
   const have = s.installed
   const d = s.download
-  const using = have ? `下完之前照常用${afterVerb(have)}。` : undefined
+  const using = have ? $t`下完之前照常用${afterVerb(have)}。` : undefined
   if (error)
     return {
       dot: have ? 'ok' : 'danger',
-      chip: { tone: 'danger', text: '出错了' },
+      chip: { tone: 'danger', text: $t('出错了') },
       tone: 'danger',
       desc: error,
-      action: { label: '重试', run: () => void (d ? downloadBuiltin() : checkBuiltin()) },
+      action: { label: $t('重试'), run: () => void (d ? downloadBuiltin() : checkBuiltin()) },
     }
   if (d) {
     const meter = d.size ? d.done / d.size : 0
@@ -340,60 +341,60 @@ export function builtinView(swap?: {
         return have
           ? {
               dot: 'ok',
-              chip: { tone: 'busy', text: `更新中 ${percent(d)}%` },
-              desc: `正在下载${afterVerb(d)} · ${progressText(d)}`,
+              chip: { tone: 'busy', text: $t`更新中 ${percent(d)}%` },
+              desc: $t`正在下载${afterVerb(d)} · ${progressText(d)}`,
               extra: using,
               meter,
-              action: { label: '暂停', run: () => void pauseBuiltin() },
+              action: { label: $t('暂停'), run: () => void pauseBuiltin() },
             }
           : {
               dot: 'busy',
-              chip: { tone: 'busy', text: `下载中 ${percent(d)}%` },
-              desc: `下载中 · ${progressText(d)}`,
+              chip: { tone: 'busy', text: $t`下载中 ${percent(d)}%` },
+              desc: $t`下载中 · ${progressText(d)}`,
               meter,
-              action: { label: '暂停', run: () => void pauseBuiltin() },
+              action: { label: $t('暂停'), run: () => void pauseBuiltin() },
             }
       case 'verifying':
         return {
           dot: have ? 'ok' : 'busy',
-          chip: { tone: 'busy', text: '检查文件' },
-          desc: '下载好了，正在检查文件…',
+          chip: { tone: 'busy', text: $t('检查文件') },
+          desc: $t('下载好了，正在检查文件…'),
           meter: 1,
         }
       case 'paused':
         if (waitWifi) break
         return {
           dot: have ? 'ok' : 'off',
-          chip: { tone: '', text: `已暂停 ${percent(d)}%` },
-          desc: `已暂停 · 下了 ${percent(d)}%（${Math.round(d.done / 1e6)} / ${megabytes(d.size)}）`,
+          chip: { tone: '', text: $t`已暂停 ${percent(d)}%` },
+          desc: $t`已暂停 · 下了 ${percent(d)}%（${Math.round(d.done / 1e6)} / ${megabytes(d.size)}）`,
           extra: using,
           meter,
-          action: { label: '继续', run: () => void downloadBuiltin() },
+          action: { label: $t('继续'), run: () => void downloadBuiltin() },
         }
       case 'error-net':
         return {
           dot: have ? 'ok' : 'danger',
-          chip: { tone: 'danger', text: '没下完' },
+          chip: { tone: 'danger', text: $t('没下完') },
           tone: 'danger',
-          desc: `没下完：连不上下载服务器。已下的 ${percent(d)}% 会留着，连上网后自动接着下。`,
-          extra: have ? `现在照常用${afterVerb(have)}。` : undefined,
-          action: { label: '重试', run: () => void downloadBuiltin() },
+          desc: $t`没下完：连不上下载服务器。已下的 ${percent(d)}% 会留着，连上网后自动接着下。`,
+          extra: have ? $t`现在照常用${afterVerb(have)}。` : undefined,
+          action: { label: $t('重试'), run: () => void downloadBuiltin() },
         }
       case 'error-space':
         return {
           dot: have ? 'ok' : 'danger',
-          chip: { tone: 'danger', text: '空间不够' },
+          chip: { tone: 'danger', text: $t('空间不够') },
           tone: 'danger',
-          desc: `空间不够：还需要 ${megabytes(d.need)}，这台设备只剩 ${megabytes(d.free)}。清出空间后点重试。`,
-          action: { label: '重试', run: () => void downloadBuiltin() },
+          desc: $t`空间不够：还需要 ${megabytes(d.need)}，这台设备只剩 ${megabytes(d.free)}。清出空间后点重试。`,
+          action: { label: $t('重试'), run: () => void downloadBuiltin() },
         }
       case 'error-file':
         return {
           dot: have ? 'ok' : 'danger',
-          chip: { tone: 'danger', text: '没下好' },
+          chip: { tone: 'danger', text: $t('没下好') },
           tone: 'danger',
-          desc: '下载的文件对不上，已经删掉了。点重试重新下载。',
-          action: { label: '重试', run: () => void downloadBuiltin() },
+          desc: $t('下载的文件对不上，已经删掉了。点重试重新下载。'),
+          action: { label: $t('重试'), run: () => void downloadBuiltin() },
         }
     }
   }
@@ -401,59 +402,61 @@ export function builtinView(swap?: {
     return have
       ? {
           dot: 'ok',
-          chip: { tone: 'info', text: '有新版本' },
-          desc: `有新版本：${versionName(s.latest)} · 连上 Wi-Fi 后自动下载`,
-          extra: s.latest?.notes ? `这一版：${s.latest.notes}` : undefined,
-          action: { label: '用流量下载', run: () => void downloadBuiltinNow() },
+          chip: { tone: 'info', text: $t('有新版本') },
+          desc: $t`有新版本：${versionName(s.latest)} · 连上 Wi-Fi 后自动下载`,
+          extra: s.latest?.notes ? $t`这一版：${s.latest.notes}` : undefined,
+          action: { label: $t('用流量下载'), run: () => void downloadBuiltinNow() },
         }
       : {
           dot: 'off',
-          chip: { tone: '', text: '等 Wi-Fi' },
-          desc: `等连上 Wi-Fi 就开始下载${s.latest ? ` · ${megabytes(s.latest.size)}` : ''}`,
-          action: { label: '用流量下载', run: () => void downloadBuiltinNow() },
+          chip: { tone: '', text: $t('等 Wi-Fi') },
+          desc: $t`等连上 Wi-Fi 就开始下载${s.latest ? ` · ${megabytes(s.latest.size)}` : ''}`,
+          action: { label: $t('用流量下载'), run: () => void downloadBuiltinNow() },
         }
   if (!have)
     return {
       dot: 'off',
-      chip: { tone: '', text: '未下载' },
+      chip: { tone: '', text: $t('未下载') },
       desc: s.latest
-        ? `免费，在这台设备上运行 · 先要下载 ${megabytes(s.latest.size)}`
-        : '免费，在这台设备上运行，用之前要先下载',
+        ? $t`免费，在这台设备上运行 · 先要下载 ${megabytes(s.latest.size)}`
+        : $t('免费，在这台设备上运行，用之前要先下载'),
 
-      action: { label: '下载', run: () => void downloadBuiltin() },
+      action: { label: $t('下载'), run: () => void downloadBuiltin() },
     }
   if (swap)
     return {
       dot: swap.restarting ? 'busy' : 'ok',
-      chip: { tone: 'info', text: '新版本已下好' },
+      chip: { tone: 'info', text: $t('新版本已下好') },
       desc: swap.restarting
-        ? `正在换上${afterVerb(have)}，村民稍等一下…`
-        : `${versionName(have)}已下载好，下次进小镇时换上`,
-      extra: '现在换上的话，村民会停十几秒，等新模型载入。',
-      action: { label: '现在换上', run: swap.restart, disabled: swap.restarting },
+        ? $t`正在换上${afterVerb(have)}，村民稍等一下…`
+        : $t`${versionName(have)}已下载好，下次进小镇时换上`,
+      extra: $t('现在换上的话，村民会停十几秒，等新模型载入。'),
+      action: { label: $t('现在换上'), run: swap.restart, disabled: swap.restarting },
     }
-  const check = { label: '检查更新', run: () => void checkBuiltin(), disabled: checking }
+  const check = { label: $t('检查更新'), run: () => void checkBuiltin(), disabled: checking }
   if (checking)
     return {
       dot: 'ok',
-      chip: { tone: 'ok', text: '可以用' },
-      desc: '正在看有没有新版本…',
+      chip: { tone: 'ok', text: $t('可以用') },
+      desc: $t('正在看有没有新版本…'),
       action: check,
     }
   if (s.update)
     return {
       dot: 'ok',
-      chip: { tone: 'info', text: '有新版本' },
-      desc: `有新版本：${versionName(s.latest)} · ${megabytes(s.latest?.size ?? 0)}`,
-      extra: s.latest?.notes ? `这一版：${s.latest.notes}` : undefined,
-      action: { label: '更新', run: () => void downloadBuiltin() },
+      chip: { tone: 'info', text: $t('有新版本') },
+      desc: $t`有新版本：${versionName(s.latest)} · ${megabytes(s.latest?.size ?? 0)}`,
+      extra: s.latest?.notes ? $t`这一版：${s.latest.notes}` : undefined,
+      action: { label: $t('更新'), run: () => void downloadBuiltin() },
     }
   return {
     dot: 'ok',
-    chip: { tone: 'ok', text: '可以用' },
+    chip: { tone: 'ok', text: $t('可以用') },
     tone: note ? 'ok' : undefined,
-    desc: note || `${versionName(have)} · ${s.needs_app ? '这个游戏版本能用的最新版' : '已是最新'}`,
-    extra: s.needs_app ? '有更新的内置模型，要先把游戏更新到新版本才能用。' : undefined,
+    desc:
+      note ||
+      `${versionName(have)} · ${s.needs_app ? $t('这个游戏版本能用的最新版') : $t('已是最新')}`,
+    extra: s.needs_app ? $t('有更新的内置模型，要先把游戏更新到新版本才能用。') : undefined,
     action: check,
   }
 }
@@ -475,7 +478,7 @@ function askCellular(): Promise<boolean> {
   return new Promise((resolve) => {
     const size = status?.download?.size ?? status?.latest?.size ?? 0
     const dialog = el('dialog', '', 'builtin-ask')
-    dialog.setAttribute('aria-label', '正在用手机流量')
+    dialog.setAttribute('aria-label', $t('正在用手机流量'))
     const card = el('div', '', 'builtin-ask-card')
     const actions = el('div', '', 'builtin-ask-actions')
     let answer = false
@@ -484,14 +487,14 @@ function askCellular(): Promise<boolean> {
       dialog.close()
     }
     actions.append(
-      button('等连上 Wi-Fi', () => close(false)),
-      button('用流量下载', () => close(true), 'primary')
+      button($t('等连上 Wi-Fi'), () => close(false)),
+      button($t('用流量下载'), () => close(true), 'primary')
     )
     card.append(
-      el('h3', '正在用手机流量'),
+      el('h3', $t('正在用手机流量')),
       el(
         'p',
-        `内置模型有 ${size ? megabytes(size) : '几百 MB'}。连上 Wi-Fi 再下更省流量；下到一半断了也会接着下，不用从头来。`
+        $t`内置模型有 ${size ? megabytes(size) : $t('几百 MB')}。连上 Wi-Fi 再下更省流量；下到一半断了也会接着下，不用从头来。`
       ),
       actions
     )

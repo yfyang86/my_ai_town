@@ -4,6 +4,7 @@ import { errorText } from 'town-shared/format'
 import { pruneEvents } from 'town-shared/screenplay/threads'
 import type { ScreenScene, Screenplay } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
+import { $t } from 'town-shared/i18n'
 
 export type Selection =
   | { kind: 'scene'; id: string }
@@ -86,7 +87,7 @@ export function createStore(play: Screenplay): Store {
       listeners.push(listener)
     },
     async keep(label, auto) {
-      if (!(await store.flush())) throw Error(store.save.message || '没存上，先别留稿')
+      if (!(await store.flush())) throw Error(store.save.message || $t('没存上，先别留稿'))
       const made = await api<{ version: string }>(`/screenplays/${store.play.id}/versions`, {
         label,
         auto,
@@ -94,7 +95,7 @@ export function createStore(play: Screenplay): Store {
       return made.version
     },
     async goBack(version) {
-      if (!(await store.flush())) throw Error(store.save.message || '没存上，先别回去')
+      if (!(await store.flush())) throw Error(store.save.message || $t('没存上，先别回去'))
       const reply = await api<{ screenplay: Screenplay }>(
         `/screenplays/${store.play.id}/versions/${version}/restore`,
         {}

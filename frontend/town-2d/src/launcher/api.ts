@@ -1,3 +1,4 @@
+import { $t } from 'town-shared/i18n'
 export class TownApiError extends Error {
   constructor(
     message: string,
@@ -13,8 +14,8 @@ export const SERVICE_UNREACHABLE = 'SERVICE_UNREACHABLE'
 /** 连不上时怎么办：应用里的服务跟着应用走，浏览器里的服务要玩家自己重新启动 */
 function unreachableMessage() {
   return document.documentElement.dataset.shell
-    ? '连不上小镇服务，它可能已经停了，关掉应用重新打开后再试'
-    : `连不上小镇服务（${location.host}），它可能已经停了，重新启动小镇服务后再试`
+    ? $t('连不上小镇服务，它可能已经停了，关掉应用重新打开后再试')
+    : $t`连不上小镇服务（${location.host}），它可能已经停了，重新启动小镇服务后再试`
 }
 
 export async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -38,10 +39,10 @@ export async function api<T>(path: string, body?: unknown, signal?: AbortSignal)
   if (!response.ok)
     throw new TownApiError(
       data?.error ??
-        `小镇服务返回 ${response.status}${response.statusText ? ' ' + response.statusText : ''}`,
+        $t`小镇服务返回 ${response.status}${response.statusText ? ' ' + response.statusText : ''}`,
       data?.code,
       data?.details
     )
-  if (!isJson) throw new TownApiError('小镇服务返回了非 JSON 内容')
+  if (!isJson) throw new TownApiError($t('小镇服务返回了非 JSON 内容'))
   return data as T
 }

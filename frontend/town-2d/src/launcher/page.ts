@@ -40,6 +40,7 @@ import { isWeatherKind } from 'town-shared/weather/types'
 import { villagerPortrait } from '../map/hd2d/villagerSprite'
 import { createStageCamera, stageCalm } from './camera'
 import { saveHandoff } from '../enterHandoff'
+import { $t } from 'town-shared/i18n'
 // 小镇选择页：选中的小镇铺满窗口当背景，界面是游戏里那套白底零件——左下镇名、简介和「进入游戏」，
 // 最下面一排明信片（一个小镇一张，写着玩到第几天、住了几个人）。预览不启动世界。
 installPlatform()
@@ -66,8 +67,10 @@ function setScenic(enabled: boolean) {
   if (!enabled) setBare(false)
   launcher.classList.toggle('is-scenic', enabled)
   scenic.setAttribute('aria-pressed', String(enabled))
-  query(scenic, 'span').textContent = enabled ? '返回选镇' : '赏景'
-  scenic.title = enabled ? '返回选择小镇（Esc）' : '收起选镇的界面，换时间和天气看小镇的景色'
+  query(scenic, 'span').textContent = enabled ? $t('返回选镇') : $t('赏景')
+  scenic.title = enabled
+    ? $t('返回选择小镇（Esc）')
+    : $t('收起选镇的界面，换时间和天气看小镇的景色')
   hideUi.hidden = !enabled
   sceneryHost.hidden = !enabled
   scenery.setActive(enabled)
@@ -89,7 +92,7 @@ function setScenic(enabled: boolean) {
   }
 }
 scenic.onclick = () => setScenic(!launcher.classList.contains('is-scenic'))
-scenic.title = '收起选镇的界面，换时间和天气看小镇的景色'
+scenic.title = $t('收起选镇的界面，换时间和天气看小镇的景色')
 const scenery = createSceneryBar(sceneryHost, {
   change(value) {
     shownPreview()?.map.setScenery?.(value.minutes, value.weather)
@@ -354,16 +357,16 @@ function coverImage(url: string) {
 /** 和游戏里时钟牌上的叫法一样（内核 calendar.rs 的时段表） */
 function periodOf(minutes: number) {
   return minutes < 360
-    ? '凌晨'
+    ? $t('凌晨')
     : minutes < 660
-      ? '上午'
+      ? $t('上午')
       : minutes < 810
-        ? '晌午'
+        ? $t('晌午')
         : minutes < 1050
-          ? '下午'
+          ? $t('下午')
           : minutes < 1200
-            ? '傍晚'
-            : '夜里'
+            ? $t('傍晚')
+            : $t('夜里')
 }
 /** 时钟牌：存档停在几点、什么天气、第几天；没玩过的镇不出 */
 function showClock(map: MapEntry) {
@@ -376,9 +379,9 @@ function showClock(map: MapEntry) {
   )
   $('town-clock-time').textContent = clockText(saved.minutes)
   $('town-clock-period').textContent = periodOf(saved.minutes)
-  $('town-clock-day').textContent = `第 ${map.progress.day} 天`
+  $('town-clock-day').textContent = $t`第 ${map.progress.day} 天`
   $('town-clock-name').textContent = ` · ${map.name}`
-  plate.title = '上次停在这一刻，进去后接着走'
+  plate.title = $t('上次停在这一刻，进去后接着走')
 }
 /** 住着谁：像素头像和名字，按入住先后；放不下的写「+几」 */
 function showResidents(map: MapEntry) {
@@ -433,12 +436,12 @@ function describe(map: MapEntry) {
   $('selected-map-description').textContent = map.description
   // 简介只露两行，全文放在悬停提示里
   $('selected-map-description').title = map.description
-  $('selection-status').textContent = `已选择 · ${map.name}`
+  $('selection-status').textContent = $t`已选择 · ${map.name}`
   const played = !!map.progress
   $('pause-status').textContent = played
-    ? '接着上次的进度玩。这里只是预览，进去后小镇才接着走。'
-    : '这里只是预览，进去后小镇才开始。'
-  enterLabel.textContent = played ? '继续玩' : '进入游戏'
+    ? $t('接着上次的进度玩。这里只是预览，进去后小镇才接着走。')
+    : $t('这里只是预览，进去后小镇才开始。')
+  enterLabel.textContent = played ? $t('继续玩') : $t('进入游戏')
   showClock(map)
   showResidents(map)
   updateActions()
@@ -468,7 +471,7 @@ async function select(map: MapEntry) {
   }
   showCover(map.id)
   $('preview-state').hidden = false
-  $('preview-state').textContent = '正在加载预览…'
+  $('preview-state').textContent = $t('正在加载预览…')
   // 先把选中状态画出来再干重活；连点时只建最后一张预览
   await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 120)))
   if (current !== request) return
@@ -531,11 +534,11 @@ const enterLabel = query<HTMLElement>(enter, 'span')
 
 /** 明信片上的小字：玩到第几天、住了几个人 */
 function progressText(map: MapEntry) {
-  if (!map.available) return '无法打开'
+  if (!map.available) return $t('无法打开')
   const p = map.progress
-  if (p && p.residents > 0) return `第 ${p.day} 天 · ${p.residents} 位村民`
-  if (p) return `第 ${p.day} 天 · 还没有村民`
-  return '还没开始'
+  if (p && p.residents > 0) return $t`第 ${p.day} 天 · ${p.residents} 位村民`
+  if (p) return $t`第 ${p.day} 天 · 还没有村民`
+  return $t('还没开始')
 }
 
 /** 一张明信片：白边相框里是小镇的全景，下面名字和进度。还没有封面的先放一枚小图标 */
@@ -544,7 +547,7 @@ function mapOption(map: MapEntry) {
   b.className = 'map-option'
   b.dataset.mapId = map.id
   b.setAttribute('aria-pressed', 'false')
-  b.setAttribute('aria-label', `选择${map.name}`)
+  b.setAttribute('aria-label', $t`选择${map.name}`)
   const picture = document.createElement('span'),
     name = document.createElement('strong'),
     status = document.createElement('span')
@@ -587,7 +590,7 @@ function prefabPicker() {
   const box = document.createElement('details')
   box.className = 'map-group-manage'
   const summary = document.createElement('summary')
-  summary.textContent = '显示哪些'
+  summary.textContent = $t('显示哪些')
   const list = document.createElement('div')
   for (const prefab of PREFABS) {
     const line = document.createElement('label')
@@ -627,7 +630,7 @@ function prefabOption(prefab: Prefab) {
     origin: 'builtin',
     available: true,
   } as MapEntry)
-  b.querySelector('.map-option-status')!.textContent = '还没开始'
+  b.querySelector('.map-option-status')!.textContent = $t('还没开始')
   b.onclick = () => void buildPrefab(prefab)
   return b
 }
@@ -648,7 +651,7 @@ async function buildPrefab(prefab: Prefab) {
   $('selected-map-description').textContent = prefab.description
   $('selected-map-description').title = prefab.description
   $('pause-status').textContent = ''
-  enterLabel.textContent = '进入游戏'
+  enterLabel.textContent = $t('进入游戏')
   $('town-clock').hidden = true
   $('town-residents').hidden = true
   enter.disabled = true
@@ -656,7 +659,7 @@ async function buildPrefab(prefab: Prefab) {
   retry.hidden = true
   showCover(prefabTownId(prefab))
   $('preview-state').hidden = false
-  $('preview-state').textContent = '正在生成岛…'
+  $('preview-state').textContent = $t('正在生成岛…')
   try {
     const id = await generatePrefab(prefab)
     building = false
@@ -676,18 +679,18 @@ function drawList() {
   // 管理服务按名字的编码排；剧本按登记的顺序，自己建的按拼音，都在这里排
   const groups: [string, HTMLElement[]][] = [
     [
-      '内置地图',
+      $t('内置地图'),
       maps.filter((m) => m.origin === 'builtin' && !m.id.startsWith('prefab-')).map(mapOption),
     ],
     [
-      '剧本',
+      $t('剧本'),
       // 按登记的顺序排，开过的和还没生成的混在一起；玩家关掉不显示的不列
       prefabRow(maps)
         .filter((item) => prefabShown(item.id))
         .map((item) => ('spec' in item ? prefabOption(item) : mapOption(item))),
     ],
     [
-      '我建的',
+      $t('我建的'),
       maps
         .filter((m) => !isBuiltinTown(m))
         .sort((a, b) => byPinyin.compare(a.name, b.name))
@@ -697,10 +700,10 @@ function drawList() {
   // 「剧本」一组全关掉了也留着组名，好把它们再打开
   $('map-list').replaceChildren(
     ...groups
-      .filter(([name, cards]) => cards.length || name === '剧本')
+      .filter(([name, cards]) => cards.length || name === $t('剧本'))
       .map(([name, cards]) => {
         const group = mapGroup(name, cards)
-        if (name === '剧本') group.querySelector('.map-group-name')?.append(prefabPicker())
+        if (name === $t('剧本')) group.querySelector('.map-group-name')?.append(prefabPicker())
         return group
       })
   )
@@ -724,10 +727,10 @@ async function refresh(id?: string) {
     else if (initial ?? shown[0]) await select(initial ?? shown[0]!)
     return true
   } catch (error) {
-    $('selection-status').textContent = '小镇列表加载失败'
+    $('selection-status').textContent = $t('小镇列表加载失败')
     $('pause-status').textContent = errorText(error)
     $('pause-retry').hidden = false
-    $('pause-retry').textContent = '重新连接'
+    $('pause-retry').textContent = $t('重新连接')
     return false
   }
 }
@@ -802,11 +805,11 @@ enter.onclick = async () => {
   const map = selected
   enter.disabled = true
   setScenic(false)
-  $('pause-status').textContent = '正在打开小镇…'
+  $('pause-status').textContent = $t('正在打开小镇…')
   const going = (leaving = leaveForGame())
   // 小镇开得慢时（世界进程冷启动）：零件都散开了，画面中间说一声
   const slow = setTimeout(() => {
-    $('preview-state').textContent = '正在进入小镇…'
+    $('preview-state').textContent = $t('正在进入小镇…')
     $('preview-state').hidden = false
   }, 1500)
   try {
@@ -850,7 +853,7 @@ actions.addEventListener('keydown', (event) => {
     actions.querySelector('summary')?.focus()
   }
 })
-close.title = '保存当前进度并关闭小镇，下次进入时继续'
+close.title = $t('保存当前进度并关闭小镇，下次进入时继续')
 close.onclick = async () => {
   const map = selected
   if (!map?.running || closing) return
@@ -864,7 +867,7 @@ close.onclick = async () => {
     if (selected?.id === map.id) {
       selected.running = false
       updateActions()
-      $('pause-status').textContent = '进度已保存，小镇已关闭'
+      $('pause-status').textContent = $t('进度已保存，小镇已关闭')
     }
   } catch (error) {
     $('pause-status').textContent = errorText(error)
@@ -913,7 +916,7 @@ remove.onclick = async () => {
   actions.open = false
   if (
     !window.confirm(
-      `删除“${map.name}”？\n\n该小镇的地图、居民、记忆和全部游戏进度将永久删除，无法恢复。正在运行的服务也会关闭。`
+      $t`删除“${map.name}”？\n\n该小镇的地图、居民、记忆和全部游戏进度将永久删除，无法恢复。正在运行的服务也会关闭。`
     )
   )
     return
@@ -921,7 +924,7 @@ remove.onclick = async () => {
   remove.disabled = true
   enter.disabled = true
   close.disabled = true
-  $('pause-status').textContent = '正在关闭服务并删除地图…'
+  $('pause-status').textContent = $t('正在关闭服务并删除地图…')
   try {
     await api(`/${encodeURIComponent(map.id)}/delete`, {})
     forgetCover(map.id)
@@ -933,7 +936,7 @@ remove.onclick = async () => {
       remove.hidden = true
       document.querySelector<HTMLElement>('.map-detail')!.hidden = true
     }
-    if (await refresh(selected?.id)) $('pause-status').textContent = `已删除“${map.name}”。`
+    if (await refresh(selected?.id)) $('pause-status').textContent = $t`已删除“${map.name}”。`
   } catch (error) {
     $('pause-status').textContent = errorText(error)
   } finally {
@@ -949,11 +952,11 @@ reset.onclick = async () => {
   const prefab = PREFABS.find((p) => map && prefabTownId(p) === map.id)
   if (!map || !prefab || deleting) return
   actions.open = false
-  if (!window.confirm(`重新开始“${map.name}”？\n\n这一局的村民、记忆和进度都会清掉，从头开始。`))
+  if (!window.confirm($t`重新开始“${map.name}”？\n\n这一局的村民、记忆和进度都会清掉，从头开始。`))
     return
   deleting = true
   enter.disabled = true
-  $('pause-status').textContent = '正在清掉这一局…'
+  $('pause-status').textContent = $t('正在清掉这一局…')
   try {
     await api(`/${encodeURIComponent(map.id)}/reset`, {})
     forgetCover(map.id)
@@ -1028,11 +1031,12 @@ function showIntro() {
     ok = document.createElement('button')
   card.className = 'launcher-intro'
   card.setAttribute('role', 'status')
-  text.textContent =
+  text.textContent = $t(
     '这里的村民是 AI：自己起床、做饭、串门、聊天，还记得发生过的事。挑一张明信片进去，在旁边看，或者和大家说说话。'
-  note.textContent = '新手提示 · 只出现一次'
+  )
+  note.textContent = $t('新手提示 · 只出现一次')
   ok.type = 'button'
-  ok.textContent = '知道了'
+  ok.textContent = $t('知道了')
   ok.onclick = () => {
     card.remove()
     try {

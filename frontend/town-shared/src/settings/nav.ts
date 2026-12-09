@@ -1,4 +1,5 @@
 import { button, el } from '../dom'
+import { $t } from '../i18n.ts'
 
 // 设定中心左侧目录：模型 / 游戏两组，只放跟着这台设备的东西。
 // 村民的人设、长相、用哪个模型在角色卡页签里；世界观、规则、重置世界在地图左上角的「世界观」里。
@@ -33,9 +34,9 @@ export function createSettingsNav(
   const group = (label: string) => el('div', label, 'nav-group section-caption')
 
   root.replaceChildren(
-    group('模型'),
+    group($t('模型')),
     ...sections.model.map(item),
-    group('游戏'),
+    group($t('游戏')),
     ...sections.game.map(item)
   )
 

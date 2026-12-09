@@ -1,11 +1,12 @@
+import { $t } from '../i18n.ts'
 export const weatherLabels = {
-  clear: '晴天',
-  overcast: '阴天',
-  light_rain: '小雨',
-  rain: '中雨',
-  heavy_rain: '大雨',
-  thunderstorm: '雷暴',
-  snow: '下雪',
+  clear: $t('晴天'),
+  overcast: $t('阴天'),
+  light_rain: $t('小雨'),
+  rain: $t('中雨'),
+  heavy_rain: $t('大雨'),
+  thunderstorm: $t('雷暴'),
+  snow: $t('下雪'),
 } as const
 export type WeatherKind = keyof typeof weatherLabels
 /** 世界天气的七种类型之一 */

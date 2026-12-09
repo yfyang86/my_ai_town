@@ -1,5 +1,6 @@
 import { newId } from './ids'
 import type { ClientMsg } from './protocol'
+import { $t } from './i18n.ts'
 
 /** 一次暂停请求；等后端报告速度为 0 后关闭连接，不在选择页保留游戏连接。 */
 export function pauseWorld(endpoint: string): Promise<void> {
@@ -17,8 +18,8 @@ export function pauseWorld(endpoint: string): Promise<void> {
       if (error) reject(error)
       else resolve()
     }
-    const leave = () => finish(new Error('页面已离开'))
-    const timeout = setTimeout(() => finish(new Error('暂停确认超时')), 5000)
+    const leave = () => finish(new Error($t('页面已离开')))
+    const timeout = setTimeout(() => finish(new Error($t('暂停确认超时'))), 5000)
     window.addEventListener('pagehide', leave, { once: true })
     socket.onopen = () => {
       const pause: ClientMsg = { type: 'set_speed', request_id: newId(), speed: 0 }
@@ -33,6 +34,6 @@ export function pauseWorld(endpoint: string): Promise<void> {
         /* 等待有效的后端状态，不能把解析失败当成暂停成功。 */
       }
     }
-    socket.onerror = socket.onclose = () => finish(new Error('无法连接游戏服务'))
+    socket.onerror = socket.onclose = () => finish(new Error($t('无法连接游戏服务')))
   })
 }

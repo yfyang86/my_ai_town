@@ -7,6 +7,7 @@ import { createPlacePicker, type CreatorLimits } from './creatorPicker'
 import { invalidate } from './creatorPreview'
 import { stepStatus } from './creatorSteps'
 import type { Options } from './creatorTypes'
+import { $t } from 'town-shared/i18n'
 
 // 地点模板和上限是页面自带的数据，和管理服务、手机上页面里的生成器读同一份
 // （data/mapgen/templates.json、scripts/mapgen/spec.mjs），地点选择器不等管理服务，服务停了也照样能选。
@@ -60,18 +61,18 @@ export function renderModel(c: CreatorContext) {
   const line = c.el('generation-model')
   if (c.modelProblem)
     line.replaceChildren(
-      el('span', `没问到模型状态：${c.modelProblem}。`),
-      button('重试', () => void refreshModel(c))
+      el('span', $t`没问到模型状态：${c.modelProblem}。`),
+      button($t('重试'), () => void refreshModel(c))
     )
   else if (!model) line.replaceChildren()
   else if (model.available)
     line.replaceChildren(
-      el('span', `用 ${model.provider} · ${model.model} 理解你的描述，点生成时调用一次。`)
+      el('span', $t`用 ${model.provider} · ${model.model} 理解你的描述，点生成时调用一次。`)
     )
   else
     line.replaceChildren(
-      el('span', '还没连接模型：连上一个模型服务，就能用一句话建镇。'),
-      ...(c.connectModel ? [button('连接模型', () => void connect(c))] : [])
+      el('span', $t('还没连接模型：连上一个模型服务，就能用一句话建镇。')),
+      ...(c.connectModel ? [button($t('连接模型'), () => void connect(c))] : [])
     )
   for (const id of ['parse-town', 'refine-town', 'reparse-town'])
     c.el<HTMLButtonElement>(id).disabled = c.busy || !model?.available

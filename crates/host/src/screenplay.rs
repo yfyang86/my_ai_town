@@ -42,7 +42,8 @@ pub fn outline(app: &Application, body: &Value, mock: bool) -> Result<Value, Hos
         return Ok(json!({ "screenplay": play, "model": "mock", "provider": "mock" }));
     }
     let (target, provider) = active(app)?;
-    let reply = crate::llm::chat_completion(&target, &screenplay::prompt(text, scenes))?;
+    let prompt = screenplay::in_script_language(screenplay::prompt(text, scenes), text);
+    let reply = crate::llm::chat_completion(&target, &prompt)?;
     let play = screenplay::parse(&reply, id)?;
     Ok(json!({ "screenplay": play, "model": target.model, "provider": provider }))
 }
@@ -67,6 +68,20 @@ fn take_parts(take: &Value) -> Result<(protocol::StageScene, Vec<Spoken>), HostE
         return Err(HostError::Runtime("这条排演没有留下台词".into()));
     }
     Ok((scene, lines))
+}
+
+/// 剧本里写作者自己写的字（梗概和正文），用来看这份文稿是什么语言
+fn written(play: &protocol::Screenplay) -> String {
+    play.scenes
+        .iter()
+        .flat_map(|s| {
+            std::iter::once(s.synopsis.as_str()).chain(s.elements.iter().map(|e| e.text.as_str()))
+        })
+        .collect()
+}
+
+fn spoken(lines: &[Spoken]) -> String {
+    lines.iter().map(|(_, text, _)| text.as_str()).collect()
 }
 
 fn borrowed(lines: &[Spoken]) -> Vec<TakeLine<'_>> {
@@ -104,6 +119,7 @@ pub fn ask(
     }
     let (target, _) = active(app)?;
     let prompt = screenplay::ask_prompt(&scene, name, persona, &borrowed(&lines), question);
+    let prompt = screenplay::in_script_language(prompt, &format!("{question}{}", spoken(&lines)));
     let answer = crate::llm::chat_completion(&target, &prompt)?;
     Ok(json!({ "answer": answer.trim(), "model": target.model }))
 }
@@ -118,7 +134,10 @@ pub fn pages(app: &Application, take: &Value, mock: bool) -> Result<Value, HostE
         return Ok(json!({ "elements": elements, "model": "mock" }));
     }
     let (target, _) = active(app)?;
-    let reply = crate::llm::chat_completion(&target, &screenplay::pages_prompt(&scene, &lines))?;
+    let prompt = screenplay::pages_prompt(&scene, &lines);
+    let said: String = lines.iter().map(|l| l.text).collect();
+    let reply =
+        crate::llm::chat_completion(&target, &screenplay::in_script_language(prompt, &said))?;
     let elements = screenplay::parse_pages(&reply, &names)?;
     Ok(json!({ "elements": elements, "model": target.model }))
 }
@@ -139,7 +158,8 @@ pub fn events(
         return Ok(json!({ "events": events, "model": "mock" }));
     }
     let (target, _) = active(app)?;
-    let reply = crate::llm::chat_completion(&target, &screenplay::events_prompt(play))?;
+    let prompt = screenplay::in_script_language(screenplay::events_prompt(play), &written(play));
+    let reply = crate::llm::chat_completion(&target, &prompt)?;
     let events = screenplay::parse_events(&reply, play)?;
     Ok(json!({ "events": events, "model": target.model }))
 }
@@ -168,6 +188,7 @@ pub fn supa(
             return Ok::<_, HostError>((mocked(), "mock".to_string()));
         }
         let (target, _) = active(app)?;
+        let prompt = agent::screenplay::in_script_language(prompt, &written(play));
         Ok((crate::llm::chat_completion(&target, &prompt)?, target.model))
     };
     match word("target") {

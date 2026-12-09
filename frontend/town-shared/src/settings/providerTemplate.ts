@@ -1,6 +1,7 @@
 import type { ProviderPreset } from '../providers'
+import { $t } from '../i18n.ts'
 export function providerTemplate(preset: ProviderPreset) {
-  return `
+  return $t`
     <label class="prov-field">服务地址
       <input id="p-url-${preset.id}" class="p-url" spellcheck="false">
     </label>

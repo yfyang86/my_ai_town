@@ -7,6 +7,7 @@
 // 梦的次序（写作者另排的放法，Screenplay.dream）。关系图可以只看其中一段，也可以照一种排法一场场重放。
 import { knownEvents, listedScenes, storyOrder } from './stage.ts'
 import type { ScreenEvent, ScreenScene, Screenplay } from './types.ts'
+import { $t } from '../i18n.ts'
 
 export interface TimelineCell {
   present: boolean
@@ -59,17 +60,17 @@ export function threadProblems(play: Screenplay): string[] {
   const name = (id: string) => play.characters.find((c) => c.id === id)?.name.trim() ?? id
   const out: string[] = []
   for (const e of play.events ?? []) {
-    const text = `「${e.text.trim()}」`
+    const text = $t`「${e.text.trim()}」`
     const at = e.scene ? order.get(e.scene) : undefined
-    if (at === undefined) out.push(`${text}还没定发生在哪一场`)
-    if (!e.learns?.length) out.push(`${text}还没有人知道`)
+    if (at === undefined) out.push($t`${text}还没定发生在哪一场`)
+    if (!e.learns?.length) out.push($t`${text}还没有人知道`)
     for (const l of e.learns ?? []) {
       const when = order.get(l.scene)
       if (when === undefined) continue
       if (at !== undefined && story.get(l.scene)! < story.get(e.scene!)!)
-        out.push(`${text}第 ${at + 1} 场才发生，${name(l.character)}在第 ${when + 1} 场就知道了`)
+        out.push($t`${text}第 ${at + 1} 场才发生，${name(l.character)}在第 ${when + 1} 场就知道了`)
       if (!play.scenes[when].present?.includes(l.character))
-        out.push(`${name(l.character)}在第 ${when + 1} 场知道了${text}，可他不在这场戏里`)
+        out.push($t`${name(l.character)}在第 ${when + 1} 场知道了${text}，可他不在这场戏里`)
     }
   }
   return out

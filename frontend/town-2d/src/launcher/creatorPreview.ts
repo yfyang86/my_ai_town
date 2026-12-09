@@ -8,6 +8,7 @@ import { failureMessage, trackProgress } from './creatorProgress'
 import { clearReport, renderReport } from './creatorReport'
 import { renderStepRows, setCreatorStep, stepStatus, syncStepControls } from './creatorSteps'
 import type { Draft, ParseResult } from './creatorTypes'
+import { $t } from 'town-shared/i18n'
 
 // 生成预览：参数或一句话描述 → 后端生成草稿 → 画预览。
 // revision 的用法见 CreatorContext：每一段 await 回来都先核对它，变了就不再动页面。
@@ -32,7 +33,7 @@ export function invalidate(c: CreatorContext) {
   c.draft = undefined
   c.el<HTMLButtonElement>('save-town').disabled = true
   if (c.busy) setBusy(c, false)
-  c.status(stale ? '要求已修改，请重新生成预览。' : stepStatus(c))
+  c.status(stale ? $t('要求已修改，请重新生成预览。') : stepStatus(c))
   syncStepControls(c)
 }
 
@@ -80,8 +81,8 @@ async function parseDescription(
       : {}
   c.status(
     how === 'refine'
-      ? '正在按你说的改…（本次最多一次模型请求）'
-      : '正在理解你的小镇要求…（本次最多一次模型请求）'
+      ? $t('正在按你说的改…（本次最多一次模型请求）')
+      : $t('正在理解你的小镇要求…（本次最多一次模型请求）')
   )
   const result = await c.request<ParseResult>(
     '/parse',
@@ -105,14 +106,14 @@ async function parseDescription(
 
 /** 模型偶尔还会写出英文种类名和字段名：换成玩家认得的说法 */
 const FIELD_WORDS: Record<string, string> = {
-  constraints: '位置要求',
-  constraint: '位置要求',
-  resources: '生活条件',
-  environment: '环境',
-  preset: '地图风格',
-  vegetation: '树丛',
-  places: '地点',
-  spec: '规划',
+  constraints: $t('位置要求'),
+  constraint: $t('位置要求'),
+  resources: $t('生活条件'),
+  environment: $t('环境'),
+  preset: $t('地图风格'),
+  vegetation: $t('树丛'),
+  places: $t('地点'),
+  spec: $t('规划'),
 }
 function playerNote(c: CreatorContext, note: string) {
   return note
@@ -142,7 +143,7 @@ export async function showDraft<D extends Draft>(c: CreatorContext<D>, result: D
   c.input('draft-name').value = c.input('town-name').value.trim() || result.document.name
   renderReport(c, result)
   c.status(
-    `已生成 ${result.document.name}，共 ${result.report.places.length} 处地点。可以缩放检查，保存的就是当前这一版。`
+    $t`已生成 ${result.document.name}，共 ${result.report.places.length} 处地点。可以缩放检查，保存的就是当前这一版。`
   )
   c.el<HTMLButtonElement>('save-town').disabled = false
 }
@@ -184,8 +185,8 @@ export function placeholder(text: string) {
 export function idlePlaceholder(c: CreatorContext) {
   return placeholder(
     c.languageMode
-      ? '写下想要的小镇，几秒钟就能在这里看到它。'
-      : '选好地点后生成，可以拖动、缩放查看小镇。'
+      ? $t('写下想要的小镇，几秒钟就能在这里看到它。')
+      : $t('选好地点后生成，可以拖动、缩放查看小镇。')
   )
 }
 
@@ -196,7 +197,7 @@ function startGenerating(c: CreatorContext) {
   const current = ++c.revision
   c.draft = undefined
   dropPreview(c)
-  c.el('creator-preview').replaceChildren(placeholder('正在生成这次的小镇…'))
+  c.el('creator-preview').replaceChildren(placeholder($t('正在生成这次的小镇…')))
   clearReport(c)
   c.el<HTMLButtonElement>('save-town').disabled = true
   setBusy(c, true)
@@ -211,12 +212,12 @@ export async function preview<D extends Draft>(c: CreatorContext<D>, how: How = 
   const language = how !== 'layout'
   if (!c.el<HTMLFormElement>('creator-form').reportValidity()) return
   if (language && !c.el<HTMLTextAreaElement>('town-description').value.trim()) {
-    c.status('先写一句话描述你想要的小镇，或者点一个例子。')
+    c.status($t('先写一句话描述你想要的小镇，或者点一个例子。'))
     c.el('town-description').focus()
     return
   }
   if (!language && !spec(c).places.length) {
-    c.status('先点一个地点图标，再抽一张布局。')
+    c.status($t('先点一个地点图标，再抽一张布局。'))
     return
   }
   const { seed, configuredSeed } = pickSeed(c)
@@ -231,7 +232,7 @@ export async function preview<D extends Draft>(c: CreatorContext<D>, how: How = 
       if (current !== c.revision) return
       parsed = true
     }
-    c.status('正在安排活动空间、道具并检查地图…')
+    c.status($t('正在安排活动空间、道具并检查地图…'))
     const request = c.request
     let result: D | undefined
     let used = sameLayout ?? seed
@@ -254,7 +255,7 @@ export async function preview<D extends Draft>(c: CreatorContext<D>, how: How = 
           RETRY_CODES.has(error.code ?? '')
         if (!retry) throw error
         used = randomSeed(c)
-        c.status(`这张布局没排开，换一张再试（第 ${attempt + 1} 张）…`)
+        c.status($t`这张布局没排开，换一张再试（第 ${attempt + 1} 张）…`)
       } finally {
         stopTracking()
       }
@@ -266,7 +267,7 @@ export async function preview<D extends Draft>(c: CreatorContext<D>, how: How = 
     if (current === c.revision) {
       c.parsing = false
       const message = signal.aborted
-        ? '已取消生成。'
+        ? $t('已取消生成。')
         : failureMessage(error, (kind) => c.nameOf(kind))
       // 回到能再生成的一步：模型没理解成功回到描述，布局没排开回到地点；
       // 预览步骤没有草稿，也就没有「换一张布局」
@@ -276,7 +277,7 @@ export async function preview<D extends Draft>(c: CreatorContext<D>, how: How = 
       c.status(
         signal.aborted
           ? message
-          : `没有生成成功：${message}。${offline ? '' : '可以去掉这条要求或调整地点，再生成一次。'}`
+          : $t`没有生成成功：${message}。${offline ? '' : $t('可以去掉这条要求或调整地点，再生成一次。')}`
       )
       c.el('creator-preview').replaceChildren(placeholder(message))
       revealResult(c)

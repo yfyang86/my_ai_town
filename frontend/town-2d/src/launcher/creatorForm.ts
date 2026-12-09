@@ -3,6 +3,7 @@ import { type CreatorContext } from './creatorContext'
 import { creatorSelectionUsage } from './creatorPicker'
 import { invalidate } from './creatorPreview'
 import { placeSizes, type EditableSpec, type Spec } from './creatorTypes'
+import { $t } from 'town-shared/i18n'
 
 // 建镇参数和表单之间的转换：从表单拼参数、把参数写回表单，以及随地图模式联动的选项。
 
@@ -59,11 +60,11 @@ export function syncStyle(c: CreatorContext) {
 
 /** 生活条件的后果：选中后写在卡片下面，难的那几种可能让村民倒下甚至死去 */
 const RESOURCE_EFFECTS: Record<string, string> = {
-  'normal-life': '每户都有床、干粮和水，村民能正常过日子。',
-  'no-food': '镇上没有食物：村民会越来越饿，找不到吃的会倒下，最后可能死去。',
-  'no-water': '镇上没有饮水：缺水比挨饿来得快，村民会渴得倒下，最后可能死去。',
-  'no-rest': '镇上没有床和座椅：村民没法好好休息，精力耗尽后干不了活、会病倒。',
-  'poisoned-food': '干粮都变质了：吃了会生病，病重可能倒下甚至死去。',
+  'normal-life': $t('每户都有床、干粮和水，村民能正常过日子。'),
+  'no-food': $t('镇上没有食物：村民会越来越饿，找不到吃的会倒下，最后可能死去。'),
+  'no-water': $t('镇上没有饮水：缺水比挨饿来得快，村民会渴得倒下，最后可能死去。'),
+  'no-rest': $t('镇上没有床和座椅：村民没法好好休息，精力耗尽后干不了活、会病倒。'),
+  'poisoned-food': $t('干粮都变质了：吃了会生病，病重可能倒下甚至死去。'),
 }
 export function syncResourceEffect(c: CreatorContext) {
   c.el('town-resources-effect').textContent =
@@ -85,22 +86,22 @@ function checkPlaces(c: CreatorContext, s: EditableSpec) {
       p.count < 1 ||
       p.count > (limits.max_by_kind[p.kind] ?? limits.max_same_kind)
     )
-      throw Error('请检查地点种类和数量')
+      throw Error($t('请检查地点种类和数量'))
     groups.set(p.kind, (groups.get(p.kind) ?? 0) + p.count)
   }
   for (const [kind, count] of groups) {
     const maximum = limits.max_by_kind[kind] ?? limits.max_same_kind
-    if (count > maximum) throw Error(`${c.nameOf(kind)}最多 ${maximum} 处`)
+    if (count > maximum) throw Error($t`${c.nameOf(kind)}最多 ${maximum} 处`)
   }
   const usage = creatorSelectionUsage([...groups].map(([kind, count]) => ({ kind, count })))
   if (usage.places > limits.max_places || usage.homes > limits.max_homes)
-    throw Error(`地点最多 ${limits.max_places} 处，住宅最多 ${limits.max_homes} 处`)
+    throw Error($t`地点最多 ${limits.max_places} 处，住宅最多 ${limits.max_homes} 处`)
 }
 
 /** 把一份参数写回表单（一句话规划、编辑完整要求）；参数不合法时抛出说明 */
 export function fill(c: CreatorContext, s: EditableSpec) {
   if (s.view_mode !== undefined && s.view_mode !== '2d')
-    throw Error('仅支持 HD-2D，独立 3D 版本已停用')
+    throw Error($t('仅支持 HD-2D，独立 3D 版本已停用'))
   checkPlaces(c, s)
   c.select('town-vegetation').value = s.environment?.vegetation ?? 'medium'
   const preset = s.environment?.preset ?? ''

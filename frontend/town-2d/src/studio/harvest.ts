@@ -17,15 +17,20 @@ import type { ScreenElement, ScreenScene } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 import type { TakeRecord } from './stage'
 import type { Store } from './store'
+import { $t } from 'town-shared/i18n'
 
-const PLAY: Record<StagePlay, string> = { improv: '即兴', rehearse: '排练', read: '围读' }
+const PLAY: Record<StagePlay, string> = {
+  improv: $t('即兴'),
+  rehearse: $t('排练'),
+  read: $t('围读'),
+}
 const ELEMENT_WORD: Record<ScreenElement['kind'], string> = {
-  action: '动作',
-  character: '人物',
-  parenthetical: '括注',
-  dialogue: '对白',
-  transition: '转场',
-  note: '批注',
+  action: $t('动作'),
+  character: $t('人物'),
+  parenthetical: $t('括注'),
+  dialogue: $t('对白'),
+  transition: $t('转场'),
+  note: $t('批注'),
 }
 
 interface Deps {
@@ -86,7 +91,7 @@ export function createHarvest(store: Store, deps: Deps) {
   function append(scene: ScreenScene, elements: ScreenElement[], replace = false) {
     if (!elements.length) return
     if (scene.status === 'locked') {
-      error = '这场戏已经定稿，先在场次里解开再收。'
+      error = $t('这场戏已经定稿，先在场次里解开再收。')
       deps.render()
       return
     }
@@ -108,35 +113,39 @@ export function createHarvest(store: Store, deps: Deps) {
   }
 
   function noteRow(n: StageNote) {
-    return el('p', `导演对${n.to ?? '大家'}（第 ${n.at_line} 句后）：${n.text}`, 'sp-take-note')
+    return el(
+      'p',
+      $t`导演对${n.to ?? $t('大家')}（第 ${n.at_line} 句后）：${n.text}`,
+      'sp-take-note'
+    )
   }
 
   /** 一句话：星、谁、说了什么、心里想的，和往剧本里收的两个口子 */
   function lineRow(t: TakeRecord, scene: ScreenScene, l: SpokenLine, index: number, said: number) {
     const row = el('div', '', l.exit ? 'sp-take-line exit' : 'sp-take-line')
     if (l.exit) {
-      row.append(el('span', '', 'sp-star'), el('b', l.name), el('span', '（下场）'))
+      row.append(el('span', '', 'sp-star'), el('b', l.name), el('span', $t('（下场）')))
       return row
     }
     const starred = t.stars?.includes(index)
     const star = button(starred ? '★' : '☆', () => toggleStar(t, index), 'sp-star')
-    star.title = starred ? '取消星标' : '打个星：这句值得留'
+    star.title = starred ? $t('取消星标') : $t('打个星：这句值得留')
     if (starred) row.classList.add('starred')
     const text = el('div', '', 'sp-take-said')
     // 排练：写好的那句放在上面，看演员改了什么
     const written = t.setup?.scene?.play === 'rehearse' ? t.setup.scene.script?.[said] : undefined
     if (written && written.name === l.name)
-      text.append(el('p', `写的：${written.text}`, 'sp-written'))
+      text.append(el('p', $t`写的：${written.text}`, 'sp-written'))
     text.append(el('p', l.text))
     if (thoughts && l.thought) text.append(el('p', l.thought, 'sp-thought'))
     const keep = el('span', '', 'sp-take-keep')
-    const insert = button('进正文', () => append(scene, takeElements([l])))
-    insert.title = '把这句接在这场戏正文的后面'
+    const insert = button($t('进正文'), () => append(scene, takeElements([l])))
+    insert.title = $t('把这句接在这场戏正文的后面')
     keep.append(insert)
     const slots = dialogueSlots(store.play, scene).filter((s) => s.name === l.name)
     if (slots.length) {
       const alt = el('select')
-      const none = el('option', '当另一种说法…')
+      const none = el('option', $t('当另一种说法…'))
       none.value = ''
       alt.append(none)
       for (const s of slots) {
@@ -144,7 +153,7 @@ export function createHarvest(store: Store, deps: Deps) {
         o.value = String(s.index)
         alt.append(o)
       }
-      alt.title = '挂在写好的某句对白下面，正文不变'
+      alt.title = $t('挂在写好的某句对白下面，正文不变')
       alt.onchange = () => {
         if (alt.value && scene.status !== 'locked' && addAlt(scene, Number(alt.value), l.text))
           store.touch(true)
@@ -166,7 +175,7 @@ export function createHarvest(store: Store, deps: Deps) {
       if (!l.exit) said++
     })
     box.append(...notes.map(noteRow))
-    if (!linesOf(t).length) box.append(el('p', '这一条没有留下台词。', 'sp-hint'))
+    if (!linesOf(t).length) box.append(el('p', $t('这一条没有留下台词。'), 'sp-hint'))
     return box
   }
 
@@ -176,7 +185,7 @@ export function createHarvest(store: Store, deps: Deps) {
     box.append(el('p', title, 'sp-hint'))
     for (const l of linesOf(t)) {
       const row = el('div', '', l.exit ? 'sp-take-line exit' : 'sp-take-line')
-      row.append(el('b', l.name), el('span', l.exit ? '（下场）' : l.text))
+      row.append(el('b', l.name), el('span', l.exit ? $t('（下场）') : l.text))
       box.append(row)
     }
     return box
@@ -185,7 +194,7 @@ export function createHarvest(store: Store, deps: Deps) {
   /** 整理出来的那一段：过目，接进去、换掉，或者不要 */
   function pagesBox(scene: ScreenScene) {
     const box = el('div', '', 'sp-pages')
-    box.append(el('p', `${pages!.by}，${pages!.elements.length} 段。看过再收：`, 'sp-hint'))
+    box.append(el('p', $t`${pages!.by}，${pages!.elements.length} 段。看过再收：`, 'sp-hint'))
     for (const e of pages!.elements) {
       const row = el('p', '', `sp-page-el ${e.kind}`)
       row.append(el('i', ELEMENT_WORD[e.kind]), el('span', e.text))
@@ -197,15 +206,15 @@ export function createHarvest(store: Store, deps: Deps) {
       deps.render()
     }
     tools.append(
-      button('接在正文后面', () => {
+      button($t('接在正文后面'), () => {
         append(scene, pages!.elements)
         done()
       }),
-      button('不要', done)
+      button($t('不要'), done)
     )
     if (scene.elements?.length) {
-      const swap = button('换掉这场的正文', () => {
-        if (!confirm('这场戏现在的正文会被换掉。确定？')) return
+      const swap = button($t('换掉这场的正文'), () => {
+        if (!confirm($t('这场戏现在的正文会被换掉。确定？'))) return
         append(scene, pages!.elements, true)
         done()
       })
@@ -221,14 +230,14 @@ export function createHarvest(store: Store, deps: Deps) {
     const box = el('div', '', 'sp-ask')
     const who = el('select')
     for (const p of t.setup?.scene?.cast ?? []) {
-      const o = el('option', `问${p.name}`)
+      const o = el('option', $t`问${p.name}`)
       o.value = p.name
       who.append(o)
     }
     who.value = a.who
     who.onchange = () => (a.who = who.value)
     const question = el('input')
-    question.placeholder = '你刚才为什么不接他的话？'
+    question.placeholder = $t('你刚才为什么不接他的话？')
     question.value = a.question
     question.oninput = () => (a.question = question.value)
     const send = () => {
@@ -246,15 +255,15 @@ export function createHarvest(store: Store, deps: Deps) {
     }
     const row = el('div', '', 'sp-side-tools')
     row.append(
-      button(busy === 'ask' ? '在想…' : '问', send),
-      button('收起', () => {
+      button(busy === 'ask' ? $t('在想…') : $t('问'), send),
+      button($t('收起'), () => {
         asking = null
         deps.render()
       })
     )
     box.append(who, question, row)
     if (a.answer) box.append(el('p', a.answer, 'sp-answer'))
-    box.append(el('p', '只凭这一条里他带着的、说过听过的和当时想的回答；答完不留。', 'sp-hint'))
+    box.append(el('p', $t('只凭这一条里他带着的、说过听过的和当时想的回答；答完不留。'), 'sp-hint'))
     return box
   }
 
@@ -268,7 +277,7 @@ export function createHarvest(store: Store, deps: Deps) {
     row(t: TakeRecord, n: number, before: TakeRecord | undefined, all: TakeRecord[]): HTMLElement {
       const box = el('div', '', 'sp-take')
       const stars = t.stars?.length ? ` · ★${t.stars.length}` : ''
-      const head = button(`第 ${n} 条　${deps.summary(t)}${stars}`, () => {
+      const head = button($t`第 ${n} 条　${deps.summary(t)}${stars}`, () => {
         open = open === t.id ? '' : t.id
         if (open) void load(open)
         pages = null
@@ -282,9 +291,9 @@ export function createHarvest(store: Store, deps: Deps) {
       const scene = store.play.scenes.find((s) => s.id === t.scene)
       if (open !== t.id || !scene) return box
       const body = el('div', '', 'sp-take-body')
-      if (t.setup?.note) body.append(el('p', `这一条的要求：${t.setup.note}`, 'sp-take-note'))
+      if (t.setup?.note) body.append(el('p', $t`这一条的要求：${t.setup.note}`, 'sp-take-note'))
       const diff = stageDiff(t.setup?.scene, before?.setup?.scene)
-      if (diff.length) body.append(el('p', `和上一条比，改了：${diff.join('、')}`, 'sp-hint'))
+      if (diff.length) body.append(el('p', $t`和上一条比，改了：${diff.join($t('、'))}`, 'sp-hint'))
 
       // 怎么看：心里话、只看打星的、和哪一条并排
       const view = el('div', '', 'sp-take-view')
@@ -300,16 +309,16 @@ export function createHarvest(store: Store, deps: Deps) {
         box.append(input, label)
         return box
       }
-      view.append(check('心里话', thoughts, (on) => (thoughts = on)))
-      if (t.stars?.length) view.append(check('只看打星的', onlyStars, (on) => (onlyStars = on)))
+      view.append(check($t('心里话'), thoughts, (on) => (thoughts = on)))
+      if (t.stars?.length) view.append(check($t('只看打星的'), onlyStars, (on) => (onlyStars = on)))
       const others = all.filter((o) => o.id !== t.id && o.result?.lines.length)
       if (others.length) {
         const pick = el('select')
-        const none = el('option', '和另一条并排…')
+        const none = el('option', $t('和另一条并排…'))
         none.value = ''
         pick.append(none)
         for (const o of others) {
-          const label = `第 ${all.length - all.indexOf(o)} 条 · ${PLAY[o.setup?.scene?.play ?? 'improv']}`
+          const label = $t`第 ${all.length - all.indexOf(o)} 条 · ${PLAY[o.setup?.scene?.play ?? 'improv']}`
           const option = el('option', label)
           option.value = o.id
           pick.append(option)
@@ -332,7 +341,7 @@ export function createHarvest(store: Store, deps: Deps) {
           linesBox(t, scene),
           plainBox(
             other,
-            `第 ${all.length - all.indexOf(other)} 条${changed.length ? `（设定不同：${changed.join('、')}）` : '（设定一样）'}`
+            $t`第 ${all.length - all.indexOf(other)} 条${changed.length ? $t`（设定不同：${changed.join($t('、'))}）` : $t('（设定一样）')}`
           )
         )
         body.append(pair)
@@ -341,44 +350,44 @@ export function createHarvest(store: Store, deps: Deps) {
       const lines = linesOf(t)
       const chosen = t.stars?.length ? lines.filter((_, i) => t.stars!.includes(i)) : lines
       const tools = el('div', '', 'sp-side-tools')
-      const asIs = button(t.stars?.length ? '打星的排成正文' : '原样排成正文', () => {
-        pages = { take: t.id, elements: takeElements(chosen), by: '照原话排的' }
+      const asIs = button(t.stars?.length ? $t('打星的排成正文') : $t('原样排成正文'), () => {
+        pages = { take: t.id, elements: takeElements(chosen), by: $t('照原话排的') }
         deps.render()
       })
       const tidy = button(
-        busy === 'pages' ? '在整理…' : '让模型整理成页',
+        busy === 'pages' ? $t('在整理…') : $t('让模型整理成页'),
         () =>
           void work('pages', async () => {
             const reply = await api<{ elements: ScreenElement[]; model: string }>(
               path(t.id, '/pages'),
               {}
             )
-            pages = { take: t.id, elements: reply.elements, by: `${reply.model} 整理的` }
+            pages = { take: t.id, elements: reply.elements, by: $t`${reply.model} 整理的` }
           })
       )
-      tidy.title = '排成剧本的版式，删掉兜圈子的话，不添新的；调一次模型'
-      const ask = button('问角色', () => {
+      tidy.title = $t('排成剧本的版式，删掉兜圈子的话，不添新的；调一次模型')
+      const ask = button($t('问角色'), () => {
         asking = { take: t.id, who: t.setup?.scene?.cast[0]?.name ?? '', question: '', answer: '' }
         deps.render()
       })
       for (const b of [asIs, tidy, ask]) b.disabled = !lines.some((l) => !l.exit) || !!busy
       ask.disabled ||= !t.setup?.scene?.cast.length
-      const replay = el('a', '重放')
+      const replay = el('a', $t('重放'))
       replay.className = 'sp-replay'
       replay.href = `/game.html?map=studio-stage&replay=1&take=${store.play.id}/${t.id}`
       replay.target = '_blank'
-      replay.title = '在小镇画面里把这一条放一遍：不开世界，不调模型'
+      replay.title = $t('在小镇画面里把这一条放一遍：不开世界，不调模型')
       tools.append(
         asIs,
         tidy,
         ask,
         replay,
-        button('照这条再来', () => {
+        button($t('照这条再来'), () => {
           open = ''
           deps.again(t)
         }),
-        button('删掉这一条', () => {
-          if (t.stars?.length && !confirm('这一条里有打了星的话。确定删掉？')) return
+        button($t('删掉这一条'), () => {
+          if (t.stars?.length && !confirm($t('这一条里有打了星的话。确定删掉？'))) return
           void api(path(t.id, '/delete'), {}).then(deps.reload, deps.reload)
         })
       )

@@ -5,6 +5,7 @@ import vm from 'node:vm'
 import { createRequire } from 'node:module'
 import { MUSIC_TRACKS, STING_URLS } from '../src/audio/catalog.ts'
 import * as scene from '../src/audio/scene.ts'
+import * as i18n from '../src/i18n.ts'
 
 const require = createRequire(new URL('../package.json', import.meta.url))
 const ts = require('typescript')
@@ -74,7 +75,9 @@ function playerHarness(storage = new Map()) {
         setItem: (key, value) => storage.set(key, String(value)),
         removeItem: (key) => storage.delete(key),
       },
-      require: (dependency) => load(dependency.replace('./', '')),
+      // 界面语言在测试里是中文，直接用真的那一份
+      require: (dependency) =>
+        /\/i18n(\.ts)?$/.test(dependency) ? i18n : load(dependency.replace('./', '')),
     }
     vm.runInNewContext(
       ts.transpileModule(source, {

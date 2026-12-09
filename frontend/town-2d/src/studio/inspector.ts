@@ -16,6 +16,7 @@ import {
 import { soFar } from 'town-shared/screenplay/stage'
 import { api } from '../launcher/api'
 import type { Store } from './store'
+import { $t } from 'town-shared/i18n'
 
 export interface MapChoice {
   id: string
@@ -85,22 +86,22 @@ export function createInspector(
     const number = play.scenes.indexOf(scene) + 1
     const locked = scene.status === 'locked'
     const nodes: HTMLElement[] = [
-      el('h2', `第 ${number} 场`),
-      el('p', headingText(play, scene) || '还没写场景头', 'sp-side-sub'),
+      el('h2', $t`第 ${number} 场`),
+      el('p', headingText(play, scene) || $t('还没写场景头'), 'sp-side-sub'),
       select(
-        '进度',
+        $t('进度'),
         scene.status,
         Object.entries(STATUS_WORD) as [string, string][],
         (v) => (scene.status = v as ScreenSceneStatus)
       ),
       field(
-        '故事线',
+        $t('故事线'),
         scene.line ?? '',
         (v) => {
           if (v.trim()) scene.line = v.trim().slice(0, 24)
           else delete scene.line
         },
-        { hint: '几条线穿插时给这场戏标一条（可以不填）', structure: true }
+        { hint: $t('几条线穿插时给这场戏标一条（可以不填）'), structure: true }
       ),
     ]
     const present = el('div', '', 'sp-present')
@@ -118,9 +119,9 @@ export function createInspector(
       chip.disabled = locked
       present.append(chip)
     }
-    nodes.push(el('h3', '谁在场'), present)
+    nodes.push(el('h3', $t('谁在场')), present)
     if (!play.characters.length)
-      nodes.push(el('p', '还没有人物。在正文里写一个人物行，或到左边「人物」里加。', 'sp-hint'))
+      nodes.push(el('p', $t('还没有人物。在正文里写一个人物行，或到左边「人物」里加。'), 'sp-hint'))
     for (const id of scene.present ?? []) {
       const c = play.characters.find((x) => x.id === id)
       if (!c) continue
@@ -135,29 +136,29 @@ export function createInspector(
       const box = el('details', '', 'sp-given')
       box.open = !!(given?.wants || given?.obstacle || given?.hides)
       const summary = el('summary')
-      summary.append(el('b', c.name), el('span', given?.wants ?? '带着什么进这场戏'))
+      summary.append(el('b', c.name), el('span', given?.wants ?? $t('带着什么进这场戏')))
       box.append(
         summary,
-        field('想要', given?.wants ?? '', (v) => (ensure().wants = v), {
+        field($t('想要'), given?.wants ?? '', (v) => (ensure().wants = v), {
           long: true,
-          hint: '这场戏里做得到、看得见的事',
+          hint: $t('这场戏里做得到、看得见的事'),
           disabled: locked,
         }),
-        field('挡着他的', given?.obstacle ?? '', (v) => (ensure().obstacle = v), {
-          long: true,
-          disabled: locked,
-        }),
-        field('瞒着', given?.hides ?? '', (v) => (ensure().hides = v), {
+        field($t('挡着他的'), given?.obstacle ?? '', (v) => (ensure().obstacle = v), {
           long: true,
           disabled: locked,
         }),
-        field('怎么进来', given?.enters ?? '', (v) => (ensure().enters = v), {
-          hint: '已经在场、推门进来……',
+        field($t('瞒着'), given?.hides ?? '', (v) => (ensure().hides = v), {
+          long: true,
           disabled: locked,
         }),
-        field('给他的话', given?.direction ?? '', (v) => (ensure().direction = v), {
+        field($t('怎么进来'), given?.enters ?? '', (v) => (ensure().enters = v), {
+          hint: $t('已经在场、推门进来……'),
+          disabled: locked,
+        }),
+        field($t('给他的话'), given?.direction ?? '', (v) => (ensure().direction = v), {
           long: true,
-          hint: '这场戏里只对他说的：别先服软、一直看着门',
+          hint: $t('这场戏里只对他说的：别先服软、一直看着门'),
           disabled: locked,
         })
       )
@@ -165,27 +166,27 @@ export function createInspector(
       const auto = soFar(play, scene, id)
       const edited = !!given?.knows_edited
       const knows = field(
-        '知道的',
+        $t('知道的'),
         edited ? (given?.knows ?? '') : auto,
         (v) => {
           const g = ensure()
           g.knows = v
           g.knows_edited = true
         },
-        { long: true, hint: '到这场戏为止他经历过、听说过什么', disabled: locked }
+        { long: true, hint: $t('到这场戏为止他经历过、听说过什么'), disabled: locked }
       )
       const about = el(
         'p',
         edited
-          ? '你改过这一栏。'
+          ? $t('你改过这一栏。')
           : auto
-            ? '照前面他在场的戏算出来的；改了就用你写的。'
-            : '前面没有他在场的戏。',
+            ? $t('照前面他在场的戏算出来的；改了就用你写的。')
+            : $t('前面没有他在场的戏。'),
         'sp-hint'
       )
       if (edited && !locked)
         about.append(
-          button('照前面的戏重算', () => {
+          button($t('照前面的戏重算'), () => {
             const g = ensure()
             delete g.knows
             delete g.knows_edited
@@ -196,21 +197,21 @@ export function createInspector(
       nodes.push(box)
     }
     nodes.push(
-      el('h3', '给这场戏的话'),
+      el('h3', $t('给这场戏的话')),
       field('', scene.direction ?? '', (v) => (scene.direction = v), {
         long: true,
-        hint: '调子、节奏、要避开的东西。只给演的人看，不进正文',
+        hint: $t('调子、节奏、要避开的东西。只给演的人看，不进正文'),
       })
     )
     nodes.push(...(d.sceneExtras?.(scene) ?? []))
     const tools = el('div', '', 'sp-side-tools')
     tools.append(
-      button('上移', () => move(scene, -1)),
-      button('下移', () => move(scene, 1)),
+      button($t('上移'), () => move(scene, -1)),
+      button($t('下移'), () => move(scene, 1)),
       button(
-        '删掉这一场',
+        $t('删掉这一场'),
         () => {
-          if (!confirm(`删掉第 ${number} 场？正文和各人的设定一起删。`)) return
+          if (!confirm($t`删掉第 ${number} 场？正文和各人的设定一起删。`)) return
           const at = play.scenes.indexOf(scene)
           play.scenes.splice(at, 1)
           const next = play.scenes[Math.min(at, play.scenes.length - 1)]
@@ -246,11 +247,11 @@ export function createInspector(
     const play = store.play
     const nodes: HTMLElement[] = [
       el('h2', c.name),
-      field('名字', c.name, (v) => v.trim() && rename(c, v.trim()), { structure: true }),
-      field('一句话简介', c.intro ?? '', (v) => (c.intro = v), { structure: true }),
+      field($t('名字'), c.name, (v) => v.trim() && rename(c, v.trim()), { structure: true }),
+      field($t('一句话简介'), c.intro ?? '', (v) => (c.intro = v), { structure: true }),
     ]
-    const fill = button(busy === c.id ? '模型在写…' : '让模型按简介补全人设', async () => {
-      const brief = [c.name, c.intro, c.occupation].filter(Boolean).join('，')
+    const fill = button(busy === c.id ? $t('模型在写…') : $t('让模型按简介补全人设'), async () => {
+      const brief = [c.name, c.intro, c.occupation].filter(Boolean).join($t('，'))
       busy = c.id
       render()
       try {
@@ -269,46 +270,46 @@ export function createInspector(
         if (!c.tags?.length && Array.isArray(f.tags)) c.tags = f.tags.map(String).slice(0, 8)
         store.touch(true)
       } catch (error) {
-        alert('没写成：' + errorText(error))
+        alert($t('没写成：') + errorText(error))
       } finally {
         busy = ''
         render()
       }
     })
     fill.disabled = !!busy
-    fill.title = '只填还空着的项，写过的不动'
+    fill.title = $t('只填还空着的项，写过的不动')
     nodes.push(
       fill,
-      field('年龄', c.age ?? '', (v) => (c.age = v)),
-      field('性别', c.gender ?? '', (v) => (c.gender = v)),
-      field('职业', c.occupation ?? '', (v) => (c.occupation = v)),
-      field('性格', c.personality ?? '', (v) => (c.personality = v), { long: true }),
-      field('说话方式', c.speech ?? '', (v) => (c.speech = v), { long: true }),
-      field('经历', c.background ?? '', (v) => (c.background = v), { long: true }),
-      field('整部戏里想要什么', c.drives ?? '', (v) => (c.drives = v), { long: true }),
-      field('性格词', (c.tags ?? []).join('、'), (v) => {
+      field($t('年龄'), c.age ?? '', (v) => (c.age = v)),
+      field($t('性别'), c.gender ?? '', (v) => (c.gender = v)),
+      field($t('职业'), c.occupation ?? '', (v) => (c.occupation = v)),
+      field($t('性格'), c.personality ?? '', (v) => (c.personality = v), { long: true }),
+      field($t('说话方式'), c.speech ?? '', (v) => (c.speech = v), { long: true }),
+      field($t('经历'), c.background ?? '', (v) => (c.background = v), { long: true }),
+      field($t('整部戏里想要什么'), c.drives ?? '', (v) => (c.drives = v), { long: true }),
+      field($t('性格词'), (c.tags ?? []).join($t('、')), (v) => {
         c.tags = v
           .split(/[\s,，、]+/)
           .filter(Boolean)
           .slice(0, 8)
       }),
-      el('h3', '给这个人物的话'),
+      el('h3', $t('给这个人物的话')),
       field('', c.direction ?? '', (v) => (c.direction = v), {
         long: true,
-        hint: '每场戏都带着：怎么演这个人',
+        hint: $t('每场戏都带着：怎么演这个人'),
       })
     )
     const used = play.scenes.filter((s) => s.present?.includes(c.id)).length
     const tools = el('div', '', 'sp-side-tools')
     tools.append(
       button(
-        '删掉这个人物',
+        $t('删掉这个人物'),
         () => {
           if (
             !confirm(
               used
-                ? `${c.name}在 ${used} 场戏里，删掉后这些戏里不再有他的设定（正文不动）。`
-                : `删掉${c.name}？`
+                ? $t`${c.name}在 ${used} 场戏里，删掉后这些戏里不再有他的设定（正文不动）。`
+                : $t`删掉${c.name}？`
             )
           )
             return
@@ -332,18 +333,18 @@ export function createInspector(
     const places = d.places()
     const nodes: HTMLElement[] = [
       el('h2', l.name),
-      field('名字', l.name, (v) => v.trim() && (l.name = v.trim()), { structure: true }),
+      field($t('名字'), l.name, (v) => v.trim() && (l.name = v.trim()), { structure: true }),
     ]
     if (!play.map)
-      nodes.push(el('p', '先在「剧本设置」里选一张排演用的地图，才能把地点对上去。', 'sp-hint'))
+      nodes.push(el('p', $t('先在「剧本设置」里选一张排演用的地图，才能把地点对上去。'), 'sp-hint'))
     else {
       const guess = places.find((p) => p.includes(l.name) || l.name.includes(p))
       nodes.push(
         select(
-          '地图上的哪里',
+          $t('地图上的哪里'),
           l.place ?? '',
           [
-            ['', guess ? `按名字找（${guess}）` : '还没对上'],
+            ['', guess ? $t`按名字找（${guess}）` : $t('还没对上')],
             ...places.map((p): [string, string] => [p, p]),
           ],
           (v) => {
@@ -357,9 +358,9 @@ export function createInspector(
     const tools = el('div', '', 'sp-side-tools')
     tools.append(
       button(
-        '删掉这个地点',
+        $t('删掉这个地点'),
         () => {
-          if (used && !confirm(`${used} 场戏在这里，删掉后它们的地点空着。`)) return
+          if (used && !confirm($t`${used} 场戏在这里，删掉后它们的地点空着。`)) return
           play.locations = play.locations.filter((x) => x.id !== l.id)
           for (const s of play.scenes) if (s.location === l.id) delete s.location
           store.selection = { kind: 'play' }
@@ -375,24 +376,26 @@ export function createInspector(
   function playView() {
     const play = store.play
     return [
-      el('h2', '剧本设置'),
-      field('剧名', play.title, (v) => v.trim() && (play.title = v.trim()), { structure: true }),
-      field('一句话梗概', play.logline ?? '', (v) => (play.logline = v), { long: true }),
-      field('前情', play.premise ?? '', (v) => (play.premise = v), {
-        long: true,
-        hint: '开场前所有人物都知道的事',
+      el('h2', $t('剧本设置')),
+      field($t('剧名'), play.title, (v) => v.trim() && (play.title = v.trim()), {
+        structure: true,
       }),
-      el('h3', '给整部戏的话'),
+      field($t('一句话梗概'), play.logline ?? '', (v) => (play.logline = v), { long: true }),
+      field($t('前情'), play.premise ?? '', (v) => (play.premise = v), {
+        long: true,
+        hint: $t('开场前所有人物都知道的事'),
+      }),
+      el('h3', $t('给整部戏的话')),
       field('', play.direction ?? '', (v) => (play.direction = v), {
         long: true,
-        hint: '调子、年代、说话的分寸。排演时每个人物都带着',
+        hint: $t('调子、年代、说话的分寸。排演时每个人物都带着'),
       }),
-      el('h3', '排演用的地图'),
+      el('h3', $t('排演用的地图')),
       (() => {
         const line = select(
           '',
           play.map ?? '',
-          [['', '还没选'], ...d.maps().map((m): [string, string] => [m.id, m.name])],
+          [['', $t('还没选')], ...d.maps().map((m): [string, string] => [m.id, m.name])],
           (v) => {
             if (v) play.map = v
             else delete play.map
@@ -401,7 +404,7 @@ export function createInspector(
         )
         return line
       })(),
-      el('p', '排演在这张地图上搭一个临时的世界，不动这个小镇自己的存档。', 'sp-hint'),
+      el('p', $t('排演在这张地图上搭一个临时的世界，不动这个小镇自己的存档。'), 'sp-hint'),
     ]
   }
 

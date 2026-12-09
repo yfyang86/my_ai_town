@@ -1,6 +1,7 @@
 // 真实开局页经 WebSocket 写进隔离存档：页面消失、丢回执、关闭世界后仍接着同一局。
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import * as i18n from '../src/i18n.ts'
 import fs from 'node:fs/promises'
 import { mkdirSync, readFileSync } from 'node:fs'
 import os from 'node:os'
@@ -128,6 +129,7 @@ function page(prefab, endpoint, modelOptions = [], interruptKind, beforeCut, ord
       },
       require(dependency) {
         if (dependency.endsWith('.css')) return {}
+        if (/\/i18n(\.ts)?$/.test(dependency)) return i18n
         if (dependency.endsWith('/portraits'))
           return { lookKey: () => '', portraitFor: () => '', templateKey: () => '' }
         if (dependency.endsWith('/game/icons'))

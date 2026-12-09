@@ -92,6 +92,7 @@ import { colonnadeFront, vaultRoof } from './structures'
 import { lighthouse } from './lighthouse'
 import { dissolvable } from './dissolve'
 import { onStandee, stand, standee, texture } from './standee'
+import { $t } from 'town-shared/i18n'
 import type { MapTheme } from '../themes/types'
 import {
   effectiveQuality,
@@ -1166,11 +1167,12 @@ export class HdScene {
     const zoom = this.container.querySelector('.map-zoom')
     const box = document.createElement('div')
     box.className = 'map-pitch'
-    box.title =
+    box.title = $t(
       '俯角：往上俯瞰全镇，往下看街景；右键拖动可左右旋转、上下调俯角；双击恢复观景角度与方向'
+    )
     box.tabIndex = 0
     box.setAttribute('role', 'slider')
-    box.setAttribute('aria-label', '俯角')
+    box.setAttribute('aria-label', $t('俯角'))
     box.setAttribute('aria-orientation', 'vertical')
     box.setAttribute('aria-valuemin', String(PITCH_MIN))
     box.setAttribute('aria-valuemax', String(PITCH_MAX))
@@ -1182,7 +1184,7 @@ export class HdScene {
     const track = part('map-pitch-track')
     track.append(part('map-pitch-fill'), part('map-pitch-thumb'))
     const caption = part('map-pitch-caption')
-    caption.textContent = '俯角'
+    caption.textContent = $t('俯角')
     box.append(track, caption, document.createElement('output'))
     // 按在滑轨的高度范围里：先跳到按的位置；按在字上：不跳。之后都按上下移动的距离换算
     const range = PITCH_MAX - PITCH_MIN

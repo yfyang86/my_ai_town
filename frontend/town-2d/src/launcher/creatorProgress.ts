@@ -2,29 +2,30 @@ import { errorText } from 'town-shared/format'
 import { TownApiError, type api } from './api'
 import type { CreatorContext } from './creatorContext'
 import type { ReportConstraint } from './creatorTypes'
+import { $t } from 'town-shared/i18n'
 
 // 生成进度和结果说明：生成期间轮询进度，失败时把后端给的细节拼成一句话。
 
 const directions: Record<string, string> = {
-  north: '在北面',
-  south: '在南面',
-  east: '在东面',
-  west: '在西面',
+  north: $t('在北面'),
+  south: $t('在南面'),
+  east: $t('在东面'),
+  west: $t('在西面'),
 }
 const stageNames: Record<string, string> = {
-  preparing: '正在读取建筑与地形…',
-  terrain_synthesis: '正在合成四周地貌…',
-  terrain_selection: '正在检查候选地块…',
-  terrain_fallback: '这种地貌没通过验收，换一种重试…',
-  layout_fallback: '这个种子排不出通路，换布局种子重试…',
-  topology: '正在生成路网…',
-  districts: '正在安排街区…',
-  roads: '正在连接道路…',
-  parcels: '正在安排建筑和入口…',
-  surfaces: '正在生成区域和道具位置…',
-  geometry_validation: '正在检查地图几何与通路…',
-  spatial: '正在安排地形、建筑、室内通道和树丛…',
-  runtime_validation: '正在校验地图能否运行…',
+  preparing: $t('正在读取建筑与地形…'),
+  terrain_synthesis: $t('正在合成四周地貌…'),
+  terrain_selection: $t('正在检查候选地块…'),
+  terrain_fallback: $t('这种地貌没通过验收，换一种重试…'),
+  layout_fallback: $t('这个种子排不出通路，换布局种子重试…'),
+  topology: $t('正在生成路网…'),
+  districts: $t('正在安排街区…'),
+  roads: $t('正在连接道路…'),
+  parcels: $t('正在安排建筑和入口…'),
+  surfaces: $t('正在生成区域和道具位置…'),
+  geometry_validation: $t('正在检查地图几何与通路…'),
+  spatial: $t('正在安排地形、建筑、室内通道和树丛…'),
+  runtime_validation: $t('正在校验地图能否运行…'),
 }
 type GenerationProgress = {
   stage: string
@@ -38,12 +39,12 @@ type GenerationProgress = {
   last_failure?: string
 }
 const generationFailureNames: Record<string, string> = {
-  ROUTE_UNRESOLVED: '这张地块无法容纳完整路网',
-  INSUFFICIENT_SPACE: '这张地块放不下全部建筑',
-  TERRAIN_EARTHWORK_EXCESS: '道路整形量过大',
-  TERRAIN_ROAD_CROSS_SLOPE: '道路横坡过大',
-  TERRAIN_FOUNDATION_DEVIATION: '建筑地基高差过大',
-  HARBOR_UNRESOLVED: '港区没有可用岸线',
+  ROUTE_UNRESOLVED: $t('这张地块无法容纳完整路网'),
+  INSUFFICIENT_SPACE: $t('这张地块放不下全部建筑'),
+  TERRAIN_EARTHWORK_EXCESS: $t('道路整形量过大'),
+  TERRAIN_ROAD_CROSS_SLOPE: $t('道路横坡过大'),
+  TERRAIN_FOUNDATION_DEVIATION: $t('建筑地基高差过大'),
+  HARBOR_UNRESOLVED: $t('港区没有可用岸线'),
 }
 
 /** 后端报告里的一条位置要求，结果写成人话：「图书馆在广场北边 ✓」「住宅没能都挨着广场，可以换一张布局再试」 */
@@ -53,11 +54,11 @@ export function constraintSummary(c: ReportConstraint, nameOf: (kind: string) =>
   const side = (directions[c.value ?? ''] ?? c.value ?? '').replace(/^在|面$/g, '')
   if (c.kind === 'near')
     return c.satisfied
-      ? `${subject}挨着${other} ✓`
-      : `${subject}没能都挨着${other}，可以换一张布局再试`
+      ? $t`${subject}挨着${other} ✓`
+      : $t`${subject}没能都挨着${other}，可以换一张布局再试`
   return c.satisfied
-    ? `${subject}在${other}${side}边 ✓`
-    : `${subject}没能排在${other}${side}边，可以换一张布局再试`
+    ? $t`${subject}在${other}${side}边 ✓`
+    : $t`${subject}没能排在${other}${side}边，可以换一张布局再试`
 }
 
 /** 失败原因：TownApiError 的 details 里带地点与度量时，一并拼进提示 */
@@ -71,38 +72,44 @@ export function failureMessage(error: unknown, nameOf: (kind: string) => string)
     return `${nameOf(kind)}${index ? ` ${index}` : ''}`
   }
   const details: string[] = []
-  if (Array.isArray(d.place_refs)) details.push(`涉及地点：${d.place_refs.map(name).join('、')}`)
+  if (Array.isArray(d.place_refs))
+    details.push($t`涉及地点：${d.place_refs.map(name).join($t('、'))}`)
   // 位置关系写成人话：哪处没放到哪处的哪一面、哪两处没挨近
-  const sides: Record<string, string> = { north: '北', south: '南', east: '东', west: '西' }
+  const sides: Record<string, string> = {
+    north: $t('北'),
+    south: $t('南'),
+    east: $t('东'),
+    west: $t('西'),
+  }
   if (Array.isArray(d.constraints))
     for (const c of d.constraints) {
       if (!c || typeof c !== 'object') continue
       if (c.kind === 'direction')
         details.push(
-          `${name(c.subject)}没能排在${name(c.relative_to)}的${sides[c.value] ?? c.value}面`
+          $t`${name(c.subject)}没能排在${name(c.relative_to)}的${sides[c.value] ?? c.value}面`
         )
-      else if (c.kind === 'near') details.push(`${name(c.subject)}没能挨着${name(c.relative_to)}`)
+      else if (c.kind === 'near') details.push($t`${name(c.subject)}没能挨着${name(c.relative_to)}`)
       else if (typeof c.measured === 'number' && typeof c.expected === 'number')
         details.push(
-          `${name(c.subject)}与${name(c.relative_to)}：实际 ${Math.round(c.measured)}，要求 ${Math.round(c.expected)}`
+          $t`${name(c.subject)}与${name(c.relative_to)}：实际 ${Math.round(c.measured)}，要求 ${Math.round(c.expected)}`
         )
     }
   if (typeof d.measured === 'number' && typeof d.expected === 'number')
     details.push(
-      `实际 ${Math.round(d.measured * 100) / 100}，要求 ${Math.round(d.expected * 100) / 100}`
+      $t`实际 ${Math.round(d.measured * 100) / 100}，要求 ${Math.round(d.expected * 100) / 100}`
     )
   if (typeof d.reason === 'string') details.push(d.reason)
-  return [message, ...details].join('；')
+  return [message, ...details].join($t('；'))
 }
 
 /** 进度条下面的一行：第几张地块、第几次路网、上一张为什么没过、用了几秒 */
 function progressDetail(task: GenerationProgress, elapsed: number, limit: number) {
   const limited = Number.isFinite(limit) && limit > 0
   const candidate = task.candidate
-    ? `第 ${task.candidate}${task.candidate_total ? ` / ${task.candidate_total}` : ''} 张地块`
+    ? $t`第 ${task.candidate}${task.candidate_total ? ` / ${task.candidate_total}` : ''} 张地块`
     : ''
   const topology = task.topology_attempt
-    ? `路网 ${task.topology_attempt}${task.topology_total ? ` / ${task.topology_total}` : ''}`
+    ? $t`路网 ${task.topology_attempt}${task.topology_total ? ` / ${task.topology_total}` : ''}`
     : ''
   const failure = task.last_failure
     ? (generationFailureNames[task.last_failure] ?? task.last_failure)
@@ -110,11 +117,11 @@ function progressDetail(task: GenerationProgress, elapsed: number, limit: number
   return [
     candidate,
     topology,
-    task.inner ? `${task.inner} 米地块` : '',
-    failure ? `上一张：${failure}` : '',
+    task.inner ? $t`${task.inner} 米地块` : '',
+    failure ? $t`上一张：${failure}` : '',
     limited
-      ? `${(elapsed / 1000).toFixed(1)} / ${(limit / 1000).toFixed(1)} 秒`
-      : `已用 ${(elapsed / 1000).toFixed(1)} 秒`,
+      ? $t`${(elapsed / 1000).toFixed(1)} / ${(limit / 1000).toFixed(1)} 秒`
+      : $t`已用 ${(elapsed / 1000).toFixed(1)} 秒`,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -143,7 +150,7 @@ export function trackProgress(
           bar.removeAttribute('value')
         }
         c.el('generation-progress-detail').textContent = progressDetail(task, elapsed, limit)
-        c.status(stageNames[task.stage] ?? '正在生成小镇…')
+        c.status(stageNames[task.stage] ?? $t('正在生成小镇…'))
       })
       .catch(() => {
         // 进度查询失败不影响生成本身；真正的错误由 /preview 请求报告

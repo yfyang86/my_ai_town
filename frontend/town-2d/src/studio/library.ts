@@ -14,6 +14,7 @@ import {
 } from 'town-shared/screenplay/types'
 import { api } from '../launcher/api'
 import { fromStory, storyTowns } from './convert'
+import { $t, langSwitch, locale } from 'town-shared/i18n'
 
 export const freshPlayId = () =>
   'sp-' +
@@ -33,7 +34,7 @@ export function readFile(name: string, text: string): Screenplay {
   if (/\.json$/i.test(name) || text.trimStart().startsWith('{')) {
     const data = JSON.parse(text) as Screenplay
     if (data.version !== SCREENPLAY_VERSION || !Array.isArray(data.scenes))
-      throw Error('这不是编剧室的文件')
+      throw Error($t('这不是编剧室的文件'))
     return { ...data, id, updated_at: 0 }
   }
   const play = parseFountain(text, id)
@@ -89,30 +90,31 @@ export function createLibrary(d: { open: (id: string) => void; maps: () => MapEn
 
   function render() {
     const head = el('header')
+    head.append(langSwitch())
     head.append(
-      el('h1', '编剧室'),
-      el('p', '在这里写剧本，让小镇里的人把一场戏演给你看，调一调再来一遍，把好的留下。')
+      el('h1', $t('编剧室')),
+      el('p', $t('在这里写剧本，让小镇里的人把一场戏演给你看，调一调再来一遍，把好的留下。'))
     )
     const actions = el('div', '', 'sp-library-actions')
     const create = button(
-      '新建剧本',
+      $t('新建剧本'),
       () => void run(async () => newScreenplay(freshPlayId())),
       'primary'
     )
     const load = button(
-      '导入…',
+      $t('导入…'),
       () =>
         void run(async () => {
           const file = await pickFile('.fountain,.txt,.md,.json,text/plain,application/json')
           return file ? readFile(file.name, await file.text()) : null
         })
     )
-    load.title = 'Fountain、纯文本的中文剧本，或者编剧室自己下载的文件'
+    load.title = $t('Fountain、纯文本的中文剧本，或者编剧室自己下载的文件')
     actions.append(create, load)
     const stories = storyTowns(d.maps())
     if (stories.length) {
       const pick = el('select')
-      pick.append(new Option('从写过的故事转过来…', ''))
+      pick.append(new Option($t('从写过的故事转过来…'), ''))
       for (const m of stories) pick.append(new Option(m.name, m.id))
       pick.onchange = () => {
         const town = stories.find((m) => m.id === pick.value)
@@ -129,8 +131,9 @@ export function createLibrary(d: { open: (id: string) => void; maps: () => MapEn
 
     const draft = el('section', '', 'sp-outline')
     const text = el('textarea')
-    text.placeholder =
+    text.placeholder = $t(
       '贴一段故事或提纲，模型把它拆成分场大纲：人物、地点、每场戏谁在场、各人想要什么。不写台词。'
+    )
     text.value = outline
     text.disabled = busy
     text.oninput = () => {
@@ -144,7 +147,7 @@ export function createLibrary(d: { open: (id: string) => void; maps: () => MapEn
     count.value = String(scenes)
     count.disabled = busy
     count.onchange = () => (scenes = Math.min(40, Math.max(1, Number(count.value) || 8)))
-    const go = button(drafting ? '模型在拆…（点一下取消）' : '让模型拆成分场大纲', () => {
+    const go = button(drafting ? $t('模型在拆…（点一下取消）') : $t('让模型拆成分场大纲'), () => {
       if (drafting) return abort?.abort()
       drafting = true
       abort = new AbortController()
@@ -165,23 +168,23 @@ export function createLibrary(d: { open: (id: string) => void; maps: () => MapEn
     go.disabled = (busy && !drafting) || !outline.trim()
     const line = el('div', '', 'sp-outline-line')
     const label = el('label')
-    label.append('大约', count, '场')
+    label.append($t('大约'), count, $t('场'))
     line.append(label, go)
-    draft.append(el('h2', '从提纲起头'), text, line)
+    draft.append(el('h2', $t('从提纲起头')), text, line)
 
     const list = el('section', '', 'sp-library-list')
-    list.append(el('h2', '写过的'))
-    if (!rows.length) list.append(el('p', '还没有剧本。', 'sp-hint'))
+    list.append(el('h2', $t('写过的')))
+    if (!rows.length) list.append(el('p', $t('还没有剧本。'), 'sp-hint'))
     for (const row of rows) {
       const item = el('div', '', 'sp-library-row')
       const open = button('', () => d.open(row.id), 'sp-library-open')
       open.append(
         el('b', row.title),
-        el('span', row.logline || `${row.scenes} 场 · ${row.characters} 个人物`),
-        el('i', new Date(row.updated_at).toLocaleString('zh-CN', { hour12: false }))
+        el('span', row.logline || $t`${row.scenes} 场 · ${row.characters} 个人物`),
+        el('i', new Date(row.updated_at).toLocaleString(locale, { hour12: false }))
       )
-      const remove = button('删除', async () => {
-        if (!confirm(`删除《${row.title}》？删了找不回来。`)) return
+      const remove = button($t('删除'), async () => {
+        if (!confirm($t`删除《${row.title}》？删了找不回来。`)) return
         try {
           await api(`/screenplays/${row.id}/delete`, {})
         } catch (error) {
@@ -192,7 +195,7 @@ export function createLibrary(d: { open: (id: string) => void; maps: () => MapEn
       item.append(open, remove)
       list.append(item)
     }
-    const back = el('a', '← 回小镇', 'sp-back')
+    const back = el('a', $t('← 回小镇'), 'sp-back')
     back.href = '/'
     root.replaceChildren(
       back,

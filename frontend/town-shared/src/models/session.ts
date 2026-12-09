@@ -14,6 +14,7 @@ import {
   type ModelConfig,
   type ModelTransport,
 } from './connect'
+import { $t } from '../i18n.ts'
 
 /** 一个能用的模型：服务、模型名和给玩家看的服务名 */
 export interface ModelOption extends ModelChoice {
@@ -42,7 +43,7 @@ export function createModelSession(deps: {
         const i = waiters.indexOf(waiter)
         if (i < 0) return
         waiters.splice(i, 1)
-        reject(Error('小镇没有及时回应，请检查连接后重试'))
+        reject(Error($t('小镇没有及时回应，请检查连接后重试')))
       }, ms)
     })
   }
@@ -84,7 +85,7 @@ export function createModelSession(deps: {
           model: p.model ?? '',
           models: p.models ?? [],
           key_mask: keyed.has(p.id)
-            ? '已保存'
+            ? $t('已保存')
             : (config?.providers.find((c) => c.id === p.id)?.key_mask ?? ''),
         })),
       })

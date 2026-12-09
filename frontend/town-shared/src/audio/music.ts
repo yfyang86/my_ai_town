@@ -2,6 +2,7 @@ import { MUSIC_TRACKS, STING_URLS, type MusicTrack, type StingId } from './catal
 import { createMixer } from './fade'
 import { readPreference, readSwitch, savePreference, saveSwitch } from './preference'
 import { switchNow, type MusicCell, type MusicChoice } from './scene'
+import { $t } from '../i18n.ts'
 
 const ENABLED_KEY = 'ai-town:music-on'
 const VOLUME_KEY = 'ai-town:music-volume'
@@ -88,15 +89,15 @@ export function createMusicController(
     error,
   })
   const updateButton = () => {
-    if (toggleState) toggleState.textContent = enabled ? titleShown || '开' : '关'
-    else button.textContent = enabled ? `♫ ${titleShown || '音乐：开'}` : '♫ 音乐：关'
-    button.setAttribute('aria-label', enabled ? '音乐：开' : '音乐：关')
+    if (toggleState) toggleState.textContent = enabled ? titleShown || $t('开') : $t('关')
+    else button.textContent = enabled ? `♫ ${titleShown || $t('音乐：开')}` : $t('♫ 音乐：关')
+    button.setAttribute('aria-label', enabled ? $t('音乐：开') : $t('音乐：关'))
     button.setAttribute('aria-pressed', String(enabled))
     button.title = enabled
       ? current
-        ? `背景音乐正在播放：${current.track.title}（点击关闭）`
-        : '背景音乐已开启（下次操作后播放）'
-      : '背景音乐已关闭（点击开启）'
+        ? $t`背景音乐正在播放：${current.track.title}（点击关闭）`
+        : $t('背景音乐已开启（下次操作后播放）')
+      : $t('背景音乐已关闭（点击开启）')
   }
   const publish = () => {
     updateButton()
@@ -136,8 +137,8 @@ export function createMusicController(
   const recordError = (reason: unknown) => {
     blocked = reason instanceof DOMException && reason.name === 'NotAllowedError'
     error = blocked
-      ? '浏览器尚未允许播放，请点击音乐开关。'
-      : '这首音乐暂时无法播放，请重试或换一首。'
+      ? $t('浏览器尚未允许播放，请点击音乐开关。')
+      : $t('这首音乐暂时无法播放，请重试或换一首。')
   }
 
   const start = async (crossfade: boolean) => {
