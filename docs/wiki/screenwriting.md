@@ -1,6 +1,6 @@
 # 编剧室 (screenwriting)
 
-A writing desk where the screenplay is the document and the town is the rehearsal room. Plan and decisions: [`Sprints/screenwriting/plan.md`](../../Sprints/screenwriting/plan.md). This page says where things are; it grows with each sprint of that plan.
+A writing desk where the screenplay is the document and the town is the rehearsal room. Plan and decisions: [`Sprints/screenwriting/plan.md`](../../Sprints/screenwriting/plan.md). This page says where things are; it grows with each sprint of that plan. The writer's walkthrough with screenshots is in the root [`README.md`](../../README.md) under 编剧室; the same path from the code's side is in [One script, end to end](#one-script-end-to-end) below.
 
 ## The screenplay
 
@@ -155,3 +155,29 @@ A scene with status `locked` takes nothing from a take.
 - `frontend/town-shared/tests/export.test.mjs` — `.fdx` and print carry the script and nothing else; report counts.
 - `frontend/town-shared/tests/harvest.test.mjs` — spoken lines → script elements, alternatives, what-if variations leave the base scene untouched, the budget cut-off.
 - `frontend/town-shared/tests/stage.test.mjs` — scene → setup plan: written lines, the one-off request, what a character knows so far, the diff between two takes, a read without models.
+
+## One script, end to end
+
+What happens, in order, when a writer goes from a pasted story to an exported script. Each step names the entry point to read first.
+
+| Step | What the writer does | Call | Where it is handled | What changes on disk |
+| --- | --- | --- | --- | --- |
+| 1 | Pastes a story, asks for an outline | `POST /screenplays/outline` | `host::screenplay::outline` → `agent::screenplay::{prompt, parse, tidy}` | Nothing: the reply is an unsaved screenplay the page then saves |
+| 2 | Edits scenes, cast, wants | `POST /screenplays/<id>` (autosave, `studio/store.ts`) | `manager/src/screenplays.rs` `save` → `Screenplay::validate` | `screenplays/<id>/screenplay.json` |
+| 3 | 开拍 | `POST /screenplays/<id>/takes`, then the world socket | `frontend/town-shared/src/screenplay/stage.ts` builds the opening plan; kernel `game_mode/screenplay.rs` runs the scene as one chat | Temporary town `studio-stage` |
+| 4 | Take ends | `POST …/takes/<take>/finish` | `screenplays.rs` moves the transcript and recording | `screenplays/<id>/takes/<take>/`; the temporary town is deleted |
+| 5 | Keeps a line, asks for pages | `POST …/takes/<take>/pages` (model) or none (as spoken) | `host::screenplay::pages`; shape changes in `screenplay/harvest.ts` | The script only when the writer accepts (step 2 again) |
+| 6 | Records key events, reads the timeline | `POST /screenplays/<id>/events` for proposals | `agent::screenplay::{events_prompt, parse_events}`; everything shown is computed in `screenplay/threads.ts` | `events`, `chronology`, `dream` in the script when the writer keeps or arranges them |
+| 7 | Changes the telling | `POST /screenplays/<id>/supa` | `host::screenplay::supa` → `agent/src/supa.rs`; preview and apply in `screenplay/supa.ts` | The script only on adoption: `line`, scene order, synopses, or a scene's elements |
+| 8 | Report, export | none (takes are listed with `GET …/takes`) | `screenplay/report.ts`, `screenplay/export.ts`, `screenplay/fountain.ts` | Nothing |
+
+Two rules hold across every step: a model reply is tidied into a valid shape on the server before the page sees it, and the script changes only through the autosave in step 2 after the writer has clicked.
+
+### Trying it locally
+
+- Without a model: `TOWN_MOCK_LLM=1 corepack pnpm preview`. Outline, pages, events and Supa return fixed replies (`mock_*` in `agent/src/screenplay.rs` and `supa.rs`); a table read (围读) is the fast way to get a take, since the mock cast does not speak in improv.
+- With a model: connect one under 设定 on the home page, then open `/studio.html`. A three-scene story with 8-line takes costs about 120 k tokens end to end.
+
+### Redoing the README screenshots
+
+The ten `assets/readme/studio-*.jpg` images come from one run of the README's walkthrough against a real model, shot with Playwright at 1280×820, device scale 2, JPEG quality 82, in this order: `library`, `desk`, `take`, `pages`, `script`, `report`, `threads`, `timebar`, `supa-lines`, `supa-narration`. Use a throwaway `AI_TOWN_HOME` so no personal scripts or keys end up in a picture, and retake the whole set together when the layout changes so the story in the pictures stays the same.
