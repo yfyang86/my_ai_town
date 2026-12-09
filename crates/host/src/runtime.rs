@@ -310,8 +310,9 @@ impl Runtime {
                 request_id,
                 expected_revision,
                 text,
+                language,
                 ..
-            } => self.save_worldview(request_id, expected_revision, &text),
+            } => self.save_worldview(request_id, expected_revision, &text, language.as_deref()),
             SetPhysiology {
                 request_id,
                 expected_revision,
@@ -554,6 +555,7 @@ impl Runtime {
             let recording = rt.world_settings.recording;
             rt.world_settings = Default::default();
             rt.world_settings.recording = recording;
+            rt.driver.runtime.set_language(None);
             rt.speed = 0.0;
             Ok::<_, AgentError>(())
         });

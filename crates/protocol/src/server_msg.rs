@@ -17,6 +17,9 @@ pub struct WorldSettingsView {
     /// 开着的玩法（如 "tide"）；没开时不出现。随存档保存。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub game_mode: Option<String>,
+    /// 村民用的语言（代号，如 "en"）；没指定（中文）时不出现。随存档保存。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     pub max_chars: usize,
     /// 化身神力：化身能对够得着的人复活、治愈、补满。随存档保存，缺省为关。
     pub miracles: bool,

@@ -617,9 +617,13 @@ _以上三张为 2026-10-19 在 macOS 的 Chrome 中运行新版源码时截取�
 
 ### 语言 · Language
 
-界面有中文和英文两种。第一次打开看浏览器（系统）的语言：中文环境是中文，其余是英文；想换，在选镇页右上角、编剧室首页右上角或者「设定 → 显示」里选「中文 / English」，记在这台设备上。游戏里的界面也有英文；小镇自己的东西（地名、道具、村民说的想的写的）还是中文。
+界面有中文和英文两种。第一次打开看浏览器（系统）的语言：中文环境是中文，其余是英文；想换，在选镇页右上角、编剧室首页右上角或者「设定 → 显示」里选「中文 / English」，记在这台设备上。游戏里的界面也有英文；小镇自己的东西（地名、道具、世界日志）还是中文；村民说的想的写的用哪种语言，看这个世界选的「村民用的语言」（见下）。
 
-The interface comes in Chinese and English. It follows your browser language the first time; switch with the 中文 / English box at the top right of the home page or of the Writers' Room, or under Settings → Display. English covers the whole interface: the home page, building a town, writing a story, settings, the game screen and the Writers' Room. The world itself is still Chinese: the built-in towns (place, prop and villager names), what villagers think, say and write, and messages from the town service. In the Writers' Room the model writes in the language your script is written in, and the cast rehearses in it.
+The interface comes in Chinese and English. It follows your browser language the first time; switch with the 中文 / English box at the top right of the home page or of the Writers' Room, or under Settings → Display. English covers the whole interface: the home page, building a town, writing a story, settings, the game screen and the Writers' Room. The world's own data is still Chinese: the built-in towns (place, prop and villager names), the event log and messages from the town service; what villagers think, say and write follows the villagers' language of that world (below). In the Writers' Room the model writes in the language your script is written in, and the cast rehearses in it.
+
+新开一个世界时可以选「村民用的语言」（中文、English、日本語、한국어、Español、Français、Deutsch），英文界面默认选 English；选了以后村民用这种语言想、说、写，地名和物品名不变。以后可以在「世界观」里改。模型大多照做，偶尔会漏。
+
+A new world asks for the **villagers' language**. With an English interface it defaults to English: villagers then think, speak and write in English, while place and prop names stay as they are. Change it later under Worldview. It is an instruction to the model, which mostly follows it.
 
 ![The Writers' Room in English: an English script and a rehearsed take](assets/readme/studio-english.jpg)
 

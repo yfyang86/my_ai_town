@@ -25,6 +25,35 @@ fn fill(template: &str, values: &[(&str, &str)]) -> String {
         })
 }
 
+/// 世界选了村民用的语言（host 的 `world_settings::LANGUAGES`）时，给模型的每段 system 首尾各加一句；
+/// 没选时原样返回，一字不差。放在首尾是因为中间夹在几千字中文里的一句，模型多半当没看见。
+/// 动作名、地名、编号是要原样交回工具的数据，所以单独说明不许翻。
+pub fn in_language(prompt: String, language: Option<&str>) -> String {
+    let Some(name) = language else {
+        return prompt;
+    };
+    format!(
+        "IMPORTANT: the language of this town is {name}. Everything you write yourself must be in {name}, \
+         not in Chinese.\n\n{prompt}\n\nLanguage: {name}. The rules, briefing and observations above are \
+         written in Chinese, but you write only in {name}: what you say (say), your thoughts and reasons, \
+         goals, notes, letters, diary, plans and memories. Stay in {name} even when someone speaks Chinese \
+         to you. Names of people, places and things, action verbs and ids (verb, locale, target, prop_id \
+         and the like) are data: copy them exactly as given and never translate them."
+    )
+}
+
+/// 每轮 user 消息（生活轮次的观察、交谈轮次的新台词）末尾再提一句：模型爱跟着最后看到的字走，
+/// 别人用中文搭话、观察又全是中文时，只有 system 里那两句不够。没选语言时原样返回。
+pub fn remind_language(content: String, language: Option<&str>) -> String {
+    let Some(name) = language else {
+        return content;
+    };
+    format!(
+        "{content}\n\n[Write in {name}: what you say and every word of your own. \
+         Names and ids stay exactly as given.]"
+    )
+}
+
 /// 交谈轮次的 system：规则加人设，没有地图和记忆说明。
 pub fn chat_system_prompt(instructions: &str) -> String {
     let rules = fill(CHAT_RULES, &[("unchanged_rule", UNCHANGED_RULE)]);
@@ -216,4 +245,18 @@ pub fn summary_failed(tool: &str, error: &str) -> String {
         _ => "查询",
     };
     format!("{what}没成：{error}")
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::*;
+
+    #[test]
+    fn unset_language_leaves_the_prompt_untouched_and_a_set_one_wraps_it() {
+        let plain = chat_system_prompt("人设");
+        assert_eq!(in_language(plain.clone(), None), plain);
+        let english = in_language(plain.clone(), Some("English"));
+        assert!(english.starts_with("IMPORTANT: the language of this town is English."));
+        assert!(english.contains(&format!("\n\n{plain}\n\nLanguage: English.")));
+    }
 }

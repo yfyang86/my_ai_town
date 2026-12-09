@@ -3733,5 +3733,11 @@ const en: Record<string, string> = {
   '开局向导、新手提示和按键说明': 'Getting started, beginner tips and key bindings',
   '下载对话、想法、世界日志和模型轨迹': 'Download chats, thoughts, the world log and model traces',
   '保存这一局，回到选择小镇': 'Save this game and go back to the town list',
+  村民用的语言: "Villagers' language",
+  '村民用的语言：{0}': "Villagers' language: {0}",
+  '村民用这种语言想、说、写；小镇里的地名和物品名不变。模型大多照做，偶尔会漏。':
+    'Villagers think, speak and write in this language; the names of places and things in the town stay as they are. Models mostly follow it and now and then slip.',
+  '剧本和规则还是中文写的，村民照这种语言想和说':
+    'The script and the rules are still written in Chinese; villagers think and speak in this language',
 }
 export default en

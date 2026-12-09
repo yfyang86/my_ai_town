@@ -74,3 +74,4 @@ A writing desk where the screenplay is the document and the town is the rehearsa
 | 29 | Kept versions (稿本): undo for Supa storylines, go back to a version, write another script from one | merged into `main` |
 | 30 | Interface language, English \| Chinese: language layer and switch; home page, town builder, story editor, settings and the Writers' Room in English; model output follows the script's language | merged into `main` |
 | 31 | The game screen in English: HUD, panels, villager and prop pages, avatar, game-mode views; language row in Settings → Display | merged into `main` |
+| 32 | Villagers' language: a per-world setting chosen at the start (中文, English, 日本語, …) that tells the model which language to think, speak and write in | merged into `dev` |

@@ -258,10 +258,13 @@ impl ResidentRuntime {
         context::clean::clean(&mut map);
         Ok(Message::text(
             Role::System,
-            prompts::system_prompt(
-                &s.instructions,
-                &map.to_string(),
-                self.state.limits.calls_per_wake,
+            prompts::in_language(
+                prompts::system_prompt(
+                    &s.instructions,
+                    &map.to_string(),
+                    self.state.limits.calls_per_wake,
+                ),
+                self.language.as_deref(),
             ),
         ))
     }
@@ -326,7 +329,8 @@ impl ResidentRuntime {
         for key in ["recent_memories", "memory_files"] {
             view::field(&mut s.input, &mut body, key, 4_000);
         }
-        Ok((Message::text(Role::User, body.to_string()), body))
+        let content = prompts::remind_language(body.to_string(), self.language.as_deref());
+        Ok((Message::text(Role::User, content), body))
     }
 
     /// 有精确前缀时只估算新增部分；否则整个请求按系数估算。

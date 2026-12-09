@@ -98,4 +98,31 @@ fn worldview_reaches_existing_and_new_residents_survives_restart_and_reset_requi
     assert_eq!(fresh["revision"], 0);
     assert_ne!(fresh["world_id"], current["world_id"]);
     assert_eq!(save(&mut ws, &current, "迟到的保存")["ok"], false);
+    // 新世界选了语言：存档和设定里记着代号，名单外的拒绝；改回中文就不再写进存档。
+    assert!(fresh.get("language").is_none());
+    let speak = |ws: &mut WebSocket<TcpStream>, language: &str| {
+        let s = state(ws);
+        reply(
+            ws,
+            json!({"type":"set_worldview","request_id":"save-world","world_id":s["world_id"],
+                   "expected_revision":s["revision"],"text":"海边的小镇。","language":language}),
+            "world_settings_saved",
+        )
+    };
+    assert_eq!(speak(&mut ws, "tlh")["ok"], false);
+    assert_eq!(speak(&mut ws, "en")["ok"], true);
+    assert_eq!(state(&mut ws)["language"], "en");
+    town.saved(|v| v["world_settings"]["language"] == "en");
+    // 不带语言的保存不动它；带 zh 才改回不指定
+    let s = state(&mut ws);
+    assert_eq!(save(&mut ws, &s, "海边的小镇。")["ok"], true);
+    assert_eq!(state(&mut ws)["language"], "en");
+    assert_eq!(speak(&mut ws, "zh")["ok"], true);
+    assert!(state(&mut ws).get("language").is_none());
+    send(
+        &mut ws,
+        json!({"type":"set_speed","request_id":"test-save-language","speed":0}),
+    );
+    state(&mut ws);
+    town.saved(|v| v["world_settings"].get("language").is_none());
 }

@@ -15,9 +15,10 @@ impl Runtime {
         request_id: String,
         expected_revision: u64,
         text: &str,
+        language: Option<&str>,
     ) -> Outcome {
         let result = self
-            .check_worldview(expected_revision, text)
+            .check_worldview(expected_revision, text, language)
             .map_err(|e| e.to_string())
             .and_then(|next| {
                 self.transact(|rt| rt.apply_worldview(next))
@@ -242,11 +243,12 @@ impl Runtime {
         Ok(())
     }
 
-    /// 修改前的检查：修订号、非空、长度，以及每位居民的人设加世界观不超上限。返回修改后的设定。
+    /// 修改前的检查：修订号、非空、长度、语言在名单里，以及每位居民的人设加世界观不超上限。返回修改后的设定。
     pub(crate) fn check_worldview(
         &self,
         revision: u64,
         text: &str,
+        language: Option<&str>,
     ) -> Result<WorldSettings, HostError> {
         if revision != self.world_settings.revision {
             return Err(HostError::Rejected(
@@ -259,6 +261,10 @@ impl Runtime {
         }
         let mut next = self.world_settings.clone();
         next.worldview = text.into();
+        // 没带语言就保持原样；带了 `zh` 是改回不指定
+        if let Some(tag) = language {
+            next.language = host::world_settings::parse_language(tag)?;
+        }
         next.validate()?;
         for r in self.population.residents.values() {
             if instructions_chars(&r.persona, text) > INSTRUCTIONS_MAX_CHARS {
@@ -284,6 +290,7 @@ impl Runtime {
             self.driver
                 .set_persona(&mut self.world, &r.id, &r.persona, &next.worldview)?;
         }
+        self.driver.runtime.set_language(next.language_name());
         self.world_settings = next;
         Ok(())
     }
@@ -292,6 +299,7 @@ impl Runtime {
         let state = WorldSettingsView {
             climate: self.world.climate(),
             game_mode: self.world.game_mode().map(str::to_owned),
+            language: self.world_settings.language.clone(),
             max_chars: host::world_settings::MAX_WORLDVIEW_CHARS,
             miracles: self.world.miracles(),
             strangers: self.world.strangers(),

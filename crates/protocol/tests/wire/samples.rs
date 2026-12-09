@@ -508,6 +508,7 @@ pub fn server_samples() -> Vec<ServerMsg> {
         },
         ServerMsg::WorldSettings {
             state: WorldSettingsView {
+                language: None,
                 climate: Climate::Tropical,
                 game_mode: Some("tide".into()),
                 max_chars: 6000,
@@ -2154,6 +2155,7 @@ pub fn client_samples() -> Vec<ClientMsg> {
             next_step: 0,
         },
         ClientMsg::SetWorldview {
+            language: None,
             request_id: "r2".into(),
             world_id: "w1".into(),
             expected_revision: 1,

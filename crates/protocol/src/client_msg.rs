@@ -98,6 +98,9 @@ pub enum ClientMsg {
         world_id: String,
         expected_revision: u64,
         text: String,
+        /// 村民用的语言（host 的 `world_settings::LANGUAGES` 里的代号，`zh` 是不指定）；不带就不动原来的
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        language: Option<String>,
     },
     /// 保存世界级生理开关；回执与世界观相同（WorldSettingsSaved），随后广播世界设定和名册。
     SetPhysiology {

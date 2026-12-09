@@ -278,6 +278,7 @@ fn start_driver(
         settings,
         saved,
     )?;
+    driver.runtime.set_language(world_settings.language_name());
     if let Some(id) = world.release_possession() {
         driver.runtime.player_handover(world, &id)?;
     }
