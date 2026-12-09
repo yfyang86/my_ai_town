@@ -53,3 +53,7 @@ Long work runs on `self.tasks` (a small thread pool) and replies only to the req
 ### Providers
 
 `config/providers.json` holds `{active: {provider, model}, providers: [{id, name, base_url, model, models}]}`. `model` is the provider's default and `models` contains user-added candidates; built-in presets live in `frontend/town-shared/src/providers.ts`. Old configurations without `model` or `models` still load. Keys live in `credentials.json` (mode 0600, ignored by git). Transport is OpenAI-compatible `POST {base_url}/chat/completions`. `--mock-llm` replaces the model with a script for tests.
+
+## World language
+
+`WorldSettings.language` (`world_settings.rs`) is a code from `LANGUAGES` (`en`, `ja`, `ko`, `es`, `fr`, `de`); absent means Chinese and is not written to the save or the wire. `set_worldview` and the prefab plan's worldview step carry an optional `language`: omitted keeps the current one, `zh` clears it, an unknown code is refused. The host hands the language name to the agent runtime (`set_language`) at startup, when the setting changes, on reset, and again after a rolled-back transaction, because the runtime's copy is not part of the agent checkpoint. Only the villagers' prompts change; kernel text, events and the narrator do not.

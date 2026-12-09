@@ -227,9 +227,15 @@ pub struct ResidentRuntime {
     memory_views: BTreeMap<String, crate::view::MemoryViews>,
     /// 最近一次 poll 传入的现实时间（Unix 秒），写进台账。
     wall_clock: u64,
+    /// 村民用的语言（英文名）：世界设定里的，host 开局和改设定时交进来；None 时题面原样。不存档。
+    language: Option<String>,
 }
 
 impl ResidentRuntime {
+    /// 改村民用的语言：之后每段 system 按 `prompts::in_language` 加首尾两句。
+    pub fn set_language(&mut self, language: Option<&str>) {
+        self.language = language.map(str::to_owned);
+    }
     pub fn new(limits: Limits) -> Result<Self, AgentError> {
         limits.validate().map_err(AgentError::Limits)?;
         Self::with_state(RuntimeState {
@@ -253,6 +259,7 @@ impl ResidentRuntime {
             documents: BTreeMap::new(),
             memory_views: BTreeMap::new(),
             wall_clock: 0,
+            language: None,
         })
     }
     pub fn state(&self) -> &RuntimeState {
@@ -517,11 +524,14 @@ impl ResidentRuntime {
         tools_json: &str,
     ) -> Draft {
         let docs = self.docs(world, s);
-        let messages = if batch.dream.is_empty() {
+        let mut messages = if batch.dream.is_empty() {
             reflection::messages(world, s, batch, &docs)
         } else {
             reflection::dream_messages(world, s, batch, &docs)
         };
+        // 笔记、记忆和梦也照世界选的语言写
+        let rules = std::mem::take(&mut messages[0].content);
+        messages[0].content = prompts::in_language(rules, self.language.as_deref());
         let sent_bytes = wire_bytes(&messages) + tools_json.len() as u64;
         let usage = ContextUsage {
             kind: RequestKind::Reflection,

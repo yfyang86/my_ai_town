@@ -42,7 +42,14 @@ import { peopleCount, PICKS, recommendReason, roomLeft } from '../residents/reco
 import type { Receipt, SaveCommand } from '../connection'
 import type { ShellPanel } from '../shell/panel'
 import type { SpeedBar } from '../shell/topbar'
-import { DEFAULT_WORLDVIEW, townEntryHint, type createWorldSettings } from '../worldSettings'
+import {
+  DEFAULT_WORLDVIEW,
+  NEW_WORLD_LANGUAGE,
+  townEntryHint,
+  worldLanguageHint,
+  worldLanguageSelect,
+  type createWorldSettings,
+} from '../worldSettings'
 import { providerSaveCommand } from '../settings/providerCommands'
 import { $t } from '../i18n.ts'
 
@@ -721,7 +728,15 @@ export function createGuide(d: GuideDeps) {
 
   // 第四步：世界观，然后开始
   const progress = el('ol', '', 'guide-progress')
+  /** 村民用的语言：没存过就跟界面语言走 */
+  let speech = ''
   function world(): HTMLElement[] {
+    if (!speech) speech = d.worldSettings.state()?.language ?? NEW_WORLD_LANGUAGE
+    const speechLine = el('label', '', 'world-language-line')
+    speechLine.append(
+      el('span', $t('村民用的语言')),
+      worldLanguageSelect(speech, (value) => (speech = value))
+    )
     if (!lore) lore = d.worldSettings.state()?.worldview || d.worldSettings.defaultWorldview
     const text = el('textarea')
     text.rows = 5
@@ -753,6 +768,8 @@ export function createGuide(d: GuideDeps) {
       el('p', $t`写给居民看的背景，他们会照着生活。可以先用默认的，以后${townEntryHint()}改。`),
       chips,
       text,
+      speechLine,
+      el('p', worldLanguageHint(), 'guide-note'),
       ...(skipModel
         ? [
             el(
@@ -777,14 +794,17 @@ export function createGuide(d: GuideDeps) {
     const steps: Step[] = []
     const state = d.worldSettings.state()
     const text = lore.trim() || d.worldSettings.defaultWorldview
-    if (!state?.ready || state.worldview !== text)
+    const language = speech || NEW_WORLD_LANGUAGE
+    if (!state?.ready || state.worldview !== text || (state.language ?? 'zh') !== language)
       steps.push({
         key: 'worldview',
         label: $t('保存世界观'),
         run: () =>
           new Promise((resolve, reject) =>
-            d.worldSettings.saveWorldview(text, (ok, message) =>
-              ok ? resolve(message) : reject(Error(message))
+            d.worldSettings.saveWorldview(
+              text,
+              (ok, message) => (ok ? resolve(message) : reject(Error(message))),
+              language
             )
           ),
       })

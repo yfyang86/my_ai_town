@@ -20,6 +20,37 @@ pub fn instructions_chars(persona: &str, worldview: &str) -> usize {
     persona.chars().count() + 1 + worldview.chars().count()
 }
 
+/// 村民用的语言：新世界开局时选，记的是这里的代号。没选（中文）时什么都不加，题面与原来一字不差；
+/// 选了别的，村民每段 system 首尾各多一句（`agent::prompts::in_language`），叫模型用那种语言想、说、写。
+/// 题面本身还是中文，模型照不照做看它自己。
+pub const LANGUAGES: [(&str, &str); 6] = [
+    ("en", "English"),
+    ("ja", "Japanese"),
+    ("ko", "Korean"),
+    ("es", "Spanish"),
+    ("fr", "French"),
+    ("de", "German"),
+];
+
+/// 页面传来的语言代号：`zh` 是不指定（存成没有），名单外的拒绝。
+pub fn parse_language(tag: &str) -> Result<Option<String>, HostError> {
+    if tag == "zh" {
+        return Ok(None);
+    }
+    if LANGUAGES.iter().any(|(known, _)| *known == tag) {
+        return Ok(Some(tag.into()));
+    }
+    Err(HostError::Rejected(format!("不认识的语言：{tag}")))
+}
+
+/// 代号对应的语言名（英文），交给村民 Agent 写进题面。
+pub fn language_name(tag: &str) -> Option<&'static str> {
+    LANGUAGES
+        .iter()
+        .find(|(known, _)| *known == tag)
+        .map(|(_, name)| *name)
+}
+
 pub fn valid_speed(speed: f64) -> bool {
     speed.is_finite() && SPEED_RANGE.contains(&speed)
 }
@@ -28,6 +59,9 @@ pub fn valid_speed(speed: f64) -> bool {
 #[serde(deny_unknown_fields)]
 pub struct WorldSettings {
     pub worldview: String,
+    /// 村民用的语言（`LANGUAGES` 里的代号）；没有就是中文，不写进存档
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     pub revision: u64,
     /// 冻结的开局计划与已提交游标；完成标记保留，迟到页面不能再开一局。
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -48,6 +82,7 @@ impl Default for WorldSettings {
     fn default() -> Self {
         Self {
             worldview: String::new(),
+            language: None,
             revision: 0,
             prefab_setup: None,
             recording: recording_on(),
@@ -64,7 +99,16 @@ impl WorldSettings {
                 .as_ref()
                 .is_none_or(PrefabSetupState::complete)
     }
+    /// 村民用的语言名（`ResidentRuntime::set_language` 要的）；没选是 None。
+    pub fn language_name(&self) -> Option<&'static str> {
+        self.language.as_deref().and_then(language_name)
+    }
     pub fn validate(&self) -> Result<(), HostError> {
+        if let Some(tag) = &self.language {
+            if language_name(tag).is_none() {
+                return Err(HostError::Config(format!("不认识的语言：{tag}")));
+            }
+        }
         if self.worldview.chars().count() > MAX_WORLDVIEW_CHARS {
             return Err(HostError::Config(format!(
                 "世界观最多 {MAX_WORLDVIEW_CHARS} 字"
@@ -125,7 +169,10 @@ pub fn validate_prefab_plan(plan: &PrefabSetupPlan) -> Result<(), HostError> {
     let mut joins = 0;
     for (i, step) in plan.steps.iter().enumerate() {
         match step {
-            PrefabSetupStep::Worldview { text } => {
+            PrefabSetupStep::Worldview { text, language } => {
+                if let Some(tag) = language {
+                    parse_language(tag)?;
+                }
                 if i != 0 || text.trim().is_empty() || text.chars().count() > MAX_WORLDVIEW_CHARS {
                     return Err(fail());
                 }

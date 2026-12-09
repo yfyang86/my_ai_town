@@ -13,9 +13,41 @@ import { newId } from './ids'
 import { gameIcon, iconLabel } from './game/icons'
 import type { createModelSession } from './models/session'
 import { isTouch } from './platform'
-import { $t } from './i18n.ts'
+import { $t, lang } from './i18n.ts'
 
 export const DEFAULT_WORLDVIEW = '这是一个宁静的小镇。居民相互认识，各自安排日常生活。'
+
+/** 村民用的语言：代号和 host 的 `world_settings::LANGUAGES` 一致，`zh` 是不指定（题面原样）。
+ *  选了别的，给村民的公共知识末尾多一行，叫模型用那种语言想、说、写。 */
+export const WORLD_LANGUAGES: [string, string][] = [
+  ['zh', '中文'],
+  ['en', 'English'],
+  ['ja', '日本語'],
+  ['ko', '한국어'],
+  ['es', 'Español'],
+  ['fr', 'Français'],
+  ['de', 'Deutsch'],
+]
+/** 新世界默认跟界面语言走：英文界面的玩家，村民也说英文 */
+export const NEW_WORLD_LANGUAGE: string = lang
+export function worldLanguageHint() {
+  return $t('村民用这种语言想、说、写；小镇里的地名和物品名不变。模型大多照做，偶尔会漏。')
+}
+/** 选语言的下拉框 */
+export function worldLanguageSelect(value: string, change: (value: string) => void) {
+  const select = document.createElement('select')
+  select.className = 'world-language'
+  select.setAttribute('aria-label', $t('村民用的语言'))
+  for (const [code, name] of WORLD_LANGUAGES) {
+    const option = document.createElement('option')
+    option.value = code
+    option.textContent = name
+    select.append(option)
+  }
+  select.value = value
+  select.onchange = () => change(select.value)
+  return select
+}
 
 /** 世界观面板在哪儿打开：电脑和手机都是地图左上角的「世界观」（菜单里也有） */
 export function townEntryHint() {
@@ -69,6 +101,13 @@ export function createWorldSettings(
   }
   const first = query<HTMLTextAreaElement>(dialog, 'textarea')
   first.value = fallback
+  let firstLanguage = NEW_WORLD_LANGUAGE
+  const languageLine = el('label', '', 'world-language-line')
+  languageLine.append(
+    el('span', $t('村民用的语言')),
+    worldLanguageSelect(firstLanguage, (value) => (firstLanguage = value))
+  )
+  first.after(languageLine, el('p', worldLanguageHint(), 'hint'))
   const firstButton = query<HTMLButtonElement>(dialog, 'button')
   const firstStatus = query(dialog, '[role=status]')
   dialog.addEventListener('cancel', (e) => e.preventDefault())
@@ -189,7 +228,7 @@ export function createWorldSettings(
     render()
     return root
   }
-  function save(text: string, revision: number, done: Done) {
+  function save(text: string, revision: number, done: Done, language?: string) {
     if (!text.trim()) {
       done(false, $t('请填写世界观'))
       return
@@ -201,6 +240,7 @@ export function createWorldSettings(
         world_id: current.world_id,
         expected_revision: revision,
         text,
+        ...(language && { language }),
       }),
       done
     )
@@ -209,10 +249,15 @@ export function createWorldSettings(
     event.preventDefault()
     if (!state) return
     firstStatus.textContent = $t('正在保存…')
-    save(first.value, state.revision, (ok, message) => {
-      firstStatus.textContent = message
-      if (ok) first.value = fallback
-    })
+    save(
+      first.value,
+      state.revision,
+      (ok, message) => {
+        firstStatus.textContent = message
+        if (ok) first.value = fallback
+      },
+      firstLanguage
+    )
   }
   return {
     state: () => state,
@@ -229,9 +274,9 @@ export function createWorldSettings(
       )
     },
     /** 开局向导保存世界观；回执同首次对话框 */
-    saveWorldview(text: string, done: Done) {
+    saveWorldview(text: string, done: Done, language?: string) {
       if (!state) done(false, $t('还没读到世界设定'))
-      else save(text, state.revision, done)
+      else save(text, state.revision, done, language)
     },
     setFirstRun(handler: (() => boolean) | null) {
       firstRun = handler
@@ -453,6 +498,14 @@ export function createWorldSettings(
       text.maxLength = 6000
       text.spellcheck = false
       label.htmlFor = text.id
+      let language = 'zh'
+      const speech = worldLanguageSelect(language, (value) => {
+        language = value
+        render()
+      })
+      const speechLine = el('label', '', 'world-language-line')
+      speechLine.append(el('span', $t('村民用的语言')), speech)
+      const spoken = el('p', '', 'town-hint')
       const actions = el('div', '', 'town-actions')
       const cancelButton = button($t('放弃'), () => discard())
       const saveButton = button($t('保存'), () => submitText(), 'primary')
@@ -460,6 +513,8 @@ export function createWorldSettings(
       form.append(
         label,
         text,
+        speechLine,
+        el('p', worldLanguageHint(), 'town-hint'),
         el(
           'p',
           $t('已有经历与记忆保留。世界观不会生成道具，也不会改写饥饿、疾病等生理机制。'),
@@ -470,25 +525,31 @@ export function createWorldSettings(
       const note = el('p', $t('改了会暂停世界、取消旧安排，村民按新的背景重新想。'), 'town-hint')
       const status = el('p', '', 'town-status')
       status.setAttribute('role', 'status')
-      root.append(caption, view, form, note, status)
+      root.append(caption, view, spoken, form, note, status)
       let base = '',
+        baseLanguage = 'zh',
         revision = -1,
         world = '',
         editing = false
-      const dirty = () => editing && text.value !== base
+      const dirty = () => editing && (text.value !== base || language !== baseLanguage)
       function render() {
         view.hidden = editing
+        spoken.hidden = editing || baseLanguage === 'zh'
         form.hidden = !editing
         edit.hidden = editing
         const locked = !online || !state || !!pending
         edit.disabled = locked
         text.disabled = locked
-        saveButton.disabled = locked || !text.value.trim() || text.value === base
+        speech.disabled = locked
+        saveButton.disabled = locked || !text.value.trim() || !dirty()
         cancelButton.disabled = !!pending
       }
       function read() {
-        const clean = text.value === base
+        const clean = !dirty()
         base = state?.worldview ?? ''
+        baseLanguage = state?.language ?? 'zh'
+        if (!editing || clean) speech.value = language = baseLanguage
+        spoken.textContent = $t`村民用的语言：${WORLD_LANGUAGES.find(([code]) => code === baseLanguage)?.[1] ?? baseLanguage}`
         revision = state?.revision ?? -1
         world = state?.world_id ?? ''
         if (!editing || clean) text.value = base
@@ -498,6 +559,7 @@ export function createWorldSettings(
       function startEditing() {
         editing = true
         text.value = base
+        speech.value = language = baseLanguage
         status.textContent = ''
         render()
         text.focus()
@@ -510,14 +572,19 @@ export function createWorldSettings(
       }
       function submitText() {
         status.textContent = $t('正在保存…')
-        save(text.value, revision, (ok, message) => {
-          if (ok) {
-            editing = false
-            read()
-          }
-          status.textContent = message
-          render()
-        })
+        save(
+          text.value,
+          revision,
+          (ok, message) => {
+            if (ok) {
+              editing = false
+              read()
+            }
+            status.textContent = message
+            render()
+          },
+          language
+        )
         render()
       }
       text.oninput = render
@@ -531,7 +598,8 @@ export function createWorldSettings(
         }
         if (state && revision !== state.revision) {
           if (!dirty()) read()
-          else if (state.worldview === base) revision = state.revision
+          else if (state.worldview === base && (state.language ?? 'zh') === baseLanguage)
+            revision = state.revision
           else if (!pending)
             status.textContent = $t('世界观在别处改过了；你的草稿还在，点「放弃」看新的。')
         }

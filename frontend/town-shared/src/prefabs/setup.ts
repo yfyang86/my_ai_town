@@ -13,7 +13,8 @@ import type {
 } from '../protocol'
 import { segmented, settingRow, switchControl } from '../settings/controls'
 import type { ShellPanel } from '../shell/panel'
-import type { createWorldSettings } from '../worldSettings'
+import { $t } from '../i18n.ts'
+import { NEW_WORLD_LANGUAGE, worldLanguageSelect, type createWorldSettings } from '../worldSettings'
 import type { WeatherKind, WeatherView } from '../weather/types'
 import {
   applyOption,
@@ -83,6 +84,8 @@ export function createPrefabSetup(d: {
   const picks = new Map<string, string>()
   const seeds = new Map<string, number>()
   let needs = true
+  /** 村民用的语言（worldSettings.ts 的 WORLD_LANGUAGES）；新开的一局跟界面语言走 */
+  let language = NEW_WORLD_LANGUAGE
   /** 「规则」里改过的项（按写进玩法设置的路径）；没改的不在里面 */
   const ruleValues = new Map<string, number | boolean>()
   /** 这一局改过的人设（按号码，从 0 数）；没改的字段照预制小镇写的 */
@@ -132,6 +135,8 @@ export function createPrefabSetup(d: {
     players = selection.players
     models = selection.models
     needs = selection.needs
+    const opening = state.plan.steps[0]
+    language = (opening?.kind === 'worldview' && opening.language) || 'zh'
     picks.clear()
     seeds.clear()
     for (const [key, value] of selection.picks) picks.set(key, value)
@@ -191,7 +196,7 @@ export function createPrefabSetup(d: {
       Array.from({ length: players }, (_, i) => slotModel(i)).map((m) => m && choiceValue(m))
     )
     const rows = el('div', '', 'set-rows prefab-settings')
-    rows.append(modelRow(p, options, used), ...p.options.map(optionRow), needsRow(p))
+    rows.append(modelRow(p, options, used), ...p.options.map(optionRow), needsRow(p), languageRow())
     const extras: HTMLElement[] = []
     for (const box of [rulesFold(p), castFold(p)]) if (box) extras.push(box)
     body.replaceChildren(head, lineup(p, options, used.size > 1), rows, ...extras)
@@ -339,6 +344,18 @@ export function createPrefabSetup(d: {
       row.querySelector('.set-row-text')?.append(line)
     }
     return row
+  }
+
+  function languageRow() {
+    const select = worldLanguageSelect(language, (value) => {
+      language = value
+    })
+    select.disabled = locked()
+    return settingRow(
+      $t('村民用的语言'),
+      $t('剧本和规则还是中文写的，村民照这种语言想和说'),
+      select
+    )
   }
 
   function needsRow(p: Prefab) {
@@ -491,7 +508,7 @@ export function createPrefabSetup(d: {
       return model ? { provider: model.provider, model: model.model } : null
     })
     const steps: PrefabSetupStep[] = [
-      { kind: 'worldview', text: p.worldview },
+      { kind: 'worldview', text: p.worldview, ...(language !== 'zh' && { language }) },
       { kind: 'physiology', switches: needs ? p.needs : ALL_OFF },
     ]
     if (p.climate) steps.push({ kind: 'climate', climate: p.climate })
@@ -709,6 +726,7 @@ export function createPrefabSetup(d: {
         prefab = p
         players = p.players.default
         needs = p.needsDefault
+        language = NEW_WORLD_LANGUAGE
       }
       const saved = d.worldSettings.state()?.prefab_setup
       if (saved) {

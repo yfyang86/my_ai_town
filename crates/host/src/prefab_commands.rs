@@ -147,8 +147,9 @@ impl Runtime {
     ) -> Result<Option<String>, HostError> {
         use PrefabSetupStep::*;
         match step {
-            Worldview { text } => {
-                let next = self.check_worldview(self.world_settings.revision, &text)?;
+            Worldview { text, language } => {
+                let next =
+                    self.check_worldview(self.world_settings.revision, &text, language.as_deref())?;
                 self.apply_worldview(next)?;
             }
             Physiology { switches } => self

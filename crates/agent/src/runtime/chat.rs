@@ -32,7 +32,13 @@ impl ResidentRuntime {
         tools_json: &str,
     ) -> Result<Draft, AgentError> {
         let (raw, _) = observation::observe(world, &s.actor_id, s.cursors.acknowledged)?;
-        let system = Message::text(Role::System, prompts::chat_system_prompt(&s.instructions));
+        let system = Message::text(
+            Role::System,
+            prompts::in_language(
+                prompts::chat_system_prompt(&s.instructions),
+                self.language.as_deref(),
+            ),
+        );
         let budget = self.input_budget(s);
         let ratio = self.state.bytes_per_token;
         let chat = world.active_chat(&s.actor_id);
@@ -43,11 +49,15 @@ impl ResidentRuntime {
         let mut entries_bytes = ENTRIES_BYTES;
         loop {
             let state = TurnState::read(world, s, &raw)?;
-            let delta = if restart {
+            let mut delta = if restart {
                 state.full(s, &chat_id, entries_bytes)
             } else {
                 state.update(s, &chat_id)
             };
+            if let Some(message) = &mut delta.message {
+                let content = std::mem::take(&mut message.content);
+                message.content = prompts::remind_language(content, self.language.as_deref());
+            }
             let mut messages = request_head(&system, s);
             if !delta.restart {
                 messages.extend(s.chat.messages.iter().cloned());

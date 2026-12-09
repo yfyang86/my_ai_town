@@ -95,6 +95,10 @@ impl Runtime {
         self.driver.runtime.rollback_control(before.agent);
         self.avatar_control = before.avatar_control;
         self.world_settings = before.world_settings;
+        // 村民用的语言不在 Agent 的检查点里，照恢复后的设定再交一次
+        self.driver
+            .runtime
+            .set_language(self.world_settings.language_name());
         self.speed = before.speed;
         leftovers
     }

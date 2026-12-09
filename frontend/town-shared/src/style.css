@@ -2591,3 +2591,19 @@ svg.zoom-detail .pp {
 .sp-library header .lang-switch {
   float: right;
 }
+
+/* 选村民用的语言（开局对话框、开局向导、世界观面板共用） */
+.world-language-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+.world-language {
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #8886);
+  background: var(--panel, #fff);
+  color: inherit;
+}

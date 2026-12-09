@@ -630,7 +630,7 @@ export interface PrefabSetupSelection {
   personas?: [number, Record<string, unknown>][]
 }
 export type PrefabSetupStep =
-  | { kind: 'worldview'; text: string }
+  | { kind: 'worldview'; text: string; language?: string }
   | { kind: 'physiology'; switches: PhysiologySwitches }
   | { kind: 'climate'; climate: Climate }
   | { kind: 'weather'; weather: WeatherKind }
@@ -660,6 +660,8 @@ export interface WorldSettingsState {
   world_id: string
   revision: number
   worldview: string
+  /** 村民用的语言（worldSettings.ts 的 WORLD_LANGUAGES 里的代号）；没指定（中文）时没有 */
+  language?: string
   ready: boolean
   mock: boolean
   provider: string
@@ -1514,6 +1516,8 @@ export type ClientMsg =
       world_id: string
       expected_revision: number
       text: string
+      /** 村民用的语言；不带就不动原来的，`zh` 是改回不指定 */
+      language?: string
     }
   | {
       type: 'set_physiology'

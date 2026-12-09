@@ -51,6 +51,9 @@ impl PrefabSetupState {
 pub enum PrefabSetupStep {
     Worldview {
         text: String,
+        /// 村民用的语言，同 `ClientMsg::SetWorldview` 的那一项
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        language: Option<String>,
     },
     Physiology {
         switches: PhysiologySwitches,
