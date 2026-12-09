@@ -741,6 +741,66 @@ fn screenplays_are_checked_before_saving_and_a_refused_save_keeps_the_last_good_
     .unwrap();
     assert_eq!(kept["title"], "茶馆今晚");
 
+    // 留一稿、再改、回到那一稿：内容回来了，回去之前手上的那份也自动留了一稿（所以回去也退得回来）；
+    // 照那一稿另写一份是新开的剧本，原来的不动
+    let (status, made) = post(
+        &manager,
+        "/screenplays/sp-one/versions",
+        &serde_json::json!({ "label": "大改之前" }),
+    );
+    assert_eq!(status, 200, "{made}");
+    let version = made["version"].as_str().unwrap().to_string();
+    let (_, now) = get_json(&manager, "/screenplays/sp-one");
+    let mut rewritten = now["screenplay"].clone();
+    rewritten["title"] = "又改了".into();
+    let again =
+        serde_json::json!({ "screenplay": rewritten, "expected": now["screenplay"]["updated_at"] });
+    assert_eq!(post(&manager, "/screenplays/sp-one", &again).0, 200);
+    let (status, back) = post(
+        &manager,
+        &format!("/screenplays/sp-one/versions/{version}/restore"),
+        &serde_json::json!({}),
+    );
+    assert_eq!(status, 200, "{back}");
+    let (_, read) = get_json(&manager, "/screenplays/sp-one");
+    assert_eq!(read["screenplay"]["title"], "改过的");
+    assert_eq!(read["screenplay"], back["screenplay"]);
+    let (_, list) = get_json(&manager, "/screenplays/sp-one/versions");
+    let rows = list["versions"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(
+        (
+            &rows[0]["label"],
+            &rows[0]["auto"],
+            &rows[0]["title"],
+            &rows[0]["id"]
+        ),
+        (
+            &"回到「大改之前」之前".into(),
+            &true.into(),
+            &"又改了".into(),
+            &back["kept"]
+        )
+    );
+    let (status, other) = post(
+        &manager,
+        &format!("/screenplays/sp-one/versions/{version}/branch"),
+        &serde_json::json!({ "id": "sp-other" }),
+    );
+    assert_eq!(status, 200, "{other}");
+    let (_, copy) = get_json(&manager, "/screenplays/sp-other");
+    assert_eq!(copy["screenplay"]["title"], "改过的 · 另一稿");
+    assert_eq!(copy["screenplay"]["scenes"], read["screenplay"]["scenes"]);
+    assert_eq!(
+        post(
+            &manager,
+            "/screenplays/sp-one/versions/v0/restore",
+            &serde_json::json!({})
+        )
+        .0,
+        404
+    );
+
     // 提纲 → 分场大纲（假模型）：引用了不存在的人物的那一项被理掉，其余合规
     let (status, outline) = post(
         &manager,

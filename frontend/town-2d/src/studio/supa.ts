@@ -51,6 +51,8 @@ export function createSupa(store: Store, close: () => void) {
   let error = ''
   let lines: { proposal: LinesProposal; style: string } | undefined
   let rewrites: Rewrite[] = []
+  /** 刚采纳的故事线之前留的那一稿：撤回就是回到它 */
+  let adopted = ''
 
   const play = () => store.play
   const sceneNo = (id: string | undefined) => play().scenes.findIndex((s) => s.id === id) + 1
@@ -93,6 +95,7 @@ export function createSupa(store: Store, close: () => void) {
           proposal: await ask<LinesProposal>({}),
           style: mode === 'refactor' ? style[target] : '',
         }
+        adopted = ''
       } else {
         const scenes = play().scenes.filter((s) => hasPages(s) && (!where || s.id === where))
         rewrites = []
@@ -212,9 +215,21 @@ export function createSupa(store: Store, close: () => void) {
       )
       table.append(tr)
     })
-    const adopt = (take: { order: boolean; synopses: boolean }) => () => {
-      applyLines(play(), proposal, { ...take, style: lines!.style })
-      lines = undefined
+    // 采纳之前先留一稿：模型排的东西再要一次不会一样，撤回只能靠这一稿
+    const adopt = (take: { order: boolean; synopses: boolean }) => async () => {
+      if (busy) return
+      busy = '在留一稿…'
+      error = ''
+      render()
+      try {
+        const kept = await store.keep('采纳 Supa 的故事线之前', true)
+        applyLines(play(), proposal, { ...take, style: lines!.style })
+        lines = undefined
+        adopted = kept
+      } catch (e) {
+        error = errorText(e)
+      }
+      busy = ''
       store.touch(true)
     }
     const actions = el('div', '', 'sp-supa-row')
@@ -247,6 +262,30 @@ export function createSupa(store: Store, close: () => void) {
       table,
       actions
     )
+    return [box]
+  }
+
+  function adoptedBox() {
+    if (!adopted) return []
+    const box = el('div', '', 'sp-supa-result')
+    const row = el('div', '', 'sp-supa-row')
+    row.append(
+      el('span', '故事线已经换进剧本。采纳之前的样子留了一稿，在「稿本」里也找得到。', 'sp-hint'),
+      button(busy || '撤回', async () => {
+        if (busy) return
+        busy = '在撤回…'
+        render()
+        try {
+          await store.goBack(adopted)
+          adopted = ''
+        } catch (e) {
+          error = errorText(e)
+        }
+        busy = ''
+        render()
+      })
+    )
+    box.append(row)
     return [box]
   }
 
@@ -330,7 +369,7 @@ export function createSupa(store: Store, close: () => void) {
         'sp-hint'
       ),
       controls(),
-      ...(target === 'storylines' ? linesBox() : rewritesBox())
+      ...(target === 'storylines' ? [...adoptedBox(), ...linesBox()] : rewritesBox())
     )
   }
 

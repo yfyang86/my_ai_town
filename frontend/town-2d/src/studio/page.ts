@@ -21,6 +21,7 @@ import { createStage } from './stage'
 import { createStore, type Store } from './store'
 import { createSupa } from './supa'
 import { createThreads } from './threads'
+import { createVersions } from './versions'
 
 installPlatform()
 installFavicon()
@@ -116,8 +117,11 @@ function desk(store: Store) {
   const report = createReport(store, () => showView('script'))
   const threads = createThreads(store, () => showView('script'))
   const supa = createSupa(store, () => showView('script'))
-  const toggle = (view: 'report' | 'threads' | 'supa') => () =>
-    showView(middle.firstChild === { report, threads, supa }[view].el ? 'script' : view)
+  const versions = createVersions(store, () => showView('script'))
+  const toggle = (view: 'report' | 'threads' | 'supa' | 'versions') => () =>
+    showView(middle.firstChild === { report, threads, supa, versions }[view].el ? 'script' : view)
+  const versionsButton = button('稿本', toggle('versions'))
+  versionsButton.title = '留过的稿：留一稿、回到某一稿、照某一稿另写一份'
   const supaButton = button('Supa', toggle('supa'))
   supaButton.title = '换个讲法，或者照现在的讲法收拾：故事线怎么穿插，叙述用谁的口气'
   const reportButton = button('报表', toggle('report'))
@@ -132,18 +136,25 @@ function desk(store: Store) {
   }
   for (const [pane, label] of Object.entries(PANES))
     panes.append(button(label, () => showPane(pane as keyof typeof PANES)))
-  bar.append(back, title, save, supaButton, threadsButton, reportButton, exportAs)
+  bar.append(back, title, save, supaButton, threadsButton, reportButton, versionsButton, exportAs)
   const main = el('div', '', 'sp-desk')
   const middle = el('div', '', 'sp-middle')
   middle.append(editor.el)
   main.append(navigator.el, middle, inspector.el)
   root.replaceChildren(bar, panes, main)
   showPane('script')
-  /** 中间那一栏看什么：正文、报表、脉络还是 Supa */
-  function showView(view: 'script' | 'report' | 'threads' | 'supa') {
+  /** 中间那一栏看什么：正文、报表、脉络、Supa 还是稿本 */
+  function showView(view: 'script' | 'report' | 'threads' | 'supa' | 'versions') {
     middle.replaceChildren(
-      { script: editor.el, report: report.el, threads: threads.el, supa: supa.el }[view]
+      {
+        script: editor.el,
+        report: report.el,
+        threads: threads.el,
+        supa: supa.el,
+        versions: versions.el,
+      }[view]
     )
+    versionsButton.classList.toggle('on', view === 'versions')
     supaButton.classList.toggle('on', view === 'supa')
     reportButton.classList.toggle('on', view === 'report')
     threadsButton.classList.toggle('on', view === 'threads')
@@ -151,6 +162,7 @@ function desk(store: Store) {
     showPane('script')
     if (view === 'report') void report.show()
     else if (view === 'threads') threads.render()
+    else if (view === 'versions') void versions.show()
     else supa.render()
   }
 
@@ -170,6 +182,7 @@ function desk(store: Store) {
     if (middle.firstChild === report.el) report.render()
     if (middle.firstChild === threads.el) threads.render()
     if (middle.firstChild === supa.el) supa.render()
+    if (middle.firstChild === versions.el) versions.render()
   })
   editor.onSelection(() => {
     navigator.render()
